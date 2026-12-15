@@ -99,3 +99,14 @@ describe("La Quinta template", () => {
     expect(late.workouts.some((w) => w.scheduled_date === "2026-12-21")).toBe(false);
   });
 });
+
+import { zonedTimeToUtc } from "@/lib/plan/dates";
+describe("zonedTimeToUtc", () => {
+  it("converts Los Angeles wall-clock time to UTC in winter and summer", () => {
+    expect(zonedTimeToUtc("2026-12-21", "06:30", "America/Los_Angeles").toISOString()).toBe("2026-12-21T14:30:00.000Z");
+    expect(zonedTimeToUtc("2027-07-04", "06:30", "America/Los_Angeles").toISOString()).toBe("2027-07-04T13:30:00.000Z");
+  });
+  it("falls back to UTC for an unknown zone", () => {
+    expect(zonedTimeToUtc("2027-01-01", "10:00", "Not/AZone").toISOString()).toBe("2027-01-01T10:00:00.000Z");
+  });
+});

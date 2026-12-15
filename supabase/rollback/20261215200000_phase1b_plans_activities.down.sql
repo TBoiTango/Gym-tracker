@@ -2,6 +2,7 @@
 -- Removes only what Phase 1B added. Existing strength sessions and logs are untouched.
 drop trigger if exists workout_sessions_sync_activity on public.workout_sessions;
 drop function if exists public.sync_session_activity();
+drop function if exists public.cardio_activity_fields(jsonb, timestamptz, timestamptz);
 drop function if exists public.plan_repeat_week(uuid, date);
 drop function if exists public.plan_shift_from(uuid, date, int);
 alter table public.workout_sessions drop column if exists planned_workout_id;

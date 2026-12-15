@@ -169,40 +169,69 @@ begin
 end $$;
 
 -- ── Strength sessions → activities ──────────────────────────────────────────
+-- Maps the legacy cardio_data JSON (written by /workout/cardio) to activity
+-- fields. Distances: run "miles"/"km", bike always miles, swim "yards"/"meters".
+-- A distance of 0 means "not entered" and becomes NULL.
+create or replace function public.cardio_activity_fields(cd jsonb, started timestamptz, completed timestamptz,
+  out a_type text, out a_env text, out a_dur int, out a_dist numeric)
+language plpgsql immutable set search_path = public, pg_temp as $$
+declare
+  t text := lower(coalesce(cd->>'type', ''));
+  raw numeric;
+  unit text := lower(coalesce(cd->>'unit', ''));
+begin
+  a_type := case t when 'run' then 'run' when 'treadmill' then 'run' when 'bike' then 'bike'
+                   when 'swim' then 'swim' else 'other' end;
+  a_env := case t when 'treadmill' then 'indoor' when 'swim' then 'pool' else null end;
+
+  if (cd->>'duration_minutes') ~ '^[0-9]+(\.[0-9]+)?$' and (cd->>'duration_minutes')::numeric > 0 then
+    a_dur := round((cd->>'duration_minutes')::numeric * 60);
+  elsif (cd->>'total_seconds') ~ '^[0-9]+(\.[0-9]+)?$' and (cd->>'total_seconds')::numeric > 0 then
+    a_dur := round((cd->>'total_seconds')::numeric);
+  else
+    a_dur := least(greatest(extract(epoch from (completed - started))::int, 0), 6 * 3600);
+  end if;
+
+  raw := case when coalesce(cd->>'total_distance', cd->>'distance') ~ '^[0-9]+(\.[0-9]+)?$'
+              then coalesce(cd->>'total_distance', cd->>'distance')::numeric end;
+  if raw is null or raw <= 0 then
+    a_dist := null;
+  else
+    a_dist := raw * case
+      when unit in ('mi', 'mile', 'miles') then 1609.344
+      when unit in ('km', 'kms') then 1000
+      when unit in ('yd', 'yard', 'yards') then 0.9144
+      when unit in ('m', 'meter', 'meters', 'metre', 'metres') then 1
+      when t = 'bike' then 1609.344              -- the bike form is labelled "Distance (mi)"
+      else null end;
+  end if;
+end;
+$$;
+
 -- Runs as the caller (SECURITY INVOKER), so RLS still applies.
 create or replace function public.sync_session_activity()
 returns trigger language plpgsql set search_path = public, pg_temp as $$
 declare
   v_type text := 'strength';
+  v_env  text;
   v_dur  int;
   v_dist numeric;
   v_activity uuid;
-  cd jsonb := new.cardio_data;
 begin
   if new.completed_at is null or new.cancelled_at is not null
      or coalesce(new.session_type, 'workout') in ('rest', 'cancelled') then
     return new;
   end if;
 
-  v_dur := least(greatest(extract(epoch from (new.completed_at - new.started_at))::int, 0), 6 * 3600);
-
-  if new.session_type = 'cardio' and cd is not null then
-    v_type := case lower(coalesce(cd->>'type', ''))
-                when 'run' then 'run' when 'running' then 'run' when 'treadmill' then 'run'
-                when 'bike' then 'bike' when 'cycling' then 'bike' when 'cycle' then 'bike'
-                when 'swim' then 'swim' when 'swimming' then 'swim'
-                when 'walk' then 'walk' when 'walking' then 'walk'
-                else 'other' end;
-    if (cd->>'duration_minutes') ~ '^[0-9.]+$' then v_dur := round((cd->>'duration_minutes')::numeric * 60); end if;
-    if (cd->>'total_distance') ~ '^[0-9.]+$' then
-      v_dist := (cd->>'total_distance')::numeric * case lower(coalesce(cd->>'unit', 'm'))
-                  when 'mi' then 1609.344 when 'miles' then 1609.344 when 'km' then 1000
-                  when 'yd' then 0.9144 when 'yards' then 0.9144 else 1 end;
-    end if;
+  if new.session_type = 'cardio' and new.cardio_data is not null then
+    select a_type, a_env, a_dur, a_dist into v_type, v_env, v_dur, v_dist
+      from public.cardio_activity_fields(new.cardio_data, new.started_at, new.completed_at);
+  else
+    v_dur := least(greatest(extract(epoch from (new.completed_at - new.started_at))::int, 0), 6 * 3600);
   end if;
 
-  insert into public.activities (user_id, type, title, started_at, ended_at, duration_s, distance_m, source, planned_workout_id, strength_session_id)
-  values (new.user_id, v_type, new.plan_day, new.started_at, new.completed_at, v_dur, v_dist, 'strength_session', new.planned_workout_id, new.id)
+  insert into public.activities (user_id, type, environment, title, started_at, ended_at, duration_s, distance_m, source, planned_workout_id, strength_session_id)
+  values (new.user_id, v_type, v_env, new.plan_day, new.started_at, new.completed_at, v_dur, v_dist, 'strength_session', new.planned_workout_id, new.id)
   on conflict (strength_session_id) do update
     set ended_at = excluded.ended_at, duration_s = excluded.duration_s, planned_workout_id = excluded.planned_workout_id, updated_at = now()
   returning id into v_activity;
@@ -269,27 +298,17 @@ grant execute on function public.plan_shift_from(uuid, date, int) to authenticat
 revoke execute on function public.sync_session_activity() from public, anon, authenticated;
 
 -- ── Backfill: every completed session becomes an activity (idempotent) ──────
-insert into public.activities (user_id, type, title, started_at, ended_at, duration_s, distance_m, source, strength_session_id)
+insert into public.activities (user_id, type, environment, title, started_at, ended_at, duration_s, distance_m, source, strength_session_id)
 select ws.user_id,
-       case when ws.session_type = 'cardio' then
-         case lower(coalesce(ws.cardio_data->>'type', ''))
-           when 'run' then 'run' when 'running' then 'run' when 'treadmill' then 'run'
-           when 'bike' then 'bike' when 'cycling' then 'bike' when 'cycle' then 'bike'
-           when 'swim' then 'swim' when 'swimming' then 'swim'
-           when 'walk' then 'walk' when 'walking' then 'walk'
-           else 'other' end
-       else 'strength' end,
+       case when ws.session_type = 'cardio' and ws.cardio_data is not null then f.a_type else 'strength' end,
+       case when ws.session_type = 'cardio' then f.a_env end,
        ws.plan_day, ws.started_at, ws.completed_at,
-       case when ws.session_type = 'cardio' and (ws.cardio_data->>'duration_minutes') ~ '^[0-9.]+$'
-            then round((ws.cardio_data->>'duration_minutes')::numeric * 60)::int
+       case when ws.session_type = 'cardio' and ws.cardio_data is not null then f.a_dur
             else least(greatest(extract(epoch from (ws.completed_at - ws.started_at))::int, 0), 6 * 3600) end,
-       case when ws.session_type = 'cardio' and (ws.cardio_data->>'total_distance') ~ '^[0-9.]+$'
-            then (ws.cardio_data->>'total_distance')::numeric * case lower(coalesce(ws.cardio_data->>'unit', 'm'))
-                   when 'mi' then 1609.344 when 'miles' then 1609.344 when 'km' then 1000
-                   when 'yd' then 0.9144 when 'yards' then 0.9144 else 1 end
-            end,
+       case when ws.session_type = 'cardio' then f.a_dist end,
        'strength_session', ws.id
   from public.workout_sessions ws
+  left join lateral public.cardio_activity_fields(coalesce(ws.cardio_data, '{}'::jsonb), ws.started_at, ws.completed_at) f on true
  where ws.completed_at is not null
    and ws.cancelled_at is null
    and coalesce(ws.session_type, 'workout') not in ('rest', 'cancelled')

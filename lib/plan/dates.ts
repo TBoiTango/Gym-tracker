@@ -82,3 +82,26 @@ export function currentTrainingWeek(plan: PlanWeekInput, today: ISODate): number
 export function formatDay(d: ISODate, opts: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) {
   return parseISODate(d).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 }
+
+/** Offset of a time zone from UTC at a given instant, in minutes (LA in winter → -480). */
+function tzOffsetMinutes(timeZone: string, at: Date): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(at);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+  return Math.round((asUtc - at.getTime()) / 60000);
+}
+
+/** A wall-clock date + "HH:MM" in a time zone → the real instant (Date). */
+export function zonedTimeToUtc(date: ISODate, time: string, timeZone: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = (time || "12:00").split(":").map(Number);
+  const guess = Date.UTC(y, m - 1, d, hh || 0, mm || 0);
+  let tz = timeZone;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { tz = "UTC"; }
+  const first = guess - tzOffsetMinutes(tz, new Date(guess)) * 60000;
+  // Second pass handles the day a daylight-saving change happens.
+  return new Date(guess - tzOffsetMinutes(tz, new Date(first)) * 60000);
+}

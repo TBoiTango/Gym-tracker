@@ -1,0 +1,137 @@
+"use server";
+// Manual activity logging (swim / bike / run / brick / other). Everything is
+// stored in base units; blank fields stay NULL so they display as unavailable.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createServerClient } from "@/lib/supabase/server";
+import { isValidISODate, zonedTimeToUtc } from "@/lib/plan/dates";
+import { M_PER_MILE, M_PER_YARD } from "@/lib/units";
+
+const TYPES = ["swim", "bike", "run", "brick", "walk", "hike", "soccer", "mobility", "recovery", "other"] as const;
+const ENVS = ["indoor", "outdoor", "pool", "open_water"] as const;
+const UNIT_M: Record<string, number> = { mi: M_PER_MILE, km: 1000, m: 1, yd: M_PER_YARD };
+
+const str = (f: FormData, k: string) => (typeof f.get(k) === "string" ? (f.get(k) as string).trim() : "");
+function num(f: FormData, k: string, max = 1e7): number | null {
+  const v = str(f, k);
+  if (v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : null;
+}
+const int = (f: FormData, k: string, max: number) => {
+  const n = num(f, k, max);
+  return n == null ? null : Math.round(n);
+};
+
+/** h / m / s fields → seconds, or null if all blank. */
+function duration(f: FormData, prefix: string): number | null {
+  const h = num(f, `${prefix}_h`, 48), m = num(f, `${prefix}_m`, 59 * 60), s = num(f, `${prefix}_s`, 59 * 60);
+  if (h == null && m == null && s == null) return null;
+  return Math.round((h ?? 0) * 3600 + (m ?? 0) * 60 + (s ?? 0));
+}
+function distance(f: FormData, prefix: string): number | null {
+  const v = num(f, prefix);
+  const unit = UNIT_M[str(f, `${prefix}_unit`)] ?? 1;
+  return v == null ? null : Math.round(v * unit * 10) / 10;
+}
+
+export async function logActivity(formData: FormData) {
+  const supabase = createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const type = str(formData, "type");
+  if (!(TYPES as readonly string[]).includes(type)) throw new Error("Pick an activity type");
+  const env = str(formData, "environment");
+  const date = str(formData, "date");
+  if (!isValidISODate(date)) throw new Error("Pick a valid date");
+  const tz = str(formData, "tz") || "America/Los_Angeles";
+  const started = zonedTimeToUtc(date, str(formData, "time"), tz);
+
+  // Brick: segments are the source of truth; totals are their sum.
+  let duration_s: number | null;
+  let distance_m: number | null;
+  let segments: { seq: number; type: "bike" | "run" | "transition"; duration_s: number | null; distance_m: number | null }[] = [];
+  if (type === "brick") {
+    segments = [
+      { seq: 1, type: "bike", duration_s: duration(formData, "bike_dur"), distance_m: distance(formData, "bike_dist") },
+      { seq: 2, type: "transition", duration_s: duration(formData, "t2_dur"), distance_m: null },
+      { seq: 3, type: "run", duration_s: duration(formData, "run_dur"), distance_m: distance(formData, "run_dist") },
+    ].filter((s) => s.duration_s != null || s.distance_m != null) as typeof segments;
+    const durs = segments.map((s) => s.duration_s).filter((n): n is number => n != null);
+    duration_s = durs.length ? durs.reduce((a, b) => a + b, 0) : null;
+    distance_m = null; // never sum bike + run miles into one figure
+  } else {
+    duration_s = duration(formData, "dur");
+    distance_m = distance(formData, "dist");
+  }
+  if (duration_s == null && distance_m == null && segments.length === 0) {
+    throw new Error("Enter at least a duration or a distance.");
+  }
+
+  const plannedId = str(formData, "planned_workout_id") || null;
+  const { data: activity, error } = await supabase.from("activities").insert({
+    user_id: user.id,
+    type,
+    environment: (ENVS as readonly string[]).includes(env) ? env : null,
+    title: str(formData, "title") || null,
+    started_at: started.toISOString(),
+    ended_at: duration_s != null ? new Date(started.getTime() + duration_s * 1000).toISOString() : null,
+    duration_s,
+    distance_m,
+    elevation_m: (() => { const e = num(formData, "elev", 20000); if (e == null) return null; return str(formData, "elev_unit") === "ft" ? Math.round(e * 0.3048) : e; })(),
+    avg_hr: int(formData, "avg_hr", 250),
+    max_hr: int(formData, "max_hr", 250),
+    avg_power_w: int(formData, "avg_power", 2500),
+    avg_cadence: int(formData, "avg_cadence", 250),
+    rpe: (() => { const r = int(formData, "rpe", 10); return r && r >= 1 ? r : null; })(),
+    notes: str(formData, "notes").slice(0, 4000) || null,
+    source: "manual",
+    planned_workout_id: plannedId,
+  }).select("id").single();
+  if (error || !activity) throw new Error(error?.message ?? "Could not save activity");
+
+  if (segments.length) {
+    const { error: segErr } = await supabase.from("activity_segments").insert(
+      segments.map((s) => ({ ...s, activity_id: activity.id, user_id: user.id }))
+    );
+    if (segErr) {
+      await supabase.from("activities").delete().eq("id", activity.id);
+      throw new Error(segErr.message);
+    }
+  }
+
+  if (plannedId) {
+    const status = formData.get("partial") === "on" ? "partial" : "completed";
+    const { data: pw } = await supabase.from("planned_workouts")
+      .update({ status, completed_activity_id: activity.id, status_changed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq("id", plannedId).eq("user_id", user.id).select("id").maybeSingle();
+    if (pw) {
+      await supabase.from("planned_workout_events").insert({ planned_workout_id: plannedId, user_id: user.id, kind: "status", detail: { to: status, activity_id: activity.id } });
+    }
+  }
+
+  revalidatePath("/plan", "layout");
+  revalidatePath("/train", "layout");
+  revalidatePath("/dashboard");
+  redirect(`/train/activity/${activity.id}?saved=1`);
+}
+
+export async function deleteActivity(id: string) {
+  const supabase = createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id").eq("id", id).eq("user_id", user.id).single();
+  if (!a) throw new Error("Activity not found");
+  if (a.source !== "manual") throw new Error("Strength sessions are managed from workout history.");
+  // Un-complete the planned workout it fulfilled.
+  if (a.planned_workout_id) {
+    await supabase.from("planned_workouts")
+      .update({ status: "planned", completed_activity_id: null, status_changed_at: new Date().toISOString() })
+      .eq("id", a.planned_workout_id).eq("user_id", user.id).eq("completed_activity_id", id);
+  }
+  await supabase.from("activities").delete().eq("id", id);
+  revalidatePath("/plan", "layout");
+  revalidatePath("/train", "layout");
+  redirect("/train");
+}
