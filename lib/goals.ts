@@ -115,3 +115,16 @@ export function goalTitle(g: Goal, units: UnitSystem): string {
   const period = g.period === "custom" ? `by ${g.ends_on}` : PERIOD_TEXT[g.period];
   return `${what} ${formatGoalValue(g, g.target, units)} ${period}`.trim();
 }
+
+/** Short label for the goal's time frame: "Monthly · Dec", "Weekly · Dec 14–20", "2026", "Jan 1 – Mar 31". */
+export function periodLabel(g: Pick<Goal, "period" | "starts_on" | "ends_on">, today: ISODate): string {
+  const { from, to } = goalRange(g, today);
+  const fmt = (d: ISODate, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
+  if (g.period === "month") return `Monthly · ${fmt(from, { month: "short" })}`;
+  if (g.period === "week") {
+    const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+    return `Weekly · ${fmt(from, { month: "short", day: "numeric" })}–${sameMonth ? fmt(to, { day: "numeric" }) : fmt(to, { month: "short", day: "numeric" })}`;
+  }
+  if (g.period === "year") return `Yearly · ${from.slice(0, 4)}`;
+  return `${fmt(from, { month: "short", day: "numeric" })} – ${fmt(to, { month: "short", day: "numeric", year: "numeric" })}`;
+}

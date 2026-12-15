@@ -52,3 +52,14 @@ describe("goalTitle", () => {
     expect(goalTitle({ ...base, title: "Base miles" }, "metric")).toBe("Base miles");
   });
 });
+
+describe("periodLabel", () => {
+  it("names the time frame", async () => {
+    const { periodLabel } = await import("@/lib/goals");
+    expect(periodLabel({ period: "month", starts_on: null, ends_on: null }, "2026-12-16")).toBe("Monthly · Dec");
+    expect(periodLabel({ period: "week", starts_on: null, ends_on: null }, "2026-12-16")).toBe("Weekly · Dec 14–20");
+    expect(periodLabel({ period: "week", starts_on: null, ends_on: null }, "2026-12-30")).toBe("Weekly · Dec 28–Jan 3");
+    expect(periodLabel({ period: "year", starts_on: null, ends_on: null }, "2026-12-16")).toBe("Yearly · 2026");
+    expect(periodLabel({ period: "custom", starts_on: "2027-01-01", ends_on: "2027-03-31" }, "2026-12-16")).toBe("Jan 1 – Mar 31, 2027");
+  });
+});

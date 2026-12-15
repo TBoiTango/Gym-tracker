@@ -1,16 +1,20 @@
 // One goal with its progress bar and an "on track" marker for the time elapsed.
 import { disciplineStyle } from "@/lib/disciplines";
-import { formatGoalValue, goalTitle, type Goal, type GoalProgress } from "@/lib/goals";
+import { formatGoalValue, goalTitle, periodLabel, type Goal, type GoalProgress } from "@/lib/goals";
 import type { UnitSystem } from "@/lib/preferences";
 
 export default function GoalBar({ goal, p, units }: { goal: Goal; p: GoalProgress; units: UnitSystem }) {
+  const label = periodLabel(goal, p.from);
   const d = disciplineStyle(goal.sport === "any" ? "other" : goal.sport);
   const pct = Math.min(100, p.fraction * 100);
   const behind = !p.done && p.expected > 0 && p.fraction < p.expected - 0.1;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-sm font-medium">{goalTitle(goal, units)}</p>
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-gray-500">{label}</p>
+          <p className="truncate text-sm font-medium">{goalTitle(goal, units)}</p>
+        </div>
         <p className={`tabular shrink-0 text-xs ${p.done ? "text-run-400" : "text-gray-400"}`}>
           {p.done ? "Done ✓" : `${formatGoalValue(goal, p.value, units)} / ${formatGoalValue(goal, goal.target, units)}`}
         </p>
