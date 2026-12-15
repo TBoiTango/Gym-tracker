@@ -1,3 +1,7 @@
+-- ⚠️ SUPERSEDED (2026-12-15): this file had drifted from the live database.
+-- The source of truth is now supabase/migrations/ (run in filename order).
+-- Kept for reference only — do not paste into the SQL editor.
+
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Workout Buddy — Full Supabase Schema (v2)
 -- Paste this entire file into Supabase SQL Editor and click Run.
