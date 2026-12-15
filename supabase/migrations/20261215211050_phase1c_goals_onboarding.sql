@@ -1,6 +1,6 @@
 -- Phase 1C: goals and onboarding.
 -- Additive only: one new table (goals) and new nullable profile columns.
--- Rollback: supabase/rollback/20261216090000_phase1c_goals_onboarding.down.sql
+-- Rollback: supabase/rollback/20261215211050_phase1c_goals_onboarding.down.sql
 
 -- ── Profile fields gathered by the new onboarding ───────────────────────────
 alter table public.profiles add column if not exists sports text[];                 -- e.g. {swim,bike,run,strength}
