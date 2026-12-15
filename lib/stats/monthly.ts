@@ -29,6 +29,8 @@ export interface SportTotals {
   metres: number | null;        // null when no session in the month has a distance
   missingDistance: number;      // sessions without a recorded distance
   seconds: number;
+  pacedSeconds: number;         // time of sessions that also have a distance (for pace)
+  pacedMetres: number;
 }
 export interface MonthTotals {
   month: string;                // YYYY-MM
@@ -69,7 +71,7 @@ export function isValidMonth(v: unknown): v is string {
 }
 
 function emptySport(): SportTotals {
-  return { sessions: 0, metres: null, missingDistance: 0, seconds: 0 };
+  return { sessions: 0, metres: null, missingDistance: 0, seconds: 0, pacedSeconds: 0, pacedMetres: 0 };
 }
 function emptyMonth(month: string): MonthTotals {
   return {
@@ -89,6 +91,7 @@ function addSport(t: SportTotals, seconds: number | null, metres: number | null)
   if (seconds != null) t.seconds += seconds;
   if (metres != null && metres > 0) t.metres = (t.metres ?? 0) + metres;
   else t.missingDistance += 1;
+  if (metres != null && metres > 0 && seconds != null && seconds > 0) { t.pacedSeconds += seconds; t.pacedMetres += metres; }
 }
 
 /** Totals for every month in `months` (others are ignored). */
@@ -98,12 +101,34 @@ export function monthlyTotals(
   months: string[],
   tz: string,
 ): Map<string, MonthTotals> {
-  const out = new Map(months.map((m) => [m, emptyMonth(m)]));
-  const days = new Map<string, Set<string>>(months.map((m) => [m, new Set()]));
+  return bucketTotals(activities, segments, tz, months, (day) => day.slice(0, 7));
+}
+
+/** Totals for local dates from..to inclusive (e.g. a Monday–Sunday week). */
+export function rangeTotals(
+  activities: ActivityInput[],
+  segments: SegmentInput[],
+  tz: string,
+  from: string,
+  to: string,
+): MonthTotals {
+  return bucketTotals(activities, segments, tz, ["range"], (day) => (day >= from && day <= to ? "range" : null)).get("range")!;
+}
+
+function bucketTotals(
+  activities: ActivityInput[],
+  segments: SegmentInput[],
+  tz: string,
+  keys: string[],
+  keyOf: (localDay: string) => string | null,
+): Map<string, MonthTotals> {
+  const out = new Map(keys.map((m) => [m, emptyMonth(m)]));
+  const days = new Map<string, Set<string>>(keys.map((m) => [m, new Set()]));
 
   for (const a of activities) {
     const day = todayIn(tz, new Date(a.started_at));
-    const t = out.get(day.slice(0, 7));
+    const key = keyOf(day);
+    const t = key ? out.get(key) : undefined;
     if (!t) continue;
     days.get(t.month)!.add(day);
     t.count += 1;
@@ -114,7 +139,8 @@ export function monthlyTotals(
   }
   // Brick legs: each swim/bike/run leg counts toward that sport.
   for (const s of segments) {
-    const t = out.get(localMonth(s.started_at, tz));
+    const key = keyOf(todayIn(tz, new Date(s.started_at)));
+    const t = key ? out.get(key) : undefined;
     if (!t) continue;
     if (s.type === "swim" || s.type === "bike" || s.type === "run") addSport(t.sports[s.type], s.duration_s, s.distance_m);
   }

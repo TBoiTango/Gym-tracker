@@ -75,3 +75,22 @@ describe("monthlyTotals", () => {
     expect(t.get("2026-11")!.sports.swim.metres).toBeNull();
   });
 });
+
+describe("rangeTotals", () => {
+  it("totals a Monday–Sunday week by local date with weighted run pace inputs", async () => {
+    const { rangeTotals } = await import("@/lib/stats/monthly");
+    const acts = [
+      { type: "run", title: "Run", started_at: "2026-12-14T15:00:00Z", duration_s: 1800, distance_m: 5000 },   // Mon
+      { type: "run", title: "Run", started_at: "2026-12-16T15:00:00Z", duration_s: 600, distance_m: null },    // no distance
+      { type: "run", title: "Run", started_at: "2026-12-21T15:00:00Z", duration_s: 1800, distance_m: 5000 },   // next week
+      { type: "strength", title: "Pull Day", started_at: "2026-12-15T02:00:00Z", duration_s: 3000, distance_m: null }, // Dec 14, 6pm in LA
+    ];
+    const w = rangeTotals(acts, [], "America/Los_Angeles", "2026-12-14", "2026-12-20");
+    expect(w.sports.run.sessions).toBe(2);
+    expect(w.sports.run.metres).toBe(5000);
+    expect(w.sports.run.pacedSeconds).toBe(1800);
+    expect(w.strength).toBe(1);
+    expect(w.split.pull).toBe(1);
+    expect(w.count).toBe(3);
+  });
+});
