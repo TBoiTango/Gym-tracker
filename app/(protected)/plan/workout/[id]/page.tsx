@@ -1,0 +1,197 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
+import { formatDay } from "@/lib/plan/dates";
+import { targetSummary, STATUS_CLASS, STATUS_LABEL } from "@/lib/plan/format";
+import { describeSegment, swimTotal, type SwimSegment } from "@/lib/plan/swim";
+import { disciplineStyle } from "@/lib/disciplines";
+import { formatDuration, formatDistance, formatSwimDistance } from "@/lib/units";
+import type { Exercise } from "@/types";
+import WorkoutFields from "@/components/plan/WorkoutFields";
+import { deleteWorkout, moveWorkout, setWorkoutStatus, startPlannedStrength, updateWorkout } from "../../actions";
+
+const ENV_LABEL: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open water" };
+
+export default async function PlannedWorkoutPage({ params }: { params: { id: string } }) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const { supabase, user, units, today } = ctx;
+
+  const { data } = await supabase.from("planned_workouts").select(WORKOUT_COLUMNS).eq("id", params.id).eq("user_id", user.id).maybeSingle();
+  if (!data) notFound();
+  const w = data as PlannedWorkout;
+  const d = disciplineStyle(w.discipline);
+
+  const [{ data: activity }, { data: events }] = await Promise.all([
+    w.completed_activity_id
+      ? supabase.from("activities").select("id, type, started_at, duration_s, distance_m, rpe, notes, strength_session_id").eq("id", w.completed_activity_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.from("planned_workout_events").select("kind, detail, created_at").eq("planned_workout_id", w.id).order("created_at", { ascending: false }).limit(10),
+  ]);
+
+  const steps = w.steps as
+    | { kind: "swim"; pool_length_m?: number; segments: SwimSegment[] }
+    | { kind: "strength"; muscle_focus: string; exercises: Exercise[] }
+    | null;
+
+  const canStartStrength = w.discipline === "strength" && w.status !== "completed";
+  const canLog = w.discipline !== "strength" && w.status !== "completed";
+  const btn = "rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors";
+
+  return (
+    <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
+      <Link href={`/plan?d=${w.scheduled_date}#${w.scheduled_date}`} className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+
+      <header className={`rounded-2xl border ${d.border} ${d.bgSoft} p-4`}>
+        <p className={`text-xs font-semibold uppercase tracking-wider ${d.text}`}>
+          {d.label}{w.environment && <> · {ENV_LABEL[w.environment] ?? w.environment}</>}{!w.required && " · optional"}
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">{w.title}</h1>
+        <p className="mt-1 text-sm text-gray-300">
+          {formatDay(w.scheduled_date, { weekday: "long", month: "long", day: "numeric" })}
+          {w.plan_week && <> · Plan week {w.plan_week}</>}
+        </p>
+        {w.scheduled_date !== w.original_date && (
+          <p className="mt-1 text-xs text-gray-400">Moved from {formatDay(w.original_date)}</p>
+        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {targetSummary(w, units) && <span className="tabular text-lg font-bold">{targetSummary(w, units)}</span>}
+          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${STATUS_CLASS[w.status]}`}>{STATUS_LABEL[w.status]}</span>
+        </div>
+        {w.intensity && <p className="mt-2 text-sm text-gray-300">{w.intensity}</p>}
+      </header>
+
+      {/* Primary action */}
+      {canStartStrength && (
+        <form action={startPlannedStrength.bind(null, w.id)}>
+          <button className="w-full rounded-xl bg-strength-500 py-3.5 font-semibold text-on-color hover:bg-strength-600">
+            {w.scheduled_date === today ? "Start workout" : "Start this workout now"}
+          </button>
+        </form>
+      )}
+      {canLog && (
+        <Link href={`/train/log?planned=${w.id}`} className={`block w-full rounded-xl ${d.bg} py-3.5 text-center font-semibold text-on-color`}>
+          Log this workout
+        </Link>
+      )}
+
+      {w.instructions && <p className="whitespace-pre-line text-sm text-gray-300">{w.instructions}</p>}
+
+      {/* Structured steps */}
+      {steps?.kind === "swim" && steps.segments?.length > 0 && (
+        <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
+            Sets{steps.pool_length_m && <> · {steps.pool_length_m} m pool</>}
+          </p>
+          <ol className="space-y-1.5 text-sm">
+            {steps.segments.map((s, i) => <li key={i} className="tabular">{describeSegment(s)}</li>)}
+          </ol>
+          <p className="mt-3 border-t border-gray-800 pt-2 text-sm font-semibold">
+            Total {formatSwimDistance(swimTotal(steps.segments), "metric")}
+          </p>
+        </section>
+      )}
+      {steps?.kind === "strength" && steps.exercises?.length > 0 && (
+        <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">{steps.muscle_focus}</p>
+          <ol className="divide-y divide-gray-800 text-sm">
+            {steps.exercises.map((e, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-2">
+                <span>{e.name}</span>
+                <span className="tabular shrink-0 text-gray-400">{e.sets} × {e.rep_range}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-2 text-xs text-gray-500">You can swap or skip exercises during the workout.</p>
+        </section>
+      )}
+
+      {/* What actually happened */}
+      {activity && (
+        <section className="rounded-2xl border border-run-500/40 bg-run-500/5 p-4 text-sm">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-run-400">Completed</p>
+          <p>
+            {formatDuration(activity.duration_s)}
+            {activity.distance_m != null && <> · {activity.type === "swim" ? formatSwimDistance(activity.distance_m, units) : formatDistance(activity.distance_m, units)}</>}
+            {activity.rpe != null && <> · RPE {activity.rpe}</>}
+          </p>
+          {activity.notes && <p className="mt-1 text-gray-400">{activity.notes}</p>}
+          {activity.strength_session_id && (
+            <Link href={`/workout/${activity.strength_session_id}/summary`} className="mt-2 inline-block text-xs underline">View session</Link>
+          )}
+        </section>
+      )}
+
+      {/* Status */}
+      {w.status !== "completed" && (
+        <section className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Mark as</p>
+          <div className="grid grid-cols-3 gap-2">
+            {(["completed", "partial", "skipped"] as const).map((s) => (
+              <form key={s} action={setWorkoutStatus.bind(null, w.id, s)}>
+                <button disabled={w.status === s} className={`${btn} w-full ${w.status === s ? "border-gray-500 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"}`}>
+                  {STATUS_LABEL[s]}
+                </button>
+              </form>
+            ))}
+          </div>
+          {w.status !== "planned" && (
+            <form action={setWorkoutStatus.bind(null, w.id, "planned")}>
+              <button className="text-xs text-gray-500 underline">Reset to planned</button>
+            </form>
+          )}
+          <p className="text-xs text-gray-500">"Done" here records completion without workout data. Use Log for times and distances.</p>
+        </section>
+      )}
+
+      {/* Move */}
+      {w.status !== "completed" && (
+        <form action={moveWorkout.bind(null, w.id)} className="flex items-end gap-2">
+          <label className="flex-1">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gray-500">Move to</span>
+            <input type="date" name="date" defaultValue={w.scheduled_date} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
+          </label>
+          <button className={`${btn} border-gray-700 text-gray-200 hover:border-gray-500`}>Move</button>
+        </form>
+      )}
+
+      {/* Edit */}
+      <details className="rounded-2xl border border-gray-800 bg-gray-900">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Edit workout</summary>
+        <form action={updateWorkout.bind(null, w.id)} className="space-y-4 border-t border-gray-800 p-4">
+          <WorkoutFields units={units} initial={w} />
+          {steps?.kind === "swim" && <p className="text-xs text-gray-500">Changing the distance clears the structured sets so the total never disagrees with them.</p>}
+          <button className="w-full rounded-xl bg-strength-500 py-3 font-semibold text-on-color hover:bg-strength-600">Save changes</button>
+        </form>
+      </details>
+
+      {w.status !== "completed" && (
+        <details className="rounded-2xl border border-gray-800">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Remove from plan</summary>
+          <form action={deleteWorkout.bind(null, w.id)} className="border-t border-gray-800 p-4">
+            <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">
+              Yes, remove this workout
+            </button>
+          </form>
+        </details>
+      )}
+
+      {events && events.length > 0 && (
+        <section>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-gray-500">History</p>
+          <ul className="space-y-1 text-xs text-gray-500">
+            {events.map((e, i) => {
+              const det = (e.detail ?? {}) as Record<string, string>;
+              const when = new Date(e.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+              const text =
+                e.kind === "moved" ? `Moved ${formatDay(det.from)} → ${formatDay(det.to)}` :
+                e.kind === "status" ? `Marked ${STATUS_LABEL[det.to] ?? det.to}` :
+                e.kind === "created" ? "Added" : "Edited";
+              return <li key={i}>{when} · {text}</li>;
+            })}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 type Tab = { href: string; label: string; match: string[]; icon: JSX.Element };
 
@@ -38,6 +39,14 @@ const FOCUS_ROUTES = [/^\/workout\/[0-9a-f-]{36}$/, /^\/setup/];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
+
+  // Remember the device time zone so the server can work out "today" correctly.
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) document.cookie = `wb-tz=${encodeURIComponent(tz)}; path=/; max-age=31536000; samesite=lax`;
+    } catch {}
+  }, []);
   const focus = FOCUS_ROUTES.some((r) => r.test(pathname));
   if (focus) return <>{children}</>;
 
