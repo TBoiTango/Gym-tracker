@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { safeNextPath } from "@/lib/next-path";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -40,7 +41,8 @@ export default function LoginForm() {
     // Use a full page navigation instead of router.push so the browser sends
     // a fresh request with the newly-set session cookie — prevents the middleware
     // from seeing a stale (empty) cookie and bouncing back to /login.
-    window.location.href = "/dashboard";
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("redirectTo"));
+    window.location.href = next ?? "/dashboard";
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {

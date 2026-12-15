@@ -1,6 +1,8 @@
 import LoginForm from "@/components/auth/LoginForm";
+import { safeNextPath } from "@/lib/next-path";
 
-export default function LoginPage() {
+export default function LoginPage({ searchParams }: { searchParams: { redirectTo?: string } }) {
+  const next = safeNextPath(searchParams.redirectTo);
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm">
@@ -9,7 +11,7 @@ export default function LoginPage() {
         <LoginForm />
         <p className="mt-6 text-center text-sm text-gray-500">
           No account?{" "}
-          <a href="/signup" className="text-orange-400 hover:underline">
+          <a href={next ? `/signup?redirectTo=${encodeURIComponent(next)}` : "/signup"} className="text-orange-400 hover:underline">
             Sign up free
           </a>
         </p>

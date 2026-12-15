@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
+import { NEXT_COOKIE, isInvitePath } from "@/lib/next-path";
 
 export interface OnboardingInput {
   name: string;
@@ -67,6 +69,13 @@ export async function completeOnboarding(input: OnboardingInput) {
   if (error) return { error: "Couldn't save your profile. Try again." };
 
   revalidatePath("/", "layout");
+  // Signed up from a group invite: go back to it first.
+  let invite: string | undefined;
+  try { invite = decodeURIComponent(cookies().get(NEXT_COOKIE)?.value ?? ""); } catch { invite = undefined; }
+  if (isInvitePath(invite)) {
+    cookies().delete(NEXT_COOKIE);
+    redirect(invite);
+  }
   if (input.next === "plan") redirect("/plan");
   if (input.next === "gym") redirect("/setup/gym?next=/dashboard");
   redirect("/dashboard");

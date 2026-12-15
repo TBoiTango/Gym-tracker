@@ -1,0 +1,24 @@
+-- Rollback for Phase 1D (groups). Drops only objects that migration created.
+drop function if exists public.group_leaderboard(uuid, date, date, text);
+drop function if exists public.group_feed(uuid, timestamptz, int);
+drop function if exists public.group_member_list(uuid);
+drop function if exists public.set_group_role(uuid, uuid, text);
+drop function if exists public.remove_group_member(uuid, uuid);
+drop function if exists public.leave_group(uuid);
+drop function if exists public.update_group_sharing(uuid, boolean, boolean, boolean, boolean, boolean);
+drop function if exists public.join_group(text, boolean, boolean, boolean, boolean, boolean);
+drop function if exists public.group_invite_preview(text);
+drop function if exists public.revoke_group_invite(uuid);
+drop function if exists public.create_group_invite(uuid, int, int);
+drop function if exists public.create_group(text, text, text, date, boolean, boolean, boolean, boolean, boolean);
+drop table if exists public.group_event_rsvps;
+drop table if exists public.group_events;
+drop table if exists public.group_comments;
+drop table if exists public.group_reactions;
+drop table if exists public.group_invites;
+drop table if exists public.group_members cascade;
+drop table if exists public.groups cascade;
+drop function if exists public.activity_visible_in_group(uuid, uuid);
+drop function if exists public.is_group_member(uuid);
+drop function if exists public.group_role(uuid);
+drop function if exists public.group_shareable_source(text);
