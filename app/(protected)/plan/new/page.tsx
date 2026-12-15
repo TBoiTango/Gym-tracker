@@ -24,7 +24,7 @@ export default async function NewWorkoutPage({ searchParams }: { searchParams: {
           <input type="date" name="date" defaultValue={date} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
         </label>
         <WorkoutFields units={ctx.units} />
-        <button className="w-full rounded-xl bg-strength-500 py-3 font-semibold text-on-color hover:bg-strength-600">Add to calendar</button>
+        <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Add to calendar</button>
       </form>
     </main>
   );

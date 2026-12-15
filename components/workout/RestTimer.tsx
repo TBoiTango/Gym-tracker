@@ -80,7 +80,7 @@ export default function RestTimer({ seconds, onDismiss }: Props) {
             <circle
               cx="48" cy="48" r={radius}
               fill="none"
-              stroke={done ? "#22c55e" : "#8b5cf6"}
+              stroke={done ? "rgb(var(--run-500))" : "rgb(var(--accent-500))"}
               strokeWidth="8"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}

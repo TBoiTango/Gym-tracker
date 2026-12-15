@@ -16,7 +16,7 @@ export default function WeeklyRing({ completed, target }: { completed: number; t
         <circle
           cx="50" cy="50" r={radius}
           fill="none"
-          stroke="#8b5cf6"
+          stroke="rgb(var(--accent-500))"
           strokeWidth="10"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}

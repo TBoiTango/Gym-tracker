@@ -64,7 +64,7 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
       {/* Primary action */}
       {canStartStrength && (
         <form action={startPlannedStrength.bind(null, w.id)}>
-          <button className="w-full rounded-xl bg-strength-500 py-3.5 font-semibold text-on-color hover:bg-strength-600">
+          <button className="w-full rounded-xl bg-accent-500 py-3.5 font-semibold text-on-color hover:bg-accent-600">
             {w.scheduled_date === today ? "Start workout" : "Start this workout now"}
           </button>
         </form>
@@ -161,7 +161,7 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
         <form action={updateWorkout.bind(null, w.id)} className="space-y-4 border-t border-gray-800 p-4">
           <WorkoutFields units={units} initial={w} />
           {steps?.kind === "swim" && <p className="text-xs text-gray-500">Changing the distance clears the structured sets so the total never disagrees with them.</p>}
-          <button className="w-full rounded-xl bg-strength-500 py-3 font-semibold text-on-color hover:bg-strength-600">Save changes</button>
+          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Save changes</button>
         </form>
       </details>
 

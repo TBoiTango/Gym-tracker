@@ -147,7 +147,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => { setTheme(t); applyTheme(t); }}
                   className={`rounded-xl border py-2.5 text-sm font-semibold capitalize transition-colors ${
-                    theme === t ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                    theme === t ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
                   }`}
                 >
                   {t}
@@ -165,7 +165,7 @@ export default function SettingsPage() {
                   disabled={!prefsAvailable}
                   onClick={() => setUnits(u)}
                   className={`rounded-xl border p-3 text-left text-sm transition-colors disabled:opacity-40 ${
-                    units === u ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                    units === u ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
                   }`}
                 >
                   <span className="block font-semibold capitalize">{u}</span>

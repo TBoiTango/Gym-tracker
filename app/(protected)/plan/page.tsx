@@ -165,7 +165,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
               <div className="mb-1.5 flex items-center justify-between">
                 <p className={`text-xs font-semibold uppercase tracking-wider ${isToday ? "text-white" : "text-gray-500"}`}>
                   {formatDay(day, { weekday: "long", month: "short", day: "numeric" })}
-                  {isToday && <span className="ml-2 rounded-full bg-strength-500 px-2 py-0.5 text-[10px] text-on-color">Today</span>}
+                  {isToday && <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] text-on-color">Today</span>}
                 </p>
                 <Link href={`/plan/new?date=${day}`} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
               </div>
@@ -222,7 +222,7 @@ async function MonthView({ supabase, planId, anchor, today, userId }: { supabase
               key={day}
               href={`/plan?view=week&d=${day}#${day}`}
               className={`flex min-h-[56px] flex-col items-center gap-1 rounded-lg border p-1 ${
-                day === today ? "border-strength-500" : "border-gray-800"
+                day === today ? "border-accent-500" : "border-gray-800"
               } ${inMonth ? "bg-gray-900" : "bg-transparent opacity-40"}`}
             >
               <span className={`tabular text-xs ${allDone ? "text-run-400" : "text-gray-300"}`}>{Number(day.slice(8))}</span>
@@ -275,9 +275,9 @@ async function PhasesView({ supabase, planId, phases, today }: {
             const current = p.start_date <= today && today <= p.end_date;
             const past = p.end_date < today;
             return (
-              <li key={p.id} className={`rounded-xl border px-4 py-3 ${current ? "border-strength-500/60 bg-strength-500/5" : "border-gray-800 bg-gray-900"} ${past ? "opacity-60" : ""}`}>
+              <li key={p.id} className={`rounded-xl border px-4 py-3 ${current ? "border-accent-500/60 bg-accent-500/5" : "border-gray-800 bg-gray-900"} ${past ? "opacity-60" : ""}`}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-semibold">{p.name}{current && <span className="ml-2 text-xs text-strength-400">now</span>}</p>
+                  <p className="font-semibold">{p.name}{current && <span className="ml-2 text-xs text-accent-400">now</span>}</p>
                   <p className="tabular shrink-0 text-xs text-gray-400">
                     {p.hours_min != null ? `${p.hours_min}–${p.hours_max} h/wk` : "Reduced"}
                   </p>
@@ -310,7 +310,7 @@ async function PhasesView({ supabase, planId, phases, today }: {
                 {months.map((m) => {
                   const cell = (d: string) => (milestones ?? []).find((x) => x.target_month === m && x.discipline === d);
                   return (
-                    <tr key={m} className={m === firstOfMonth(today) ? "bg-strength-500/5" : ""}>
+                    <tr key={m} className={m === firstOfMonth(today) ? "bg-accent-500/5" : ""}>
                       <td className="px-3 py-2 text-gray-300">{parseISODate(m).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}</td>
                       {(["swim", "bike", "run"] as const).map((d) => {
                         const c = cell(d);
@@ -354,7 +354,7 @@ function NoPlan({ today }: { today: ISODate }) {
           <span className="mb-1 block text-sm font-medium text-gray-300">Start date (week 1 begins that Monday)</span>
           <input type="date" name="start_date" defaultValue={defaultStart} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
         </label>
-        <button className="w-full rounded-xl bg-strength-500 py-3 font-semibold text-on-color hover:bg-strength-600">
+        <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
           Create plan
         </button>
       </form>

@@ -70,7 +70,7 @@ export default async function StrengthSplitPage() {
               </ul>
               <Link
                 href={`/workout?day=${encodeURIComponent(day.day_name)}`}
-                className="mt-3 block rounded-lg bg-strength-500 py-2.5 text-center text-sm font-semibold text-on-color hover:bg-strength-600"
+                className="mt-3 block rounded-lg bg-accent-500 py-2.5 text-center text-sm font-semibold text-on-color hover:bg-accent-600"
               >
                 Start {day.day_name}
               </Link>

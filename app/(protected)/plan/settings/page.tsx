@@ -7,7 +7,7 @@ import { archivePlan, repeatWeek, setCurrentWeek, setPlanPaused, shiftPlan, upda
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 const label = "mb-1 block text-sm font-medium text-gray-300";
 const card = "space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4";
-const primary = "w-full rounded-xl bg-strength-500 py-3 font-semibold text-on-color hover:bg-strength-600";
+const primary = "w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600";
 const secondary = "w-full rounded-xl border border-gray-700 py-3 font-semibold text-gray-200 hover:border-gray-500";
 
 export default async function PlanSettingsPage({ searchParams }: { searchParams: { week?: string; saved?: string } }) {
