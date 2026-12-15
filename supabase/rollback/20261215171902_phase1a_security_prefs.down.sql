@@ -1,4 +1,4 @@
--- Rollback for 20261215000100_phase1a_security_prefs.sql
+-- Rollback for 20261215171902_phase1a_security_prefs.sql
 -- Restores the pre-1A state. Drops only objects that migration created.
 
 drop table if exists public.ai_requests;

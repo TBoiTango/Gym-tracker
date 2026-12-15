@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Phase 1A — security hardening, preferences, AI rate limiting.
--- Additive only. Rollback: supabase/rollback/20261215000100_phase1a_security_prefs.down.sql
+-- Additive only. Rollback: supabase/rollback/20261215171902_phase1a_security_prefs.down.sql
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- ── 1. Lock down SECURITY DEFINER functions (Supabase advisor warnings) ─────
