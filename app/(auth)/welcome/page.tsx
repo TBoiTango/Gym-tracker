@@ -81,7 +81,7 @@ const SLIDES = [
                 <>Tap <span className="font-semibold text-orange-400">Add</span> in the top right</>,
               ].map((step, i) => (
                 <li key={i} className="flex gap-3 text-sm text-gray-300">
-                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
+                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-on-color">
                     {i + 1}
                   </span>
                   <span>{step}</span>
@@ -102,7 +102,7 @@ const SLIDES = [
                 <>Tap <span className="font-semibold text-orange-400">Add</span> to confirm</>,
               ].map((step, i) => (
                 <li key={i} className="flex gap-3 text-sm text-gray-300">
-                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-white">
+                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-on-color">
                     {i + 1}
                   </span>
                   <span>{step}</span>
@@ -171,7 +171,7 @@ export default function WelcomePage() {
       <div className="px-6 pb-10 max-w-lg mx-auto w-full space-y-3">
         <button
           onClick={next}
-          className="w-full rounded-xl bg-orange-500 py-4 font-semibold text-white hover:bg-orange-600 active:bg-orange-700 transition-colors"
+          className="w-full rounded-xl bg-orange-500 py-4 font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 transition-colors"
         >
           {isLast ? "Got it, let's set up my profile →" : "Next"}
         </button>

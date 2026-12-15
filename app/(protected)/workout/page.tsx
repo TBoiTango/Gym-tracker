@@ -460,7 +460,7 @@ export default function WorkoutPage() {
                 onClick={() => confirmDay(day)}
                 className={`w-full rounded-xl border p-4 text-left transition-colors ${
                   selectedDay?.day_name === day.day_name
-                    ? "border-orange-500 bg-orange-500/10 text-white"
+                    ? "border-orange-500 bg-orange-500/10 text-on-color"
                     : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                 }`}
               >
@@ -521,7 +521,7 @@ export default function WorkoutPage() {
                     onClick={() => setDuration(d.value)}
                     className={`rounded-xl border p-4 text-left transition-colors ${
                       duration === d.value
-                        ? "border-orange-500 bg-orange-500/10 text-white"
+                        ? "border-orange-500 bg-orange-500/10 text-on-color"
                         : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                     }`}
                   >
@@ -543,7 +543,7 @@ export default function WorkoutPage() {
                     onClick={() => setIncludeCardio(opt.val)}
                     className={`rounded-xl border p-4 text-left transition-colors ${
                       includeCardio === opt.val
-                        ? "border-orange-500 bg-orange-500/10 text-white"
+                        ? "border-orange-500 bg-orange-500/10 text-on-color"
                         : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                     }`}
                   >
@@ -571,7 +571,7 @@ export default function WorkoutPage() {
                           onClick={() => setCardioIntensity(opt.val)}
                           className={`rounded-xl border p-3 text-center transition-colors ${
                             cardioIntensity === opt.val
-                              ? "border-orange-500 bg-orange-500/10 text-white"
+                              ? "border-orange-500 bg-orange-500/10 text-on-color"
                               : "border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-500"
                           }`}
                         >
@@ -602,7 +602,7 @@ export default function WorkoutPage() {
                           onClick={() => setCardioType(opt.val)}
                           className={`rounded-xl border px-3 py-2.5 text-left text-sm transition-colors ${
                             cardioType === opt.val
-                              ? "border-orange-500 bg-orange-500/10 text-white"
+                              ? "border-orange-500 bg-orange-500/10 text-on-color"
                               : "border-gray-700 bg-gray-800 text-gray-400 hover:border-gray-500"
                           }`}
                         >
@@ -626,7 +626,7 @@ export default function WorkoutPage() {
                     onClick={() => setIncludeCore(opt.val)}
                     className={`rounded-xl border p-4 text-left transition-colors ${
                       includeCore === opt.val
-                        ? "border-orange-500 bg-orange-500/10 text-white"
+                        ? "border-orange-500 bg-orange-500/10 text-on-color"
                         : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                     }`}
                   >

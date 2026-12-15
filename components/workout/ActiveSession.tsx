@@ -829,7 +829,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
                     onClick={() => setAddPosition(opt.val)}
                     className={`rounded-xl border p-3 text-left transition-colors ${
                       addPosition === opt.val
-                        ? "border-orange-500 bg-orange-500/10 text-white"
+                        ? "border-orange-500 bg-orange-500/10 text-on-color"
                         : "border-gray-700 bg-gray-800 text-gray-400"
                     }`}
                   >
@@ -843,7 +843,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
             <button
               onClick={confirmAddExercise}
               disabled={!newName.trim()}
-              className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-white hover:bg-orange-600 disabled:opacity-40 transition-colors"
+              className="w-full rounded-xl bg-orange-500 py-3 font-semibold text-on-color hover:bg-orange-600 disabled:opacity-40 transition-colors"
             >
               Add to Workout
             </button>

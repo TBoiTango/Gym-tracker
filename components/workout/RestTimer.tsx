@@ -76,11 +76,11 @@ export default function RestTimer({ seconds, onDismiss }: Props) {
 
         <div className="relative">
           <svg width="96" height="96" className="-rotate-90">
-            <circle cx="48" cy="48" r={radius} fill="none" stroke="#1f2937" strokeWidth="8" />
+            <circle cx="48" cy="48" r={radius} fill="none" className="stroke-gray-800" strokeWidth="8" />
             <circle
               cx="48" cy="48" r={radius}
               fill="none"
-              stroke={done ? "#22c55e" : "#f97316"}
+              stroke={done ? "#22c55e" : "#8b5cf6"}
               strokeWidth="8"
               strokeDasharray={circumference}
               strokeDashoffset={dashOffset}

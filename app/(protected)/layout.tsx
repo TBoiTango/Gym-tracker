@@ -1,15 +1,14 @@
-// Protected layout — verifies the user is logged in on the server.
-// The middleware handles redirects for unauthenticated users,
-// but this double-check protects against edge cases.
+// Protected layout — verifies the user is logged in on the server, then wraps
+// every signed-in page in the app shell (top bar + five-tab navigation).
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import AppShell from "@/components/shell/AppShell";
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const supabase = createServerClient();
-  const { data: { user: authUser } } = await supabase.auth.getUser();
-  const session = authUser ? { user: authUser } : null;
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (!session) redirect("/login");
+  if (!user) redirect("/login");
 
-  return <>{children}</>;
+  return <AppShell>{children}</AppShell>;
 }

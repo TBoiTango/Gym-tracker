@@ -17,9 +17,9 @@ export default function Button({
     "inline-flex items-center justify-center rounded-xl px-5 py-3 text-base font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 focus:ring-offset-gray-950 disabled:opacity-50";
 
   const variants = {
-    primary: "bg-orange-500 text-white hover:bg-orange-600 active:bg-orange-700",
+    primary: "bg-orange-500 text-on-color hover:bg-orange-600 active:bg-orange-700",
     ghost: "border border-gray-700 text-gray-300 hover:bg-gray-800 active:bg-gray-700",
-    danger: "bg-red-600 text-white hover:bg-red-700 active:bg-red-800",
+    danger: "bg-red-600 text-on-color hover:bg-red-700 active:bg-red-800",
   };
 
   return (

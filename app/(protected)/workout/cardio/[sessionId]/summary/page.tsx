@@ -85,7 +85,7 @@ export default async function CardioSummaryPage({ params }: Props) {
       </Card>
 
       <Link href="/dashboard"
-        className="block w-full rounded-xl bg-orange-500 py-4 text-center text-lg font-semibold text-white hover:bg-orange-600 transition-colors">
+        className="block w-full rounded-xl bg-orange-500 py-4 text-center text-lg font-semibold text-on-color hover:bg-orange-600 transition-colors">
         Back to Dashboard
       </Link>
     </main>

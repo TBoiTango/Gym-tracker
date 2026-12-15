@@ -4,11 +4,11 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Workout Buddy",
     short_name: "Workout Buddy",
-    description: "AI-powered workout tracking and progressive overload",
+    description: "Plan, train, track and analyse endurance and strength training",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#0a0a0a",
-    theme_color: "#f97316",
+    theme_color: "#0a0b0d",
     orientation: "portrait",
     icons: [
       {
