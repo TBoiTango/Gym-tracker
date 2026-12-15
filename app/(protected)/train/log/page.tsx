@@ -70,6 +70,13 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
           <Link href="/train" className="text-sm text-gray-400 hover:text-white">← Train</Link>
           <h1 className="mt-2 text-2xl font-bold tracking-tight">Log an activity</h1>
         </div>
+        <Link href="/train/log/strength" className="flex items-center justify-between rounded-2xl border border-strength-500/40 bg-strength-500/10 px-4 py-4">
+          <span>
+            <span className="block font-semibold">Strength</span>
+            <span className="block text-xs text-gray-400">Push, pull, legs and more. The AI builds the workout.</span>
+          </span>
+          <span className="text-gray-500">›</span>
+        </Link>
         <div className="grid grid-cols-2 gap-3">
           {TYPES.map(([t, l]) => {
             const d = disciplineStyle(t === "walk" || t === "hike" || t === "soccer" ? "other" : t === "mobility" ? "recovery" : t);
