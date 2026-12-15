@@ -3,6 +3,7 @@ export const maxDuration = 60;
 // POST /api/generate-warmup
 // Generates a tailored warmup based on the day's muscle focus.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 
 export interface WarmupExercise {
@@ -12,6 +13,9 @@ export interface WarmupExercise {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "generate-warmup");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { muscle_focus, day_name } = await req.json();
 

@@ -4,6 +4,7 @@ export const maxDuration = 30;
 // Given an exercise name + muscle focus + equipment, returns a genuinely different
 // exercise targeting the exact same muscle group.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 
 // Maps common exercise names to their primary muscle group
@@ -43,6 +44,9 @@ function inferMuscleGroup(exerciseName: string, dayFocus: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "swap-exercise");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { exerciseName, muscleFocus, subFocus, equipment, experienceLevel, excludeExercises = [] } = await req.json();
 

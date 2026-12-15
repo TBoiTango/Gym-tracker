@@ -2,10 +2,14 @@
 // Receives the user's current plan + last 4 weeks of exercise logs.
 // Claude returns a slightly modified plan with 1-2 exercise swaps and an explanation.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude } from "@/lib/claude";
 import type { SuggestVariationRequest, SuggestVariationResponse } from "@/types";
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "suggest-variation");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const body: SuggestVariationRequest = await req.json();
     const { current_plan, recent_logs, experience_level, goal } = body;

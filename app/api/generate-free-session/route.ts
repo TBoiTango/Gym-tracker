@@ -4,6 +4,7 @@ export const maxDuration = 60;
 // Generates a complete format-based free session workout.
 // Formats: EMOM, AMRAP, Hyrox, CrossFit, ForTime, Tabata
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 import type { PlanDay } from "@/types";
 
@@ -79,6 +80,9 @@ Wall Balls (or thruster)
 };
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "generate-free-session");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const {
       format,

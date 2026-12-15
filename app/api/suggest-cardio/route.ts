@@ -3,6 +3,7 @@ export const maxDuration = 30;
 // POST /api/suggest-cardio
 // Takes last cardio session data + how it felt, returns suggested intervals for today.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 
 interface Interval {
@@ -22,6 +23,9 @@ interface SuggestRequest {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "suggest-cardio");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { cardioType, lastIntervals, lastRounds, lastFelt }: SuggestRequest = await req.json();
 
