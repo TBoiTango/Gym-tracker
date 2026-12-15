@@ -2,13 +2,26 @@
 // Every option here opens an existing, working flow.
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createServerClient } from "@/lib/supabase/server";
-import { DISCIPLINES } from "@/lib/disciplines";
+import { DISCIPLINES, disciplineStyle } from "@/lib/disciplines";
+import { getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
+import { formatDistance, formatDuration, formatSwimDistance } from "@/lib/units";
+import WorkoutRow from "@/components/plan/WorkoutRow";
 
 export default async function TrainPage() {
-  const supabase = createServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const { supabase, user, today, units, tz } = ctx;
+
+  const [{ data: todays }, { data: recent }, { data: livePlans }] = await Promise.all([
+    supabase.from("planned_workouts").select(WORKOUT_COLUMNS)
+      .eq("user_id", user.id).eq("scheduled_date", today).order("sort"),
+    supabase.from("activities").select("id, type, title, started_at, duration_s, distance_m")
+      .eq("user_id", user.id).order("started_at", { ascending: false }).limit(8),
+    supabase.from("training_plans").select("id").eq("user_id", user.id).in("status", ["active", "paused"]),
+  ]);
+  // Only workouts from a live plan, or custom ones.
+  const live = new Set((livePlans ?? []).map((p) => p.id));
+  const todayList = ((todays ?? []) as PlannedWorkout[]).filter((w) => !w.plan_id || live.has(w.plan_id));
 
   // Offer to resume a session started in the last 24 hours and not finished.
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -28,7 +41,8 @@ export default async function TrainPage() {
   const options = [
     { href: "/workout", title: "Strength workout", body: "Today's day from your split", d: DISCIPLINES.strength },
     { href: "/workout/free", title: "Free strength session", body: "Build it as you go", d: DISCIPLINES.strength },
-    { href: "/workout/cardio", title: "Cardio", body: "Run, bike, swim, row and more", d: DISCIPLINES.run },
+    { href: "/train/log", title: "Log swim, bike, run or brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
+    { href: "/workout/cardio", title: "Guided cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
     { href: "/workout/rest", title: "Rest day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
   ];
 
@@ -52,6 +66,13 @@ export default async function TrainPage() {
         </Link>
       )}
 
+      {todayList.length > 0 && (
+        <section className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Today's plan</p>
+          {todayList.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}
+        </section>
+      )}
+
       <ul className="space-y-3">
         {options.map((o) => (
           <li key={o.href}>
@@ -69,6 +90,28 @@ export default async function TrainPage() {
           </li>
         ))}
       </ul>
+
+      {recent && recent.length > 0 && (
+        <section className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Recent activity</p>
+          <ul className="divide-y divide-gray-800 rounded-2xl border border-gray-800 bg-gray-900">
+            {recent.map((a) => {
+              const d = disciplineStyle(a.type);
+              const date = new Date(a.started_at).toLocaleDateString("en-US", { timeZone: tz, month: "short", day: "numeric" });
+              const dist = a.distance_m == null ? null : a.type === "swim" ? formatSwimDistance(a.distance_m, units) : formatDistance(a.distance_m, units);
+              return (
+                <li key={a.id}>
+                  <Link href={`/train/activity/${a.id}`} className="flex items-center gap-3 px-4 py-3">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${d.bg}`} aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-sm">{a.title ?? (d.label === "Other" ? a.type : d.label)}</span>
+                    <span className="tabular shrink-0 text-xs text-gray-400">{[formatDuration(a.duration_s), dist].filter(Boolean).join(" · ")} · {date}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <Link
         href="/workout/history"

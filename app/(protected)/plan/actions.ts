@@ -1,0 +1,287 @@
+"use server";
+// Server actions for the training plan. Every action runs as the signed-in
+// user through RLS, validates its input, and records a history event for any
+// change to a planned workout. Completed workouts are never moved or rewritten.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createServerClient } from "@/lib/supabase/server";
+import { getTemplate } from "@/lib/templates/la-quinta-2027";
+import { buildPlanRows } from "@/lib/templates/build";
+import { daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
+import { milesToMetres } from "@/lib/units";
+
+const DISCIPLINES = ["swim", "bike", "run", "strength", "brick", "recovery", "other"] as const;
+const STATUSES = ["planned", "completed", "partial", "skipped"] as const;
+
+async function auth() {
+  const supabase = createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return { supabase, user };
+}
+
+const str = (f: FormData, k: string) => {
+  const v = f.get(k);
+  return typeof v === "string" ? v.trim() : "";
+};
+const num = (f: FormData, k: string): number | null => {
+  const v = str(f, k);
+  if (v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+function done(path = "/plan") {
+  revalidatePath("/plan", "layout");
+  revalidatePath("/dashboard");
+  if (path) redirect(path);
+}
+
+async function logEvent(
+  supabase: ReturnType<typeof createServerClient>, userId: string, id: string,
+  kind: "created" | "moved" | "edited" | "status" | "deleted", detail: Record<string, unknown>
+) {
+  await supabase.from("planned_workout_events").insert({ planned_workout_id: id, user_id: userId, kind, detail });
+}
+
+// ── Plan lifecycle ──────────────────────────────────────────────────────────
+
+export async function createPlanFromTemplate(formData: FormData) {
+  const { supabase, user } = await auth();
+  const template = getTemplate(str(formData, "template_key"));
+  const start = str(formData, "start_date");
+  if (!template || !isValidISODate(start)) throw new Error("Choose a template and a valid start date.");
+
+  const { data: existing } = await supabase
+    .from("training_plans").select("id").eq("user_id", user.id).in("status", ["active", "paused"]).limit(1);
+  if (existing?.length) throw new Error("You already have an active plan. Archive it first.");
+
+  const rows = buildPlanRows(template, start);
+  const { data: plan, error } = await supabase
+    .from("training_plans").insert({ ...rows.plan, user_id: user.id }).select("id").single();
+  if (error || !plan) throw new Error(error?.message ?? "Could not create plan");
+
+  const withIds = <T extends object>(list: T[]) => list.map((r) => ({ ...r, plan_id: plan.id, user_id: user.id }));
+  const results = await Promise.all([
+    supabase.from("plan_weeks").insert(withIds(rows.weeks)),
+    supabase.from("plan_phases").insert(withIds(rows.phases)),
+    supabase.from("milestones").insert(withIds(rows.milestones)),
+    supabase.from("planned_workouts").insert(withIds(rows.workouts)),
+  ]);
+  const failed = results.find((r) => r.error);
+  if (failed?.error) {
+    // Don't leave a half-built plan behind.
+    await supabase.from("training_plans").delete().eq("id", plan.id);
+    throw new Error(failed.error.message);
+  }
+  done("/plan");
+}
+
+export async function updatePlanSettings(planId: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const { data: plan } = await supabase
+    .from("training_plans").select("id, start_date").eq("id", planId).eq("user_id", user.id).single();
+  if (!plan) throw new Error("Plan not found");
+
+  const name = str(formData, "name");
+  const start = str(formData, "start_date");
+  const raceDate = str(formData, "race_date");
+  const update: Record<string, unknown> = {
+    name: name || "Training plan",
+    race_name: str(formData, "race_name") || null,
+    race_date: isValidISODate(raceDate) ? raceDate : null,
+    race_date_provisional: formData.get("race_date_provisional") === "on",
+    updated_at: new Date().toISOString(),
+  };
+
+  // Moving the start date shifts only unfinished workouts; history stays put.
+  if (isValidISODate(start) && start !== plan.start_date) {
+    const delta = daysBetween(plan.start_date, start);
+    const { error } = await supabase.rpc("plan_shift_from", { p_plan: planId, p_from: "1900-01-01", p_days: delta });
+    if (error) throw new Error(error.message);
+    update.start_date = start;
+    update.week_override = null;
+    update.week_override_from = null;
+  }
+
+  const { error } = await supabase.from("training_plans").update(update).eq("id", planId).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  done("/plan/settings?saved=1");
+}
+
+export async function setPlanPaused(planId: string, paused: boolean) {
+  const { supabase, user } = await auth();
+  await supabase.from("training_plans")
+    .update({ status: paused ? "paused" : "active", paused_at: paused ? new Date().toISOString() : null, updated_at: new Date().toISOString() })
+    .eq("id", planId).eq("user_id", user.id);
+  done("/plan/settings");
+}
+
+export async function setCurrentWeek(planId: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const week = num(formData, "week");
+  const tz = str(formData, "tz") || "America/Los_Angeles";
+  await supabase.from("training_plans")
+    .update({
+      week_override: week && week >= 1 ? Math.round(week) : null,
+      week_override_from: week && week >= 1 ? mondayOf(todayIn(tz)) : null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", planId).eq("user_id", user.id);
+  done("/plan/settings?saved=1");
+}
+
+export async function repeatWeek(planId: string, weekStart: string) {
+  const { supabase } = await auth();
+  if (!isValidISODate(weekStart)) throw new Error("Invalid week");
+  const { error } = await supabase.rpc("plan_repeat_week", { p_plan: planId, p_week_start: mondayOf(weekStart) });
+  if (error) throw new Error(error.message);
+  done(`/plan?d=${mondayOf(weekStart)}`);
+}
+
+export async function shiftPlan(planId: string, formData: FormData) {
+  const { supabase } = await auth();
+  const from = str(formData, "from");
+  const days = Number(str(formData, "days"));
+  if (!isValidISODate(from) || !Number.isInteger(days) || days === 0 || Math.abs(days) > 120) {
+    throw new Error("Pick a date and a number of days between -120 and 120.");
+  }
+  const { error } = await supabase.rpc("plan_shift_from", { p_plan: planId, p_from: from, p_days: days });
+  if (error) throw new Error(error.message);
+  done(`/plan?d=${from}`);
+}
+
+export async function archivePlan(planId: string) {
+  const { supabase, user } = await auth();
+  await supabase.from("training_plans")
+    .update({ status: "archived", updated_at: new Date().toISOString() })
+    .eq("id", planId).eq("user_id", user.id);
+  done("/plan");
+}
+
+// ── Individual workouts ─────────────────────────────────────────────────────
+
+async function ownWorkout(supabase: ReturnType<typeof createServerClient>, userId: string, id: string) {
+  const { data } = await supabase
+    .from("planned_workouts").select("id, status, scheduled_date, discipline, steps, title, plan_id, distance_m")
+    .eq("id", id).eq("user_id", userId).single();
+  if (!data) throw new Error("Workout not found");
+  return data;
+}
+
+export async function setWorkoutStatus(id: string, status: string) {
+  const { supabase, user } = await auth();
+  if (!(STATUSES as readonly string[]).includes(status)) throw new Error("Invalid status");
+  const w = await ownWorkout(supabase, user.id, id);
+  await supabase.from("planned_workouts")
+    .update({ status, status_changed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", id);
+  await logEvent(supabase, user.id, id, "status", { from: w.status, to: status });
+  done(`/plan/workout/${id}`);
+}
+
+export async function moveWorkout(id: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const to = str(formData, "date");
+  if (!isValidISODate(to)) throw new Error("Pick a valid date");
+  const w = await ownWorkout(supabase, user.id, id);
+  if (w.status === "completed") throw new Error("Completed workouts stay on the day they were done.");
+  if (to === w.scheduled_date) return done(`/plan/workout/${id}`);
+  await supabase.from("planned_workouts").update({ scheduled_date: to, updated_at: new Date().toISOString() }).eq("id", id);
+  await logEvent(supabase, user.id, id, "moved", { from: w.scheduled_date, to });
+  done(`/plan/workout/${id}`);
+}
+
+function readTargets(formData: FormData, discipline: string, units: string) {
+  const durationMin = num(formData, "duration_min");
+  const distance = num(formData, "distance");
+  let distance_m: number | null = null;
+  if (distance != null) {
+    if (discipline === "swim") distance_m = Math.round(distance); // planned swims are in metres
+    else distance_m = units === "imperial" ? milesToMetres(distance) : distance * 1000;
+  }
+  return {
+    duration_s: durationMin != null ? Math.round(durationMin * 60) : null,
+    distance_m,
+    intensity: str(formData, "intensity") || null,
+    instructions: str(formData, "instructions") || null,
+    required: formData.get("required") === "on",
+  };
+}
+
+export async function updateWorkout(id: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const w = await ownWorkout(supabase, user.id, id);
+  const discipline = str(formData, "discipline");
+  if (!(DISCIPLINES as readonly string[]).includes(discipline)) throw new Error("Invalid discipline");
+  const fields = {
+    title: str(formData, "title") || w.title,
+    discipline,
+    ...readTargets(formData, discipline, str(formData, "units")),
+    updated_at: new Date().toISOString(),
+  };
+  // A swim's structured sets no longer match a hand-edited distance — drop them.
+  const steps = w.steps as { kind?: string } | null;
+  const update: Record<string, unknown> = { ...fields };
+  if (steps?.kind === "swim" && (discipline !== "swim" || fields.distance_m !== w.distance_m)) update.steps = null;
+  if (steps?.kind === "strength" && discipline !== "strength") update.steps = null;
+
+  const { error } = await supabase.from("planned_workouts").update(update).eq("id", id);
+  if (error) throw new Error(error.message);
+  await logEvent(supabase, user.id, id, "edited", { fields: Object.keys(fields) });
+  done(`/plan/workout/${id}`);
+}
+
+export async function deleteWorkout(id: string) {
+  const { supabase, user } = await auth();
+  const w = await ownWorkout(supabase, user.id, id);
+  if (w.status === "completed") throw new Error("Completed workouts can't be deleted from the plan.");
+  await supabase.from("planned_workouts").delete().eq("id", id);
+  done(`/plan?d=${w.scheduled_date}`);
+}
+
+export async function addWorkout(formData: FormData) {
+  const { supabase, user } = await auth();
+  const date = str(formData, "date");
+  const discipline = str(formData, "discipline");
+  const title = str(formData, "title");
+  if (!isValidISODate(date)) throw new Error("Pick a valid date");
+  if (!(DISCIPLINES as readonly string[]).includes(discipline)) throw new Error("Pick a discipline");
+  const planId = str(formData, "plan_id") || null;
+  const { data, error } = await supabase.from("planned_workouts").insert({
+    user_id: user.id, plan_id: planId, scheduled_date: date, original_date: date,
+    discipline, title: title || "Custom workout",
+    ...readTargets(formData, discipline, str(formData, "units")),
+    sort: 50,
+  }).select("id").single();
+  if (error || !data) throw new Error(error?.message ?? "Could not add workout");
+  await logEvent(supabase, user.id, data.id, "created", { date });
+  done(`/plan?d=${date}`);
+}
+
+/** Start a planned strength workout in the existing live-session screen. */
+export async function startPlannedStrength(id: string) {
+  const { supabase, user } = await auth();
+  const w = await ownWorkout(supabase, user.id, id);
+  const steps = w.steps as { kind?: string; muscle_focus?: string; exercises?: unknown[] } | null;
+  if (w.discipline !== "strength" || steps?.kind !== "strength" || !steps.exercises?.length) {
+    redirect("/workout");
+  }
+  // Resume an unfinished session for this workout rather than starting a duplicate.
+  const { data: open } = await supabase
+    .from("workout_sessions").select("id")
+    .eq("user_id", user.id).eq("planned_workout_id", id).is("completed_at", null).is("cancelled_at", null)
+    .limit(1).maybeSingle();
+  if (open) redirect(`/workout/${open.id}`);
+
+  const { data: session, error } = await supabase.from("workout_sessions").insert({
+    user_id: user.id,
+    plan_day: w.title,
+    muscle_focus: steps!.muscle_focus ?? null,
+    exercises_data: steps!.exercises,
+    session_type: "workout",
+    planned_workout_id: id,
+  }).select("id").single();
+  if (error || !session) throw new Error(error?.message ?? "Could not start workout");
+  redirect(`/workout/${session.id}`);
+}

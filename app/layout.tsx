@@ -7,7 +7,7 @@ import { THEME_COOKIE, parseTheme } from "@/lib/preferences";
 const inter = Inter({ subsets: ["latin"] });
 
 export const viewport: Viewport = {
-  themeColor: "#0a0b0d",
+  themeColor: "#08090c",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -55,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           // Show a subtle update toast
                           var toast = document.createElement('div');
                           toast.textContent = '✓ App updated';
-                          toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e2125;color:#d1fae5;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.4);border:1px solid #065f46;';
+                          toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1b1e24;color:#eceef2;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.4);border:1px solid #2a2e36;';
                           document.body.appendChild(toast);
                           setTimeout(function() { toast.remove(); }, 3500);
                         }

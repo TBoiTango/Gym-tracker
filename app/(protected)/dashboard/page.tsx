@@ -8,6 +8,8 @@ import StreakCounter from "@/components/dashboard/StreakCounter";
 import PlanSuggestionBanner from "@/components/dashboard/PlanSuggestionBanner";
 import RestartWeekButton from "@/components/dashboard/RestartWeekButton";
 import WeeklyGoalBanner from "@/components/dashboard/WeeklyGoalBanner";
+import PlanHome from "@/components/home/PlanHome";
+import { getActivePlan, getContext } from "@/lib/plan/server";
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
@@ -48,8 +50,13 @@ export default async function DashboardPage() {
   const workoutStyle = (profile as { workout_style?: string } | null)?.workout_style ?? "split";
 
   if (!profile?.name) redirect("/setup");
-  // Only redirect to setup/plan if user has a split-based style but no plan
-  if (!plan && workoutStyle === "split") redirect("/setup/plan");
+
+  // Athletes with a training plan get the plan-based Home (today / this week / tomorrow).
+  const ctx = await getContext();
+  const trainingPlan = ctx ? await getActivePlan(ctx.supabase, userId) : null;
+
+  // Only redirect to setup/plan if user has a split-based style but no plan of either kind
+  if (!plan && !trainingPlan && workoutStyle === "split") redirect("/setup/plan");
 
   // "Restart week" sets profile.week_start_at — when present, the weekly ring and
   // the split rotation only count sessions completed since that timestamp.
@@ -106,6 +113,40 @@ export default async function DashboardPage() {
     (s as { session_type?: string }).session_type !== "rest" &&
     (s as { session_type?: string }).session_type !== "cancelled"
   );
+
+  const header = (
+    <div className="flex items-center justify-between">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Hey, {profile.name}</h1>
+        <p className="mt-0.5 text-sm text-gray-400">{trainingPlan ? "Here\u2019s your day." : "Ready to train?"}</p>
+      </div>
+      <StreakCounter sessions={sessions} />
+    </div>
+  );
+  const resume = inProgressSession && (
+    <Link
+      href={`/workout/${inProgressSession.id}`}
+      className="block rounded-2xl border border-run-500/40 bg-run-500/10 px-4 py-3 transition-colors hover:bg-run-500/15"
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-run-400">Workout in progress</p>
+          <p className="mt-0.5 font-semibold">{inProgressSession.plan_day}</p>
+        </div>
+        <span className="rounded-lg bg-run-500 px-3 py-2 text-sm font-semibold text-on-color">Resume →</span>
+      </div>
+    </Link>
+  );
+
+  if (trainingPlan && ctx) {
+    return (
+      <main className="mx-auto max-w-lg space-y-4 px-4 py-6 md:max-w-3xl">
+        {header}
+        {resume}
+        <PlanHome supabase={ctx.supabase} userId={userId} plan={trainingPlan} today={ctx.today} tz={ctx.tz} units={ctx.units} />
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-lg px-4 py-6 space-y-5">

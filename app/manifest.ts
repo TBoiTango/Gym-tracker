@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Plan, train, track and analyse endurance and strength training",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#0a0a0a",
-    theme_color: "#0a0b0d",
+    background_color: "#08090c",
+    theme_color: "#08090c",
     orientation: "portrait",
     icons: [
       {

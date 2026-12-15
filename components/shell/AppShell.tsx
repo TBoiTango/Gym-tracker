@@ -5,6 +5,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 type Tab = { href: string; label: string; match: string[]; icon: JSX.Element };
 
@@ -38,6 +39,14 @@ const FOCUS_ROUTES = [/^\/workout\/[0-9a-f-]{36}$/, /^\/setup/];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
+
+  // Remember the device time zone so the server can work out "today" correctly.
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (tz) document.cookie = `wb-tz=${encodeURIComponent(tz)}; path=/; max-age=31536000; samesite=lax`;
+    } catch {}
+  }, []);
   const focus = FOCUS_ROUTES.some((r) => r.test(pathname));
   if (focus) return <>{children}</>;
 
@@ -48,7 +57,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 border-b border-gray-800/80 bg-gray-950/85 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4 md:max-w-3xl">
           <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-strength-500 text-xs font-bold text-on-color">WB</span>
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent-500 text-xs font-bold text-on-color">WB</span>
             <span>Workout Buddy</span>
           </Link>
           <Link

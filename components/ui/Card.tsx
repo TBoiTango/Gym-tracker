@@ -9,7 +9,7 @@ export default function Card({ children, padding = "md", className = "", ...prop
 
   return (
     <div
-      className={`rounded-2xl border border-gray-800 bg-gray-900 ${paddingClasses[padding]} ${className}`}
+      className={`rounded-2xl border border-gray-800 bg-gray-900 shadow-[inset_0_1px_0_rgb(255_255_255/0.03)] ${paddingClasses[padding]} ${className}`}
       {...props}
     >
       {children}

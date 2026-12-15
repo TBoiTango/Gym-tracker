@@ -1,341 +1,231 @@
-// Analytics dashboard — volume trends, PRs, consistency, top exercises.
+// Stats tab — a month-at-a-glance summary in the spirit of Apple/Google Health:
+// distance per sport, strength sessions by split, a 12-month trend and the year so far.
+//   ?m=YYYY-MM (month shown, default this month)   ?metric=swim|bike|run|strength (trend)
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { createServerClient } from "@/lib/supabase/server";
-import type { ExerciseLog } from "@/types";
-import Card from "@/components/ui/Card";
-import VolumeChart from "@/components/analytics/VolumeChart";
-import PRList from "@/components/analytics/PRList";
-import { isCardioExercise, isTreadmillExercise } from "@/lib/exercise-classifier";
+import { getContext } from "@/lib/plan/server";
+import {
+  isValidMonth, monthlyTotals, shiftMonth, SPLIT_LABEL,
+  type MonthTotals, type Sport, type SplitKey,
+} from "@/lib/stats/monthly";
+import { formatMinutes } from "@/lib/plan/format";
+import { metresToMiles, metresToYards } from "@/lib/units";
+import type { UnitSystem } from "@/lib/preferences";
 
-export default async function AnalyticsPage() {
-  const supabase = createServerClient();
-  const { data: { user: authUser } } = await supabase.auth.getUser();
-  const session = authUser ? { user: authUser } : null;
-  if (!session) redirect("/login");
+type Metric = Sport | "strength";
+const METRICS: Metric[] = ["swim", "bike", "run", "strength"];
+const META: Record<Metric, { label: string; noun: string; text: string; bar: string; dot: string }> = {
+  swim:     { label: "Swim",     noun: "swim",    text: "text-swim-400",     bar: "bg-swim-500",     dot: "bg-swim-500" },
+  bike:     { label: "Bike",     noun: "ride",    text: "text-bike-400",     bar: "bg-bike-500",     dot: "bg-bike-500" },
+  run:      { label: "Run",      noun: "run",     text: "text-run-400",      bar: "bg-run-500",      dot: "bg-run-500" },
+  strength: { label: "Strength", noun: "workout", text: "text-strength-400", bar: "bg-strength-500", dot: "bg-strength-500" },
+};
 
-  const userId = session.user.id;
+/** Distance in display units: swim in yd/m, land in mi/km. */
+function dist(metres: number | null, sport: Sport, units: UnitSystem): { value: string; unit: string } | null {
+  if (metres == null) return null;
+  if (sport === "swim") {
+    return units === "imperial"
+      ? { value: Math.round(metresToYards(metres)).toLocaleString("en-US"), unit: "yd" }
+      : { value: Math.round(metres).toLocaleString("en-US"), unit: "m" };
+  }
+  const v = units === "imperial" ? metresToMiles(metres) : metres / 1000;
+  return { value: v >= 100 ? Math.round(v).toLocaleString("en-US") : v.toFixed(1), unit: units === "imperial" ? "mi" : "km" };
+}
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const monthName = (m: string, style: "long" | "short" | "narrow" = "long", withYear = false) =>
+  new Date(`${m}-15T12:00:00Z`).toLocaleDateString("en-US", { month: style, ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });
 
-  // All completed sessions
-  const { data: sessions } = await supabase
-    .from("workout_sessions")
-    .select("id, plan_day, started_at, completed_at")
-    .eq("user_id", userId)
-    .not("completed_at", "is", null)
-    .order("started_at", { ascending: true });
+/** Value plotted on the trend chart (null = month has sessions but no distance). */
+function metricValue(t: MonthTotals, m: Metric, units: UnitSystem): number | null {
+  if (m === "strength") return t.strength;
+  const s = t.sports[m];
+  if (s.metres == null) return s.sessions ? null : 0;
+  if (m === "swim") return units === "imperial" ? metresToYards(s.metres) : s.metres;
+  return units === "imperial" ? metresToMiles(s.metres) : s.metres / 1000;
+}
 
-  // All exercise logs
-  const sessionIds = (sessions ?? []).map((s) => s.id);
-  const { data: logs } = sessionIds.length
-    ? await supabase.from("exercise_logs").select("*").in("session_id", sessionIds)
+export default async function StatsPage({ searchParams }: { searchParams: { m?: string; metric?: string } }) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const { supabase, user, today, tz, units } = ctx;
+
+  const thisMonth = today.slice(0, 7);
+  const month = isValidMonth(searchParams.m) && searchParams.m <= thisMonth ? searchParams.m : thisMonth;
+  const months = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11)); // oldest → selected
+
+  // Fetch a day either side of the window so every time zone is covered.
+  const from = new Date(`${months[0]}-01T00:00:00Z`); from.setUTCDate(from.getUTCDate() - 1);
+  const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`); to.setUTCDate(to.getUTCDate() + 1);
+
+  const { data: acts } = await supabase
+    .from("activities").select("id, type, title, started_at, duration_s, distance_m")
+    .eq("user_id", user.id).gte("started_at", from.toISOString()).lt("started_at", to.toISOString());
+  const activities = acts ?? [];
+  const brickStart = new Map(activities.filter((a) => a.type === "brick").map((a) => [a.id, a.started_at]));
+  const { data: segs } = brickStart.size
+    ? await supabase.from("activity_segments").select("activity_id, type, duration_s, distance_m").in("activity_id", Array.from(brickStart.keys()))
     : { data: [] };
+  const segments = (segs ?? []).map((s) => ({ ...s, started_at: brickStart.get(s.activity_id)! }));
 
-  const exerciseLogs: ExerciseLog[] = logs ?? [];
-  const completedSessions = sessions ?? [];
+  const totals = monthlyTotals(activities, segments, months, tz);
+  const cur = totals.get(month)!;
+  const prev = totals.get(months[10])!;
 
-  // ── Stats ────────────────────────────────────────────────────────────────
-  const totalSessions = completedSessions.length;
+  const metric: Metric = METRICS.includes(searchParams.metric as Metric)
+    ? (searchParams.metric as Metric)
+    : (METRICS.find((m) => (m === "strength" ? cur.strength : cur.sports[m].sessions) > 0) ?? "run");
 
-  // Separate cardio from lifting logs
-  const cardioLogs = exerciseLogs.filter((l) => isCardioExercise(l.exercise_name));
-  const liftingLogs = exerciseLogs.filter((l) => !isCardioExercise(l.exercise_name));
+  // Year to date (calendar year of the selected month).
+  const year = month.slice(0, 4);
+  const ytd = months.filter((m) => m.startsWith(year)).map((m) => totals.get(m)!);
+  const ytdSport = (s: Sport) => {
+    const known = ytd.map((t) => t.sports[s].metres).filter((v): v is number => v != null);
+    return { metres: known.length ? known.reduce((a, b) => a + b, 0) : null, sessions: ytd.reduce((n, t) => n + t.sports[s].sessions, 0) };
+  };
 
-  const totalVolume = liftingLogs.reduce((sum, log) => {
-    for (let i = 0; i < log.sets_completed; i++) {
-      sum += (log.weight_per_set[i] ?? 0) * (log.reps_per_set[i] ?? 0);
-    }
-    return sum;
-  }, 0);
+  const href = (m: string, mt: Metric = metric) => `/stats?m=${m}&metric=${mt}`;
+  const splits = (Object.keys(SPLIT_LABEL) as SplitKey[]).filter((k) => cur.split[k] > 0);
+  const maxSplit = Math.max(1, ...splits.map((k) => cur.split[k]));
 
-  const totalSets = liftingLogs.reduce((sum, log) => sum + log.sets_completed, 0);
-
-  // Total cardio time in minutes
-  const totalCardioMins = cardioLogs.reduce((sum, log) => {
-    const reps = log.reps_per_set as number[];
-    if (isTreadmillExercise(log.exercise_name) || reps.length > 1 || log.sets_completed > 1) {
-      // Interval: reps = seconds per interval, sets_completed = rounds
-      return sum + Math.round(reps.reduce((a, b) => a + b, 0) * log.sets_completed / 60);
-    }
-    // Generic cardio: reps[0] = minutes
-    return sum + (reps[0] ?? 0);
-  }, 0);
-
-  const cardioSessionCount = new Set(cardioLogs.map((l) => l.session_id)).size;
-
-  // Best lift (highest single weight logged) per exercise
-  const prMap = new Map<string, number>();
-  for (const log of exerciseLogs) {
-    const maxWeight = Math.max(...(log.weight_per_set as number[]));
-    if (!prMap.has(log.exercise_name) || maxWeight > prMap.get(log.exercise_name)!) {
-      prMap.set(log.exercise_name, maxWeight);
-    }
-  }
-  const prs = Array.from(prMap.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 10);
-
-  // Most frequent exercises
-  const freqMap = new Map<string, number>();
-  for (const log of exerciseLogs) {
-    freqMap.set(log.exercise_name, (freqMap.get(log.exercise_name) ?? 0) + 1);
-  }
-  const topExercises = Array.from(freqMap.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-
-  // Weekly volume — last 8 weeks
-  const weeklyVolume = buildWeeklyVolume(completedSessions, exerciseLogs, 8);
-
-  // Consistency — sessions per week for last 8 weeks
-  const weeklySessions = buildWeeklySessions(completedSessions, 8);
+  const trend = months.map((m) => ({ m, v: metricValue(totals.get(m)!, metric, units) }));
+  const maxTrend = Math.max(1e-9, ...trend.map((t) => t.v ?? 0));
+  const trendUnit = metric === "strength" ? "workouts" : metric === "swim" ? (units === "imperial" ? "yd" : "m") : units === "imperial" ? "mi" : "km";
+  const fmtTrend = (v: number | null) => v == null ? "—" : metric === "strength" || metric === "swim" ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8 space-y-6">
-      <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+    <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
+      {/* Month switcher */}
+      <header className="flex items-center justify-between">
+        <Link href={href(shiftMonth(month, -1))} aria-label="Previous month" className="grid h-11 w-11 place-items-center rounded-full text-xl text-gray-400 hover:bg-gray-900 hover:text-white">‹</Link>
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold tracking-tight">{monthName(month, "long")}</h1>
+          <p className="text-xs text-gray-500">{year}{month === thisMonth && " · so far"}</p>
+        </div>
+        {month < thisMonth ? (
+          <Link href={href(shiftMonth(month, 1))} aria-label="Next month" className="grid h-11 w-11 place-items-center rounded-full text-xl text-gray-400 hover:bg-gray-900 hover:text-white">›</Link>
+        ) : <span className="h-11 w-11" aria-hidden />}
+      </header>
 
-      <h1 className="text-2xl font-bold">Your Progress 📊</h1>
-
-      {/* Top stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <StatCard label="Workouts" value={String(totalSessions)} />
-        <StatCard label="Total Sets" value={String(totalSets)} />
-        <StatCard label="Lifting Volume" value={totalVolume > 1000 ? `${Math.round(totalVolume / 1000)}k lbs` : `${Math.round(totalVolume)} lbs`} />
-        <StatCard label="Cardio Sessions" value={String(cardioSessionCount)} />
+      {/* Headline */}
+      <div className="grid grid-cols-3 divide-x divide-gray-800 rounded-2xl border border-gray-800 bg-gray-900 py-3 text-center">
+        <div><p className="tabular text-xl font-semibold">{cur.activeDays}</p><p className="text-[11px] text-gray-500">active days</p></div>
+        <div><p className="tabular text-xl font-semibold">{cur.seconds ? formatMinutes(cur.seconds) : "—"}</p><p className="text-[11px] text-gray-500">training time</p></div>
+        <div><p className="tabular text-xl font-semibold">{cur.count}</p><p className="text-[11px] text-gray-500">sessions</p></div>
       </div>
 
-      {/* Cardio summary */}
-      {totalCardioMins > 0 && (
-        <Card>
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">🏃 Cardio Summary</p>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center">
-              <p className="text-2xl font-bold">{totalCardioMins >= 60 ? `${Math.floor(totalCardioMins / 60)}h ${totalCardioMins % 60}m` : `${totalCardioMins}m`}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Total cardio time</p>
-            </div>
-            <div className="text-center">
-              <p className="text-2xl font-bold">{cardioSessionCount}</p>
-              <p className="text-xs text-gray-500 mt-0.5">Cardio sessions</p>
-            </div>
-          </div>
-          {/* Cardio breakdown by type */}
-          <div className="mt-4 space-y-2">
-            {Array.from(
-              cardioLogs.reduce((map, log) => {
-                const name = log.exercise_name;
-                const reps = log.reps_per_set as number[];
-                const mins = isTreadmillExercise(name) || reps.length > 1 || log.sets_completed > 1
-                  ? Math.round(reps.reduce((a, b) => a + b, 0) * log.sets_completed / 60)
-                  : (reps[0] ?? 0);
-                map.set(name, (map.get(name) ?? 0) + mins);
-                return map;
-              }, new Map<string, number>())
-            )
-              .sort((a, b) => b[1] - a[1])
-              .slice(0, 5)
-              .map(([name, mins]) => (
-                <div key={name} className="flex justify-between text-sm">
-                  <span className="text-gray-300">{name}</span>
-                  <span className="text-orange-400 font-semibold">
-                    {mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins} min`}
-                  </span>
-                </div>
-              ))}
-          </div>
-        </Card>
-      )}
+      {/* Sport tiles */}
+      <section className="grid grid-cols-2 gap-3">
+        {(["swim", "run", "bike"] as Sport[]).map((s) => {
+          const t = cur.sports[s];
+          const d = dist(t.metres, s, units);
+          const p = dist(prev.sports[s].metres, s, units);
+          return (
+            <Link key={s} href={href(month, s)} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === s ? "border-gray-600" : "border-gray-800"}`}>
+              <p className={`flex items-center gap-1.5 text-xs font-semibold ${META[s].text}`}><span className={`h-1.5 w-1.5 rounded-full ${META[s].dot}`} />{META[s].label}</p>
+              <p className="mt-2 tabular text-3xl font-semibold tracking-tight">
+                {d ? d.value : t.sessions ? "—" : "0"}
+                <span className="ml-1 text-sm font-medium text-gray-400">{d?.unit ?? (s === "swim" ? (units === "imperial" ? "yd" : "m") : units === "imperial" ? "mi" : "km")}</span>
+              </p>
+              <p className="mt-1 text-xs text-gray-500">
+                {t.sessions ? `${plural(t.sessions, META[s].noun)} · ${formatMinutes(t.seconds) ?? "—"}` : `No ${META[s].noun}s yet`}
+              </p>
+              {t.missingDistance > 0 && t.sessions > 0 && <p className="mt-0.5 text-[11px] text-gray-500">{t.missingDistance} without distance</p>}
+              <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {p ? `${p.value} ${p.unit}` : prev.sports[s].sessions ? "—" : "none"}</p>
+            </Link>
+          );
+        })}
 
-      {/* Weekly volume chart */}
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
-          Weekly Volume (lbs) — last 8 weeks
-        </p>
-        {weeklyVolume.every((w) => w.volume === 0) ? (
-          <p className="text-sm text-gray-500">No data yet — complete some workouts first!</p>
+        <Link href={href(month, "strength")} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === "strength" ? "border-gray-600" : "border-gray-800"}`}>
+          <p className={`flex items-center gap-1.5 text-xs font-semibold ${META.strength.text}`}><span className={`h-1.5 w-1.5 rounded-full ${META.strength.dot}`} />Strength</p>
+          <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{cur.strength}<span className="ml-1 text-sm font-medium text-gray-400">{cur.strength === 1 ? "workout" : "workouts"}</span></p>
+          <p className="mt-1 text-xs text-gray-500">
+            {splits.length ? splits.slice(0, 3).map((k) => `${cur.split[k]} ${SPLIT_LABEL[k].toLowerCase()}`).join(" · ") : "None logged yet"}
+          </p>
+          <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.strength}</p>
+        </Link>
+
+        {/* Steps need a phone/watch source — Apple Health arrives in Phase 2. */}
+        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-dashed border-gray-800 px-4 py-3">
+          <div>
+            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+            <p className="text-[11px] text-gray-500">Not connected. Steps will come from Apple Health once that&apos;s added.</p>
+          </div>
+          <p className="tabular text-2xl font-semibold text-gray-600">—</p>
+        </div>
+      </section>
+
+      {/* Strength split */}
+      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-sm font-semibold">Strength split</h2>
+          <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting records →</Link>
+        </div>
+        {splits.length === 0 ? (
+          <p className="text-sm text-gray-500">No strength workouts in {monthName(month)}.</p>
         ) : (
-          <VolumeChart data={weeklyVolume} />
+          <ul className="space-y-2.5">
+            {splits.map((k) => (
+              <li key={k} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 text-sm">
+                <span className="text-gray-300">{SPLIT_LABEL[k]}</span>
+                <span className="h-2 rounded-full bg-gray-800">
+                  <span className="block h-2 rounded-full bg-strength-500" style={{ width: `${(cur.split[k] / maxSplit) * 100}%` }} />
+                </span>
+                <span className="tabular text-right font-semibold">{cur.split[k]}</span>
+              </li>
+            ))}
+          </ul>
         )}
-      </Card>
+      </section>
 
-      {/* Weekly session consistency */}
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
-          Sessions per Week — last 8 weeks
+      {/* 12-month trend */}
+      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">Last 12 months</h2>
+          <nav className="flex gap-1 rounded-full bg-gray-950 p-1 text-xs font-semibold">
+            {METRICS.map((m) => (
+              <Link key={m} href={href(month, m)} className={`flex items-center rounded-full px-2.5 ${metric === m ? "bg-gray-800 text-white" : "text-gray-500 hover:text-gray-300"}`} style={{ minHeight: 28 }}>
+                {META[m].label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <p className="mb-3 text-xs text-gray-500">
+          <span className={`tabular text-lg font-semibold ${META[metric].text}`}>{fmtTrend(trend[11].v)}</span> {trendUnit} in {monthName(month, "short")}
         </p>
-        <div className="flex items-end gap-2 h-16">
-          {weeklySessions.map((w, i) => {
-            const maxSessions = Math.max(...weeklySessions.map((x) => x.count), 1);
-            const height = Math.max((w.count / maxSessions) * 100, 4);
+        <div className="flex h-32 items-end gap-1.5">
+          {trend.map(({ m, v }) => (
+            <Link key={m} href={href(m)} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" style={{ minHeight: 0 }} title={`${monthName(m, "short", true)}: ${fmtTrend(v)} ${trendUnit}`}>
+              <span className={`w-full rounded-md ${v ? META[metric].bar : "bg-gray-800"} ${m === month ? "" : "opacity-45 group-hover:opacity-80"}`}
+                style={{ height: `${v ? Math.max(4, (v / maxTrend) * 100) : 3}%` }} />
+              <span className={`text-[10px] ${m === month ? "font-semibold text-white" : "text-gray-600"}`}>{monthName(m, "narrow")}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Year to date */}
+      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <h2 className="mb-3 text-sm font-semibold">{year} so far</h2>
+        <dl className="grid grid-cols-4 gap-2 text-center">
+          {(["swim", "bike", "run"] as Sport[]).map((s) => {
+            const y = ytdSport(s);
+            const d = dist(y.metres, s, units);
             return (
-              <div key={i} className="flex flex-col items-center gap-1 flex-1">
-                <div
-                  className="w-full rounded-t-sm bg-orange-500 transition-all"
-                  style={{ height: `${height}%` }}
-                />
-                <span className="text-xs text-gray-600">{w.label}</span>
+              <div key={s}>
+                <dt className={`text-[11px] font-semibold ${META[s].text}`}>{META[s].label}</dt>
+                <dd className="tabular mt-1 font-semibold">{d ? d.value : y.sessions ? "—" : "0"}<span className="ml-0.5 text-[11px] text-gray-500">{d?.unit ?? ""}</span></dd>
+                <dd className="text-[11px] text-gray-500">{y.sessions}×</dd>
               </div>
             );
           })}
-        </div>
-      </Card>
-
-      {/* Personal records */}
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
-          Personal Records (Best Weight)
-        </p>
-        {prs.length === 0 ? (
-          <p className="text-sm text-gray-500">No lifts logged yet.</p>
-        ) : (
-          <PRList prs={prs} />
-        )}
-      </Card>
-
-      {/* Most trained exercises */}
-      <Card>
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
-          Most Trained Exercises
-        </p>
-        {topExercises.length === 0 ? (
-          <p className="text-sm text-gray-500">No data yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {topExercises.map(([name, count], i) => {
-              const maxCount = topExercises[0][1];
-              return (
-                <div key={name}>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="font-medium">{name}</span>
-                    <span className="text-gray-400">{count}× logged</span>
-                  </div>
-                  <div className="h-1.5 rounded-full bg-gray-800">
-                    <div
-                      className="h-1.5 rounded-full bg-orange-500"
-                      style={{ width: `${(count / maxCount) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+          <div>
+            <dt className={`text-[11px] font-semibold ${META.strength.text}`}>Strength</dt>
+            <dd className="tabular mt-1 font-semibold">{ytd.reduce((n, t) => n + t.strength, 0)}</dd>
+            <dd className="text-[11px] text-gray-500">workouts</dd>
           </div>
-        )}
-      </Card>
-
-      {/* Day breakdown */}
-      {completedSessions.length > 0 && (
-        <Card>
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
-            Most Trained Days
-          </p>
-          <DayBreakdown sessions={completedSessions} />
-        </Card>
-      )}
+        </dl>
+      </section>
     </main>
-  );
-}
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function getWeekLabel(date: Date): string {
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function buildWeeklyVolume(
-  sessions: { id: string; started_at: string }[],
-  logs: ExerciseLog[],
-  weeks: number
-) {
-  const logsBySession = new Map<string, ExerciseLog[]>();
-  for (const log of logs) {
-    if (!logsBySession.has(log.session_id)) logsBySession.set(log.session_id, []);
-    logsBySession.get(log.session_id)!.push(log);
-  }
-
-  const results = [];
-  const now = new Date();
-
-  for (let w = weeks - 1; w >= 0; w--) {
-    const start = new Date(now);
-    start.setDate(start.getDate() - (w + 1) * 7);
-    const end = new Date(now);
-    end.setDate(end.getDate() - w * 7);
-
-    const weekSessions = sessions.filter((s) => {
-      const d = new Date(s.started_at);
-      return d >= start && d < end;
-    });
-
-    let volume = 0;
-    for (const s of weekSessions) {
-      for (const log of logsBySession.get(s.id) ?? []) {
-        if (isCardioExercise(log.exercise_name)) continue; // skip cardio — weights are encoded, not lbs
-        for (let i = 0; i < log.sets_completed; i++) {
-          volume += (log.weight_per_set[i] ?? 0) * (log.reps_per_set[i] ?? 0);
-        }
-      }
-    }
-
-    results.push({ label: getWeekLabel(start), volume: Math.round(volume) });
-  }
-
-  return results;
-}
-
-function buildWeeklySessions(
-  sessions: { started_at: string }[],
-  weeks: number
-) {
-  const results = [];
-  const now = new Date();
-
-  for (let w = weeks - 1; w >= 0; w--) {
-    const start = new Date(now);
-    start.setDate(start.getDate() - (w + 1) * 7);
-    const end = new Date(now);
-    end.setDate(end.getDate() - w * 7);
-
-    const count = sessions.filter((s) => {
-      const d = new Date(s.started_at);
-      return d >= start && d < end;
-    }).length;
-
-    results.push({ label: start.toLocaleDateString("en-US", { month: "short", day: "numeric" }), count });
-  }
-
-  return results;
-}
-
-function DayBreakdown({ sessions }: { sessions: { plan_day: string }[] }) {
-  const dayCount = new Map<string, number>();
-  for (const s of sessions) {
-    dayCount.set(s.plan_day, (dayCount.get(s.plan_day) ?? 0) + 1);
-  }
-  const sorted = Array.from(dayCount.entries()).sort((a, b) => b[1] - a[1]);
-  const max = sorted[0]?.[1] ?? 1;
-
-  return (
-    <div className="space-y-3">
-      {sorted.map(([day, count]) => (
-        <div key={day}>
-          <div className="flex justify-between text-sm mb-1">
-            <span className="font-medium">{day}</span>
-            <span className="text-gray-400">{count} sessions</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-gray-800">
-            <div className="h-1.5 rounded-full bg-purple-500" style={{ width: `${(count / max) * 100}%` }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-gray-800 bg-gray-900 p-3 text-center">
-      <p className="text-xl font-bold">{value}</p>
-      <p className="text-xs text-gray-500 mt-0.5">{label}</p>
-    </div>
   );
 }
