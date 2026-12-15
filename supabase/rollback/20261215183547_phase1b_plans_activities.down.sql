@@ -1,4 +1,4 @@
--- Rollback for 20261215200000_phase1b_plans_activities.sql
+-- Rollback for 20261215183547_phase1b_plans_activities.sql
 -- Removes only what Phase 1B added. Existing strength sessions and logs are untouched.
 drop trigger if exists workout_sessions_sync_activity on public.workout_sessions;
 drop function if exists public.sync_session_activity();

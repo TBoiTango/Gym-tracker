@@ -3,7 +3,7 @@
 -- Additive only. Existing strength tables are untouched except for one new
 -- nullable column (workout_sessions.planned_workout_id). Completed strength
 -- sessions are mirrored into `activities` by trigger and by a one-off backfill.
--- Rollback: supabase/rollback/20261215200000_phase1b_plans_activities.down.sql
+-- Rollback: supabase/rollback/20261215183547_phase1b_plans_activities.down.sql
 -- Units: distances in metres, durations in seconds. NULL = not recorded.
 -- ═══════════════════════════════════════════════════════════════════════════
 
