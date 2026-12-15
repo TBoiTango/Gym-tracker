@@ -23,7 +23,7 @@ export default function LoginForm() {
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
 
     if (error) {
       // Supabase returns generic messages — make common ones user-friendly
@@ -114,6 +114,9 @@ export default function LoginForm() {
       <Input
         label="Email"
         type="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
@@ -122,6 +125,7 @@ export default function LoginForm() {
       <Input
         label="Password"
         type="password"
+        autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         placeholder="••••••••"
