@@ -135,6 +135,50 @@ export default function SettingsPage() {
       <h1 className="mb-6 text-2xl font-bold tracking-tight">Profile &amp; settings</h1>
 
       <div className="space-y-6">
+        {/* Display preferences */}
+        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Display</p>
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-300">Appearance</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(["dark", "light", "system"] as Theme[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => { setTheme(t); applyTheme(t); }}
+                  className={`rounded-xl border py-2.5 text-sm font-semibold capitalize transition-colors ${
+                    theme === t ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-300">Units</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([["imperial", "Miles · yards · lb"], ["metric", "Kilometres · metres · kg"]] as [UnitSystem, string][]).map(([u, label]) => (
+                <button
+                  key={u}
+                  type="button"
+                  disabled={!prefsAvailable}
+                  onClick={() => setUnits(u)}
+                  className={`rounded-xl border p-3 text-left text-sm transition-colors disabled:opacity-40 ${
+                    units === u ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  <span className="block font-semibold capitalize">{u}</span>
+                  <span className="text-xs opacity-70">{label}</span>
+                </button>
+              ))}
+            </div>
+            {!prefsAvailable && (
+              <p className="mt-2 text-xs text-gray-500">Unit preference becomes available after the next database update.</p>
+            )}
+          </div>
+        </section>
+
         <Input
           label="Your name"
           value={name}
@@ -225,50 +269,6 @@ export default function SettingsPage() {
             </button>
           </div>
         </div>
-
-        {/* Display preferences */}
-        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Display</p>
-          <div>
-            <p className="mb-2 text-sm font-medium text-gray-300">Appearance</p>
-            <div className="grid grid-cols-3 gap-2">
-              {(["dark", "light", "system"] as Theme[]).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => { setTheme(t); applyTheme(t); }}
-                  className={`rounded-xl border py-2.5 text-sm font-semibold capitalize transition-colors ${
-                    theme === t ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium text-gray-300">Units</p>
-            <div className="grid grid-cols-2 gap-2">
-              {([["imperial", "Miles · yards · lb"], ["metric", "Kilometres · metres · kg"]] as [UnitSystem, string][]).map(([u, label]) => (
-                <button
-                  key={u}
-                  type="button"
-                  disabled={!prefsAvailable}
-                  onClick={() => setUnits(u)}
-                  className={`rounded-xl border p-3 text-left text-sm transition-colors disabled:opacity-40 ${
-                    units === u ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
-                  }`}
-                >
-                  <span className="block font-semibold capitalize">{u}</span>
-                  <span className="text-xs opacity-70">{label}</span>
-                </button>
-              ))}
-            </div>
-            {!prefsAvailable && (
-              <p className="mt-2 text-xs text-gray-500">Unit preference becomes available after the next database update.</p>
-            )}
-          </div>
-        </section>
 
         {error && <p className="text-sm text-red-400">{error}</p>}
         {saved && <p className="text-sm text-green-400">✓ Settings saved!</p>}
