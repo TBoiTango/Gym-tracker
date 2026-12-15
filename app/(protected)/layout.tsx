@@ -6,7 +6,8 @@ import { createServerClient } from "@/lib/supabase/server";
 
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const supabase = createServerClient();
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const session = authUser ? { user: authUser } : null;
 
   if (!session) redirect("/login");
 

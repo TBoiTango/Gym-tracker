@@ -17,7 +17,8 @@ const isCardio = isCardioExercise;
 
 export default async function SessionSummaryPage({ params }: Props) {
   const supabase = createServerClient();
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const session = authUser ? { user: authUser } : null;
   if (!session) redirect("/login");
 
   const { data: workoutSession } = await supabase
