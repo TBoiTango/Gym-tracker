@@ -11,12 +11,12 @@ export default async function RootPage() {
     // Check if setup is complete (profile has a name)
     const { data: profile } = await supabase
       .from("profiles")
-      .select("name")
+      .select("name, onboarded_at")
       .eq("user_id", session.user.id)
       .single();
 
-    if (!profile?.name) {
-      redirect("/setup");
+    if (!profile?.onboarded_at) {
+      redirect("/onboarding");
     }
     redirect("/dashboard");
   }

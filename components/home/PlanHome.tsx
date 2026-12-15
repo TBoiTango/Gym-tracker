@@ -11,6 +11,8 @@ import { todayIn } from "@/lib/plan/dates";
 import type { UnitSystem } from "@/lib/preferences";
 import type { createServerClient } from "@/lib/supabase/server";
 import { startPlannedStrength } from "@/app/(protected)/plan/actions";
+import GoalsCard from "@/components/home/GoalsCard";
+import { daysBetween } from "@/lib/plan/dates";
 
 type Supa = ReturnType<typeof createServerClient>;
 type Props = { supabase: Supa; userId: string; plan: PlanRow; today: ISODate; tz: string; units: UnitSystem };
@@ -68,6 +70,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
   const unplanned = activities
     .filter((a) => !a.planned_workout_id)
     .map((a) => ({ ...a, day: todayIn(tz, new Date(a.started_at)) }));
+  const daysToRace = plan.race_date && plan.race_date >= today ? daysBetween(today, plan.race_date) : null;
   const runPace = week.sports.run.pacedMetres > 0
     ? week.sports.run.pacedSeconds / (units === "imperial" ? metresToMiles(week.sports.run.pacedMetres) : week.sports.run.pacedMetres / 1000)
     : null;
@@ -85,7 +88,14 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
               {plan.name} · {trainingWeek === 0 ? `starts ${formatDay(plan.start_date, { weekday: "short", month: "short", day: "numeric" })}` : `week ${trainingWeek}`}
             </p>
           </div>
-          <Link href="/plan" className="shrink-0 text-xs font-semibold text-gray-400 hover:text-white">Plan →</Link>
+          {daysToRace !== null ? (
+            <Link href="/plan" className="shrink-0 text-right" title={plan.race_name ?? "Race"}>
+              <span className="tabular block text-2xl font-semibold leading-none">{daysToRace}</span>
+              <span className="block text-[11px] text-gray-500">days to race</span>
+            </Link>
+          ) : (
+            <Link href="/plan" className="shrink-0 text-xs font-semibold text-gray-400 hover:text-white">Plan →</Link>
+          )}
         </div>
 
         {todays.length === 0 ? (
@@ -217,6 +227,8 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
         </dl>
         <Link href="/stats" className="mt-4 block text-center text-xs font-semibold text-gray-500 hover:text-gray-300">Monthly stats →</Link>
       </section>
+
+      <GoalsCard supabase={supabase} userId={userId} planId={plan.id} today={today} tz={tz} units={units} />
 
       {/* ── Tomorrow ──────────────────────────────────────────────────────── */}
       <section className="rounded-3xl border border-gray-800 bg-gray-900/60 p-5">

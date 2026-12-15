@@ -134,7 +134,7 @@ export default function WelcomePage() {
 
   const finish = () => {
     try { localStorage.setItem("wb_welcomed", "1"); } catch {}
-    router.push("/setup");
+    router.push("/onboarding");
   };
 
   return (

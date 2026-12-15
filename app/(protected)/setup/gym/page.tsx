@@ -56,7 +56,9 @@ export default function SetupGymPage() {
 
     if (linkError) { setError(linkError.message); setLoading(false); return; }
 
-    router.push("/setup/plan");
+    // Onboarding sends people here with ?next=… so they return to the app afterwards.
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/setup/plan");
   };
 
   return (
