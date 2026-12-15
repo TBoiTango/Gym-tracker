@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/lib/templates/la-quinta-2027";
 import { buildPlanRows } from "@/lib/templates/build";
+import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
 import { daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
 import { milesToMetres } from "@/lib/units";
 
@@ -52,28 +53,9 @@ export async function createPlanFromTemplate(formData: FormData) {
   const start = str(formData, "start_date");
   if (!template || !isValidISODate(start)) throw new Error("Choose a template and a valid start date.");
 
-  const { data: existing } = await supabase
-    .from("training_plans").select("id").eq("user_id", user.id).in("status", ["active", "paused"]).limit(1);
-  if (existing?.length) throw new Error("You already have an active plan. Archive it first.");
-
-  const rows = buildPlanRows(template, start);
-  const { data: plan, error } = await supabase
-    .from("training_plans").insert({ ...rows.plan, user_id: user.id }).select("id").single();
-  if (error || !plan) throw new Error(error?.message ?? "Could not create plan");
-
-  const withIds = <T extends object>(list: T[]) => list.map((r) => ({ ...r, plan_id: plan.id, user_id: user.id }));
-  const results = await Promise.all([
-    supabase.from("plan_weeks").insert(withIds(rows.weeks)),
-    supabase.from("plan_phases").insert(withIds(rows.phases)),
-    supabase.from("milestones").insert(withIds(rows.milestones)),
-    supabase.from("planned_workouts").insert(withIds(rows.workouts)),
-  ]);
-  const failed = results.find((r) => r.error);
-  if (failed?.error) {
-    // Don't leave a half-built plan behind.
-    await supabase.from("training_plans").delete().eq("id", plan.id);
-    throw new Error(failed.error.message);
-  }
+  if (await hasActivePlan(supabase, user.id)) throw new Error("You already have an active plan. Archive it first.");
+  const result = await insertPlanRows(supabase, user.id, buildPlanRows(template, start));
+  if ("error" in result) throw new Error(result.error);
   done("/plan");
 }
 
