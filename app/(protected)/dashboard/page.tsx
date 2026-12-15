@@ -9,6 +9,7 @@ import PlanSuggestionBanner from "@/components/dashboard/PlanSuggestionBanner";
 import RestartWeekButton from "@/components/dashboard/RestartWeekButton";
 import WeeklyGoalBanner from "@/components/dashboard/WeeklyGoalBanner";
 import PlanHome from "@/components/home/PlanHome";
+import GoalsCard from "@/components/home/GoalsCard";
 import { getActivePlan, getContext } from "@/lib/plan/server";
 
 export default async function DashboardPage() {
@@ -49,7 +50,7 @@ export default async function DashboardPage() {
   const sessions = sessionsRes.data ?? [];
   const workoutStyle = (profile as { workout_style?: string } | null)?.workout_style ?? "split";
 
-  if (!profile?.name) redirect("/setup");
+  if (!(profile as { onboarded_at?: string | null } | null)?.onboarded_at) redirect("/onboarding");
 
   // Athletes with a training plan get the plan-based Home (today / this week / tomorrow).
   const ctx = await getContext();
@@ -271,6 +272,8 @@ export default async function DashboardPage() {
           </div>
         </Card>
       ) : null}
+
+      {ctx && <GoalsCard supabase={ctx.supabase} userId={userId} today={ctx.today} tz={ctx.tz} units={ctx.units} />}
 
       {/* Last session summary */}
       {lastSession && (

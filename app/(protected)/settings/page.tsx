@@ -135,6 +135,17 @@ export default function SettingsPage() {
       <h1 className="mb-6 text-2xl font-bold tracking-tight">Profile &amp; settings</h1>
 
       <div className="space-y-6">
+        <div className="grid grid-cols-2 gap-3">
+          <Link href="/onboarding" className="rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
+            <span className="block text-sm font-semibold">Training profile</span>
+            <span className="block text-xs text-gray-500">Sports, experience, pool, schedule</span>
+          </Link>
+          <Link href="/goals" className="rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
+            <span className="block text-sm font-semibold">Goals</span>
+            <span className="block text-xs text-gray-500">Weekly, monthly and yearly targets</span>
+          </Link>
+        </div>
+
         {/* Display preferences */}
         <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Display</p>

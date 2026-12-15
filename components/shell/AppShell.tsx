@@ -35,7 +35,7 @@ const TABS: Tab[] = [
 ];
 
 // Routes that take over the whole screen (active session, setup flows).
-const FOCUS_ROUTES = [/^\/workout\/[0-9a-f-]{36}$/, /^\/setup/];
+const FOCUS_ROUTES = [/^\/workout\/[0-9a-f-]{36}$/, /^\/setup/, /^\/onboarding/];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";

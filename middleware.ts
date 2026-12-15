@@ -7,7 +7,7 @@ import type { NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = [
   "/dashboard", "/setup", "/workout", "/analytics", "/settings",
-  "/plan", "/stats", "/groups", "/profile",
+  "/plan", "/stats", "/groups", "/profile", "/train", "/goals", "/onboarding",
 ];
 
 export async function middleware(req: NextRequest) {

@@ -285,3 +285,12 @@ export async function startPlannedStrength(id: string) {
   if (error || !session) throw new Error(error?.message ?? "Could not start workout");
   redirect(`/workout/${session.id}`);
 }
+
+/** Tick a plan milestone done (or undo it). Returns to the page it came from. */
+export async function setMilestoneDone(id: string, isDone: boolean, back: string) {
+  const { supabase, user } = await auth();
+  await supabase.from("milestones")
+    .update({ status: isDone ? "done" : "pending", completed_at: isDone ? new Date().toISOString() : null })
+    .eq("id", id).eq("user_id", user.id);
+  done(back === "/dashboard" ? "/dashboard" : "/plan?view=phases");
+}

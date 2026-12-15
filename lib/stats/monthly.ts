@@ -36,6 +36,7 @@ export interface MonthTotals {
   month: string;                // YYYY-MM
   sports: Record<Sport, SportTotals>;
   strength: number;
+  strengthSeconds: number;
   split: Record<SplitKey, number>;
   other: number;                // e.g. yoga, hikes, AI-guided cardio of unknown sport
   activeDays: number;
@@ -78,6 +79,7 @@ function emptyMonth(month: string): MonthTotals {
     month,
     sports: { swim: emptySport(), bike: emptySport(), run: emptySport() },
     strength: 0,
+    strengthSeconds: 0,
     split: { push: 0, pull: 0, legs: 0, upper: 0, lower: 0, full: 0, other: 0 },
     other: 0,
     activeDays: 0,
@@ -134,7 +136,7 @@ function bucketTotals(
     t.count += 1;
     if (a.duration_s != null) t.seconds += a.duration_s;
     if (a.type === "swim" || a.type === "bike" || a.type === "run") addSport(t.sports[a.type], a.duration_s, a.distance_m);
-    else if (a.type === "strength") { t.strength += 1; t.split[classifySplit(a.title)] += 1; }
+    else if (a.type === "strength") { t.strength += 1; t.strengthSeconds += a.duration_s ?? 0; t.split[classifySplit(a.title)] += 1; }
     else if (a.type !== "brick") t.other += 1;
   }
   // Brick legs: each swim/bike/run leg counts toward that sport.
