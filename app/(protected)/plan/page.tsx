@@ -25,7 +25,9 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
   if (!plan) return <NoPlan today={today} />;
 
   const view: View = searchParams.view === "month" || searchParams.view === "phases" ? searchParams.view : "week";
-  const anchor: ISODate = isValidISODate(searchParams.d) ? searchParams.d : today;
+  // Before the plan starts, open on week 1 instead of an empty current week.
+  const notStarted = today < plan.start_date;
+  const anchor: ISODate = isValidISODate(searchParams.d) ? searchParams.d : notStarted ? plan.start_date : today;
 
   const week = currentTrainingWeek(plan, today);
   const daysToRace = plan.race_date ? daysBetween(today, plan.race_date) : null;
@@ -73,6 +75,12 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
             <span className="block text-xs text-gray-500">days to go</span>
           </p>
         </div>
+      )}
+
+      {notStarted && view === "week" && mondayOf(anchor) === mondayOf(plan.start_date) && (
+        <p className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-300">
+          Your plan starts {formatDay(plan.start_date, { weekday: "long", month: "short", day: "numeric" })}. Here&apos;s week 1. Tap any workout to see the details; on the day, open it and tap Start or Log.
+        </p>
       )}
 
       {/* View switch */}

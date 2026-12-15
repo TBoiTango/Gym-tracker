@@ -8,6 +8,7 @@ import StreakCounter from "@/components/dashboard/StreakCounter";
 import PlanSuggestionBanner from "@/components/dashboard/PlanSuggestionBanner";
 import RestartWeekButton from "@/components/dashboard/RestartWeekButton";
 import WeeklyGoalBanner from "@/components/dashboard/WeeklyGoalBanner";
+import PlanHomeCard from "@/components/plan/PlanHomeCard";
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
@@ -132,6 +133,9 @@ export default async function DashboardPage() {
           </div>
         </Link>
       )}
+
+      {/* Training plan (Phase 1B) */}
+      <PlanHomeCard />
 
       {/* Weekly progress ring */}
       <Card>
