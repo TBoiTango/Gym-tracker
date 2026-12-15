@@ -8,6 +8,8 @@ import type { ExperienceLevel, Goal } from "@/types";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
+import SignOutButton from "@/components/dashboard/SignOutButton";
+import { applyTheme, type Theme, type UnitSystem } from "@/lib/preferences";
 
 type Option<T> = { value: T; label: string; description: string };
 
@@ -43,6 +45,10 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [units, setUnits] = useState<UnitSystem>("imperial");
+  // False until the Phase 1A database migration adds the preference columns.
+  const [prefsAvailable, setPrefsAvailable] = useState(true);
 
   // Load existing profile on mount
   useEffect(() => {
@@ -62,6 +68,19 @@ export default function SettingsPage() {
         setLevel(data.experience_level ?? "beginner");
         setDuration(data.workout_duration ?? 60);
         setIncludeCardio(data.include_cardio ?? false);
+      }
+
+      const prefs = await supabase
+        .from("profiles")
+        .select("unit_system, theme")
+        .eq("user_id", session.user.id)
+        .single();
+      if (prefs.error) {
+        setPrefsAvailable(false);
+      } else if (prefs.data) {
+        setUnits(prefs.data.unit_system === "metric" ? "metric" : "imperial");
+        const t = prefs.data.theme as Theme;
+        setTheme(t === "light" || t === "system" ? t : "dark");
       }
       setLoading(false);
     };
@@ -90,6 +109,14 @@ export default function SettingsPage() {
 
     if (error) { setError(error.message); setSaving(false); return; }
 
+    if (prefsAvailable) {
+      const { error: prefsError } = await supabase
+        .from("profiles")
+        .update({ unit_system: units, theme })
+        .eq("user_id", session.user.id);
+      if (prefsError) { setError(prefsError.message); setSaving(false); return; }
+    }
+
     setSaving(false);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
@@ -104,14 +131,54 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
-
-      <h1 className="text-2xl font-bold mb-8">Settings</h1>
+    <main className="mx-auto max-w-lg px-4 py-6">
+      <h1 className="mb-6 text-2xl font-bold tracking-tight">Profile &amp; settings</h1>
 
       <div className="space-y-6">
+        {/* Display preferences */}
+        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Display</p>
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-300">Appearance</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(["dark", "light", "system"] as Theme[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => { setTheme(t); applyTheme(t); }}
+                  className={`rounded-xl border py-2.5 text-sm font-semibold capitalize transition-colors ${
+                    theme === t ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium text-gray-300">Units</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([["imperial", "Miles · yards · lb"], ["metric", "Kilometres · metres · kg"]] as [UnitSystem, string][]).map(([u, label]) => (
+                <button
+                  key={u}
+                  type="button"
+                  disabled={!prefsAvailable}
+                  onClick={() => setUnits(u)}
+                  className={`rounded-xl border p-3 text-left text-sm transition-colors disabled:opacity-40 ${
+                    units === u ? "border-strength-500 bg-strength-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"
+                  }`}
+                >
+                  <span className="block font-semibold capitalize">{u}</span>
+                  <span className="text-xs opacity-70">{label}</span>
+                </button>
+              ))}
+            </div>
+            {!prefsAvailable && (
+              <p className="mt-2 text-xs text-gray-500">Unit preference becomes available after the next database update.</p>
+            )}
+          </div>
+        </section>
+
         <Input
           label="Your name"
           value={name}
@@ -162,7 +229,7 @@ export default function SettingsPage() {
                 onClick={() => setDuration(d.value)}
                 className={`rounded-xl border py-3 text-sm font-semibold transition-colors ${
                   duration === d.value
-                    ? "border-orange-500 bg-orange-500/10 text-white"
+                    ? "border-orange-500 bg-orange-500/10 text-on-color"
                     : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                 }`}
               >
@@ -181,7 +248,7 @@ export default function SettingsPage() {
               onClick={() => setIncludeCardio(true)}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 includeCardio
-                  ? "border-orange-500 bg-orange-500/10 text-white"
+                  ? "border-orange-500 bg-orange-500/10 text-on-color"
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
@@ -193,7 +260,7 @@ export default function SettingsPage() {
               onClick={() => setIncludeCardio(false)}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 !includeCardio
-                  ? "border-orange-500 bg-orange-500/10 text-white"
+                  ? "border-orange-500 bg-orange-500/10 text-on-color"
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
@@ -222,6 +289,10 @@ export default function SettingsPage() {
             Regenerate Workout Plan 🤖
           </Link>
         </div>
+
+        <div className="border-t border-gray-800 pt-6">
+          <SignOutButton />
+        </div>
       </div>
     </main>
   );
@@ -236,7 +307,7 @@ function SelectCard({ selected, onClick, label, description }: {
       onClick={onClick}
       className={`w-full rounded-xl border p-4 text-left transition-colors ${
         selected
-          ? "border-orange-500 bg-orange-500/10 text-white"
+          ? "border-orange-500 bg-orange-500/10 text-on-color"
           : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
       }`}
     >

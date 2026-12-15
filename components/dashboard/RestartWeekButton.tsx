@@ -47,7 +47,7 @@ export default function RestartWeekButton() {
       <button
         onClick={restart}
         disabled={saving}
-        className="rounded-lg bg-orange-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+        className="rounded-lg bg-orange-500 px-2.5 py-1 text-xs font-semibold text-on-color hover:bg-orange-600 disabled:opacity-50 transition-colors"
       >
         {saving ? "…" : "Yes"}
       </button>

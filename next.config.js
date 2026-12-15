@@ -7,6 +7,10 @@ const nextConfig = {
       process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ??
       String(Date.now()),
   },
+  // Old bookmarks keep working after the Analytics page became the Stats tab.
+  async redirects() {
+    return [{ source: "/analytics", destination: "/stats", permanent: false }];
+  },
 };
 
 module.exports = nextConfig;

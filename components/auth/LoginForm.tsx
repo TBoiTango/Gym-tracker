@@ -23,7 +23,7 @@ export default function LoginForm() {
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
 
     if (error) {
       // Supabase returns generic messages — make common ones user-friendly
@@ -37,10 +37,10 @@ export default function LoginForm() {
       return;
     }
 
-    // refresh() first so the middleware picks up the new session cookie before
-    // the navigation request is made — prevents a spurious redirect back to /login
-    router.refresh();
-    router.push("/dashboard");
+    // Use a full page navigation instead of router.push so the browser sends
+    // a fresh request with the newly-set session cookie — prevents the middleware
+    // from seeing a stale (empty) cookie and bouncing back to /login.
+    window.location.href = "/dashboard";
   };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
@@ -114,6 +114,9 @@ export default function LoginForm() {
       <Input
         label="Email"
         type="email"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect="off"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
@@ -122,6 +125,7 @@ export default function LoginForm() {
       <Input
         label="Password"
         type="password"
+        autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         placeholder="••••••••"

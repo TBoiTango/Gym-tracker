@@ -15,9 +15,16 @@ export async function askClaude(prompt: string): Promise<string> {
     messages: [{ role: "user", content: prompt }],
   });
 
-  const block = message.content[0];
-  if (block.type !== "text") throw new Error("Unexpected response type from Claude");
-  return block.text;
+  if (message.stop_reason === "max_tokens") {
+    console.warn("[claude] response hit max_tokens — JSON may be truncated");
+  }
+  // Newer models can return thinking blocks before the answer; take the text block(s).
+  const text = message.content
+    .filter((b): b is Anthropic.TextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+  if (!text) throw new Error(`No text in Claude response (stop_reason: ${message.stop_reason})`);
+  return text;
 }
 
 // Extracts the first valid JSON object or array from a string.

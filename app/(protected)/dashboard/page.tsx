@@ -6,13 +6,13 @@ import Card from "@/components/ui/Card";
 import WeeklyRing from "@/components/dashboard/WeeklyRing";
 import StreakCounter from "@/components/dashboard/StreakCounter";
 import PlanSuggestionBanner from "@/components/dashboard/PlanSuggestionBanner";
-import SignOutButton from "@/components/dashboard/SignOutButton";
 import RestartWeekButton from "@/components/dashboard/RestartWeekButton";
 import WeeklyGoalBanner from "@/components/dashboard/WeeklyGoalBanner";
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const session = authUser ? { user: authUser } : null;
   if (!session) redirect("/login");
 
   const userId = session.user.id;
@@ -108,7 +108,7 @@ export default async function DashboardPage() {
   );
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8 space-y-5">
+    <main className="mx-auto max-w-lg px-4 py-6 space-y-5">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Hey, {profile.name} 👋</h1>
@@ -128,7 +128,7 @@ export default async function DashboardPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-green-400">Workout in progress</p>
               <p className="font-semibold mt-0.5">{inProgressSession.plan_day}</p>
             </div>
-            <span className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white">Resume →</span>
+            <span className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-on-color">Resume →</span>
           </div>
         </Link>
       )}
@@ -153,7 +153,7 @@ export default async function DashboardPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Link
               href="/workout/cardio"
-              className="col-span-2 block rounded-xl bg-blue-500 py-3 text-center font-semibold text-white hover:bg-blue-600 active:bg-blue-700 transition-colors"
+              className="col-span-2 block rounded-xl bg-blue-500 py-3 text-center font-semibold text-on-color hover:bg-blue-600 active:bg-blue-700 transition-colors"
             >
               🏃 Log Cardio
             </Link>
@@ -173,7 +173,7 @@ export default async function DashboardPage() {
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Link
               href="/workout/free"
-              className="block rounded-xl bg-orange-500 py-3 text-center font-semibold text-white hover:bg-orange-600 transition-colors"
+              className="block rounded-xl bg-orange-500 py-3 text-center font-semibold text-on-color hover:bg-orange-600 transition-colors"
             >
               Start Session
             </Link>
@@ -205,7 +205,7 @@ export default async function DashboardPage() {
           <div className="mt-4 grid grid-cols-3 gap-2">
             <Link
               href={`/workout?day=${encodeURIComponent(todayPlan.day_name)}`}
-              className="col-span-3 block rounded-xl bg-orange-500 py-3 text-center font-semibold text-white hover:bg-orange-600 active:bg-orange-700 transition-colors"
+              className="col-span-3 block rounded-xl bg-orange-500 py-3 text-center font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 transition-colors"
             >
               Start Workout
             </Link>
@@ -278,20 +278,6 @@ export default async function DashboardPage() {
       {shouldSuggestVariation && !suggestion && (
         <SuggestVariationTrigger userId={userId} />
       )}
-
-      {/* Nav links */}
-      <div className="grid grid-cols-2 gap-3">
-        <Link href="/workout/history" className="rounded-xl border border-gray-700 py-3 text-center text-sm text-gray-400 hover:border-gray-500">
-          History
-        </Link>
-        <Link href="/analytics" className="rounded-xl border border-gray-700 py-3 text-center text-sm text-gray-400 hover:border-gray-500">
-          Analytics
-        </Link>
-        <Link href="/settings" className="rounded-xl border border-gray-700 py-3 text-center text-sm text-gray-400 hover:border-gray-500">
-          Settings
-        </Link>
-        <SignOutButton />
-      </div>
     </main>
   );
 }

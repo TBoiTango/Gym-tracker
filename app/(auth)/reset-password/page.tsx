@@ -25,7 +25,7 @@ export default function ResetPasswordPage() {
   useEffect(() => {
     // Strategy: handle both auth flows
     //
-    // PKCE flow (auth-helpers default): the middleware has already exchanged
+    // PKCE flow (@supabase/ssr default): the browser client exchanges
     // the ?code= param for a session before this page renders. The
     // PASSWORD_RECOVERY event may have already fired — we can't rely on
     // catching it. Instead, call getSession() immediately to see if we're

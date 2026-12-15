@@ -195,7 +195,7 @@ export default function SetupPlanPage() {
             onClick={() => { setSplitType(split.id); setFlexibleStyle(null); }}
             className={`w-full rounded-xl border p-4 text-left transition-colors ${
               splitType === split.id && flexibleStyle === null
-                ? "border-orange-500 bg-orange-500/10 text-white"
+                ? "border-orange-500 bg-orange-500/10 text-on-color"
                 : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
             }`}
           >
@@ -215,7 +215,7 @@ export default function SetupPlanPage() {
             onClick={() => setFlexibleStyle(style.id)}
             className={`w-full rounded-xl border p-4 text-left transition-colors ${
               flexibleStyle === style.id
-                ? "border-orange-500 bg-orange-500/10 text-white"
+                ? "border-orange-500 bg-orange-500/10 text-on-color"
                 : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
             }`}
           >

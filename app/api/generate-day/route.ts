@@ -8,6 +8,7 @@ export const maxDuration = 120; // seconds — needs headroom for up to 4 sequen
 // - Today's available time
 // - Whether to include cardio (with intensity + type) and/or core
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 import type { PlanDay } from "@/types";
 import { inferExerciseMuscle, allowedMusclesForDay, isBodyweightExercise } from "@/lib/exercise-classifier";
@@ -42,6 +43,9 @@ export interface GenerateDayRequest {
 }
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "generate-day");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const body: GenerateDayRequest = await req.json();
     const {

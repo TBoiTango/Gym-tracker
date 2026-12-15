@@ -50,7 +50,7 @@ export default function FreeSessionOutcomePrompt({ sessionId, format }: Props) {
       <button
         onClick={() => handleChoice("replace")}
         disabled={saving}
-        className="w-full rounded-xl bg-orange-500 py-4 text-center font-semibold text-white hover:bg-orange-600 disabled:opacity-50 transition-colors"
+        className="w-full rounded-xl bg-orange-500 py-4 text-center font-semibold text-on-color hover:bg-orange-600 disabled:opacity-50 transition-colors"
       >
         {saving && choice === "replace" ? "Saving…" : "Yes, replace today's split day"}
       </button>

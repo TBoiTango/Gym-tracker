@@ -136,7 +136,7 @@ export default function SetupProfilePage() {
                 onClick={() => setDuration(d.value)}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   duration === d.value
-                    ? "border-orange-500 bg-orange-500/10 text-white"
+                    ? "border-orange-500 bg-orange-500/10 text-on-color"
                     : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                 }`}
               >
@@ -156,7 +156,7 @@ export default function SetupProfilePage() {
               onClick={() => setIncludeCardio(true)}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 includeCardio
-                  ? "border-orange-500 bg-orange-500/10 text-white"
+                  ? "border-orange-500 bg-orange-500/10 text-on-color"
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
@@ -168,7 +168,7 @@ export default function SetupProfilePage() {
               onClick={() => setIncludeCardio(false)}
               className={`rounded-xl border p-4 text-left transition-colors ${
                 !includeCardio
-                  ? "border-orange-500 bg-orange-500/10 text-white"
+                  ? "border-orange-500 bg-orange-500/10 text-on-color"
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
@@ -202,7 +202,7 @@ function SelectCard({
       onClick={onClick}
       className={`w-full rounded-xl border p-4 text-left transition-colors ${
         selected
-          ? "border-orange-500 bg-orange-500/10 text-white"
+          ? "border-orange-500 bg-orange-500/10 text-on-color"
           : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
       }`}
     >

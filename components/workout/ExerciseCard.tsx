@@ -306,7 +306,7 @@ function TreadmillIntervalCard({ exercise, sessionId, existingLog, onLogUpdated 
 
           {saveError && <p className="mb-2 text-xs text-red-400 text-center">{saveError}</p>}
 
-          <button onClick={logIntervals} disabled={saving} className="w-full rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600 active:bg-orange-700 disabled:opacity-50 transition-colors">
+          <button onClick={logIntervals} disabled={saving} className="w-full rounded-xl bg-orange-500 py-3 text-sm font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 disabled:opacity-50 transition-colors">
             {saving ? "Saving…" : "Log Intervals ✓"}
           </button>
         </>
@@ -424,7 +424,7 @@ function CardioExerciseCard({ exercise, sessionId, existingLog, onLogUpdated }: 
           <button
             onClick={logCardio}
             disabled={saving}
-            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors"
+            className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-on-color hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-colors"
           >
             {saving ? "Saving…" : "Log Cardio ✓"}
           </button>
@@ -692,7 +692,7 @@ export default function ExerciseCard(props: Props) {
           <button
             onClick={logSet}
             disabled={saving}
-            className="w-full rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600 active:bg-orange-700 disabled:opacity-50 transition-colors"
+            className="w-full rounded-xl bg-orange-500 py-3 text-sm font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 disabled:opacity-50 transition-colors"
           >
             {saving ? "Saving…" : `Log Set ${setsLogged + 1}`}
           </button>

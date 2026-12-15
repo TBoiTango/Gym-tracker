@@ -17,7 +17,8 @@ const isCardio = isCardioExercise;
 
 export default async function SessionSummaryPage({ params }: Props) {
   const supabase = createServerClient();
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { user: authUser } } = await supabase.auth.getUser();
+  const session = authUser ? { user: authUser } : null;
   if (!session) redirect("/login");
 
   const { data: workoutSession } = await supabase
@@ -206,7 +207,7 @@ export default async function SessionSummaryPage({ params }: Props) {
       ) : (
         <Link
           href="/dashboard"
-          className="block w-full rounded-xl bg-orange-500 py-4 text-center text-lg font-semibold text-white hover:bg-orange-600 transition-colors"
+          className="block w-full rounded-xl bg-orange-500 py-4 text-center text-lg font-semibold text-on-color hover:bg-orange-600 transition-colors"
         >
           Back to Dashboard
         </Link>

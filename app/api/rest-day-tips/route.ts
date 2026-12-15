@@ -3,9 +3,13 @@ export const maxDuration = 30;
 // POST /api/rest-day-tips
 // Given the user's last workout muscle focus, returns personalised recovery tips + stretching routine.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAiUser } from "@/lib/api-auth";
 import { askClaude, extractJSON } from "@/lib/claude";
 
 export async function POST(req: NextRequest) {
+  const guard = await requireAiUser(req, "rest-day-tips");
+  if (guard instanceof NextResponse) return guard;
+
   try {
     const { lastMuscleFocus, dayName } = await req.json();
 

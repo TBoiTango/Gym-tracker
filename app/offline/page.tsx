@@ -10,7 +10,7 @@ export default function OfflinePage() {
       </p>
       <button
         onClick={() => window.location.reload()}
-        className="rounded-xl bg-orange-500 px-6 py-3 font-semibold text-white hover:bg-orange-600"
+        className="rounded-xl bg-orange-500 px-6 py-3 font-semibold text-on-color hover:bg-orange-600"
       >
         Try again
       </button>

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
+import { THEME_COOKIE, parseTheme } from "@/lib/preferences";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const viewport: Viewport = {
-  themeColor: "#f97316",
+  themeColor: "#0a0b0d",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -14,7 +16,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Workout Buddy",
-  description: "AI-powered workout tracking and progressive overload",
+  description: "Plan, train, track and analyse endurance and strength training",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -28,8 +30,10 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Theme comes from a cookie (set in Settings) so the first paint is already correct.
+  const theme = parseTheme(cookies().get(THEME_COOKIE)?.value);
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className={theme}>
       <head>
         {/* iOS PWA: hide browser chrome when launched from home screen */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -51,7 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           // Show a subtle update toast
                           var toast = document.createElement('div');
                           toast.textContent = '✓ App updated';
-                          toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f2937;color:#d1fae5;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.4);border:1px solid #065f46;';
+                          toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e2125;color:#d1fae5;padding:10px 20px;border-radius:999px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,.4);border:1px solid #065f46;';
                           document.body.appendChild(toast);
                           setTimeout(function() { toast.remove(); }, 3500);
                         }

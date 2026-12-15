@@ -2,9 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Force dark mode background on html/body so there's no white flash */
+/* ── Theme tokens (RGB channels so Tailwind opacity modifiers work) ────────────
+   Dark is the default. .light forces light; .system follows the OS setting.  */
+:root,
+.dark {
+  color-scheme: dark;
+  --gray-950: 10 11 13;    /* page background */
+  --gray-900: 19 21 24;    /* cards */
+  --gray-800: 30 33 37;    /* raised / borders */
+  --gray-700: 44 48 54;
+  --gray-600: 72 77 85;
+  --gray-500: 110 116 125;
+  --gray-400: 155 161 169;
+  --gray-300: 196 200 206;
+  --gray-200: 223 226 230;
+  --gray-100: 238 240 242;
+  --gray-50: 248 249 250;
+  --white: 255 255 255;
+}
+
+.light {
+  color-scheme: light;
+  --gray-950: 245 246 248;
+  --gray-900: 255 255 255;
+  --gray-800: 231 233 236;
+  --gray-700: 212 215 220;
+  --gray-600: 176 181 188;
+  --gray-500: 112 118 127;
+  --gray-400: 84 90 99;
+  --gray-300: 58 63 71;
+  --gray-200: 38 42 48;
+  --gray-100: 22 24 28;
+  --gray-50: 10 11 13;
+  --white: 12 13 15;
+}
+
+@media (prefers-color-scheme: light) {
+  .system {
+    color-scheme: light;
+    --gray-950: 245 246 248;
+    --gray-900: 255 255 255;
+    --gray-800: 231 233 236;
+    --gray-700: 212 215 220;
+    --gray-600: 176 181 188;
+    --gray-500: 112 118 127;
+    --gray-400: 84 90 99;
+    --gray-300: 58 63 71;
+    --gray-200: 38 42 48;
+    --gray-100: 22 24 28;
+    --gray-50: 10 11 13;
+    --white: 12 13 15;
+  }
+}
+
 html, body {
-  @apply bg-gray-950 text-gray-100;
+  @apply bg-gray-950 text-gray-100 antialiased;
   min-height: 100dvh;
 }
 
@@ -12,3 +64,9 @@ html, body {
 button, a {
   min-height: 44px;
 }
+
+/* Numbers line up in stats and timers */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Room for the iOS home indicator under the tab bar */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }

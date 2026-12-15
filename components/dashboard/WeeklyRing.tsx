@@ -11,12 +11,12 @@ export default function WeeklyRing({ completed, target }: { completed: number; t
     <div className="flex items-center gap-5">
       <svg width="100" height="100" className="-rotate-90">
         {/* Track */}
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="#1f2937" strokeWidth="10" />
+        <circle cx="50" cy="50" r={radius} fill="none" className="stroke-gray-800" strokeWidth="10" />
         {/* Progress */}
         <circle
           cx="50" cy="50" r={radius}
           fill="none"
-          stroke="#f97316"
+          stroke="#8b5cf6"
           strokeWidth="10"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}

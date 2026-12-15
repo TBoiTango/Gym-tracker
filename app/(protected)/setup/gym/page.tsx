@@ -85,7 +85,7 @@ export default function SetupGymPage() {
                 onClick={() => toggle(eq.id)}
                 className={`rounded-xl border px-4 py-3 text-sm font-medium text-left transition-colors ${
                   selected.has(eq.id)
-                    ? "border-orange-500 bg-orange-500/10 text-white"
+                    ? "border-orange-500 bg-orange-500/10 text-on-color"
                     : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
                 }`}
               >
