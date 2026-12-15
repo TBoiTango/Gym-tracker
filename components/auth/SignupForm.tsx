@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { NEXT_COOKIE, isInvitePath } from "@/lib/next-path";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -30,6 +31,10 @@ export default function SignupForm() {
     // Profile row is created automatically by a Supabase database trigger
     // (handle_new_user) the instant the auth.users record is created.
     // Do NOT insert here — it races against the auth commit and causes FK errors.
+
+    // Came from a group invite? Remember it so onboarding can return there.
+    const next = new URLSearchParams(window.location.search).get("redirectTo");
+    if (isInvitePath(next)) document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=86400; samesite=lax`;
 
     // After signup, show the welcome/onboarding screen before setup.
     router.push("/welcome");
