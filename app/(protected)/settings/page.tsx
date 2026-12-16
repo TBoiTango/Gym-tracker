@@ -320,6 +320,7 @@ export default function SettingsPage() {
 
         <div className="border-t border-gray-800 pt-6">
           <SignOutButton />
+          <Link href="/settings/delete-account" className="mt-4 block text-center text-sm text-red-400 hover:underline">Delete account</Link>
         </div>
       </div>
     </main>

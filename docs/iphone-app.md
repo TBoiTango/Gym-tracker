@@ -47,6 +47,6 @@ opens (at most every 30 minutes), and *Sync now* is always available.
 
 ## Friends (later)
 
-External TestFlight testers need one Apple beta review. Before that: a contact address for the
-privacy page (`NEXT_PUBLIC_PRIVACY_CONTACT`), and an in-app "delete my account" option, which
-Apple requires for apps that let people sign up.
+External TestFlight testers need one Apple beta review. In-app account deletion (Apple guideline
+5.1.1(v)) is in Settings → Delete account. Still to do before that review: set a privacy contact
+address in Vercel as `NEXT_PUBLIC_PRIVACY_CONTACT` so the privacy page shows it.

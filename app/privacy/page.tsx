@@ -14,7 +14,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl px-4 py-10 text-sm leading-relaxed text-gray-300">
       <Link href="/" className="text-gray-400 hover:text-white">← Workout Buddy</Link>
       <h1 className="mt-4 text-3xl font-bold text-white">Privacy policy</h1>
-      <p className="mt-1 text-gray-500">Last updated December 15, 2026</p>
+      <p className="mt-1 text-gray-500">Last updated December 16, 2026</p>
 
       <p className="mt-6">
         Workout Buddy is a training log and planner for triathlon and strength training. This page explains what it
@@ -67,12 +67,12 @@ export default function PrivacyPage() {
       <ul className="mt-2 list-disc space-y-1 pl-5">
         <li>Download all your data at any time from Settings → Your data.</li>
         <li>Delete individual workouts from their detail page.</li>
-        <li>To delete your account and all its data, contact us using the details below.</li>
+        <li>Delete your account and all its data at any time from Settings → Delete account. Deletion is immediate and permanent.</li>
       </ul>
 
       <H>Contact</H>
       <p className="mt-2">
-        Questions or deletion requests: {process.env.NEXT_PUBLIC_PRIVACY_CONTACT ?? "contact the person who invited you to Workout Buddy"}.
+        Questions about privacy: {process.env.NEXT_PUBLIC_PRIVACY_CONTACT ?? "contact the person who invited you to Workout Buddy"}.
       </p>
     </main>
   );
