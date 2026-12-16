@@ -100,6 +100,14 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
         </form>
       </section>
 
+      <section className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <h2 className="font-semibold">Export</h2>
+        <p className="text-sm text-gray-400">
+          Download this plan as a plan file. Weeks are relative, so you or a friend can import it with any start date.
+        </p>
+        <a href="/api/export?file=plan.json" className={secondary + " block text-center"}>Download plan file</a>
+      </section>
+
       <details className="rounded-2xl border border-gray-800 bg-gray-900">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Archive plan</summary>
         <div className="space-y-3 border-t border-gray-800 p-4">

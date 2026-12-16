@@ -359,6 +359,11 @@ function NoPlan({ today }: { today: ISODate }) {
         </button>
       </form>
 
+      <Link href="/plan/import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
+        <span className="font-semibold">Import a plan file</span>
+        <span className="block text-xs text-gray-500">From a coach, a friend, or a plan you exported</span>
+      </Link>
+
       <Link href="/plan/split" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Strength split</span>
         <span className="block text-xs text-gray-500">View your AI-generated lifting days</span>

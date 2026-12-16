@@ -146,6 +146,20 @@ export default function SettingsPage() {
           </Link>
         </div>
 
+        {/* Your data */}
+        <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <div>
+            <h2 className="font-semibold">Your data</h2>
+            <p className="mt-0.5 text-xs text-gray-500">Download a copy of everything you've logged. Only you can download your data.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 text-sm">
+            <a href="/api/export?file=activities.csv" className="rounded-xl border border-gray-700 px-3 py-2.5 text-center hover:bg-gray-800">Workouts (CSV)</a>
+            <a href="/api/export?file=strength.csv" className="rounded-xl border border-gray-700 px-3 py-2.5 text-center hover:bg-gray-800">Lifting sets (CSV)</a>
+            <a href="/api/export?file=all.json" className="col-span-2 rounded-xl border border-gray-700 px-3 py-2.5 text-center hover:bg-gray-800">Everything (JSON)</a>
+          </div>
+          <a href="/plan/import" className="block text-sm text-accent-300 hover:underline">Import a plan file →</a>
+        </section>
+
         {/* Display preferences */}
         <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Display</p>
