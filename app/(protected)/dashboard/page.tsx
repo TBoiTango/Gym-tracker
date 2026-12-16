@@ -11,6 +11,7 @@ import WeeklyGoalBanner from "@/components/dashboard/WeeklyGoalBanner";
 import PlanHome from "@/components/home/PlanHome";
 import GoalsCard from "@/components/home/GoalsCard";
 import { getActivePlan, getContext } from "@/lib/plan/server";
+import HealthAutoSync from "@/components/health/HealthAutoSync";
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
@@ -151,6 +152,7 @@ export default async function DashboardPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-6 space-y-5">
+      <HealthAutoSync />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Hey, {profile.name} 👋</h1>

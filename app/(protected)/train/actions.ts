@@ -121,9 +121,15 @@ export async function deleteActivity(id: string) {
   const supabase = createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id").eq("id", id).eq("user_id", user.id).single();
+  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id, external_id").eq("id", id).eq("user_id", user.id).single();
   if (!a) throw new Error("Activity not found");
-  if (a.source !== "manual") throw new Error("Strength sessions are managed from workout history.");
+  if (a.source === "strength_session") throw new Error("Strength sessions are managed from workout history.");
+  // An imported workout stays deleted: remember its id so the next sync skips it.
+  if (a.source.startsWith("import:") && a.external_id) {
+    const { error } = await supabase.from("activity_import_skips")
+      .upsert({ user_id: user.id, source: a.source, external_id: a.external_id }, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
   // Un-complete the planned workout it fulfilled.
   if (a.planned_workout_id) {
     await supabase.from("planned_workouts")

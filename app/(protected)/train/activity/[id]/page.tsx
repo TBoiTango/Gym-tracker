@@ -76,11 +76,13 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         <Link href={`/workout/${a.strength_session_id}/summary`} className="block rounded-xl border border-gray-700 py-3 text-center text-sm font-semibold text-gray-200">View full session</Link>
       )}
 
-      {a.source === "manual" && (
+      {a.source === "import:apple_health" && <p className="text-center text-xs text-gray-500">Imported from Apple Health</p>}
+
+      {a.source !== "strength_session" && (
         <details className="rounded-2xl border border-gray-800">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Delete activity</summary>
           <form action={deleteActivity.bind(null, a.id)} className="border-t border-gray-800 p-4">
-            <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.</p>
+            <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}</p>
             <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, delete it</button>
           </form>
         </details>

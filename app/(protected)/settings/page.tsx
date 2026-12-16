@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
 import SignOutButton from "@/components/dashboard/SignOutButton";
+import AppleHealthConnect from "@/components/health/AppleHealthConnect";
 import { applyTheme, type Theme, type UnitSystem } from "@/lib/preferences";
 
 type Option<T> = { value: T; label: string; description: string };
@@ -145,6 +146,8 @@ export default function SettingsPage() {
             <span className="block text-xs text-gray-500">Weekly, monthly and yearly targets</span>
           </Link>
         </div>
+
+        <AppleHealthConnect />
 
         {/* Your data */}
         <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
