@@ -324,6 +324,11 @@ export default function SettingsPage() {
           </Link>
         </div>
 
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <Link href="/support" className="rounded-xl border border-gray-800 bg-gray-900 px-3 py-2.5 text-center hover:border-gray-600">Help &amp; Support</Link>
+          <Link href="/privacy" className="rounded-xl border border-gray-800 bg-gray-900 px-3 py-2.5 text-center hover:border-gray-600">Privacy Policy</Link>
+        </div>
+
         <div className="border-t border-gray-800 pt-6">
           <SignOutButton />
           <Link href="/settings/delete-account" className="mt-4 block text-center text-sm text-red-400 hover:underline">Delete Account</Link>

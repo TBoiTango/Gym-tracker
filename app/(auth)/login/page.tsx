@@ -20,6 +20,11 @@ export default function LoginPage({ searchParams }: { searchParams: { redirectTo
             Sign Up Free
           </a>
         </p>
+        <p className="mt-4 text-center text-xs text-gray-600">
+          <a href="/support" className="hover:text-gray-400">Support</a>
+          {" · "}
+          <a href="/privacy" className="hover:text-gray-400">Privacy</a>
+        </p>
       </div>
     </main>
   );

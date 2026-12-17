@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { PRIVACY_EMAIL } from "@/lib/contact";
 
 export const metadata: Metadata = { title: "Privacy Policy · Workout Buddy" };
 
@@ -14,7 +15,7 @@ export default function PrivacyPage() {
     <main className="mx-auto max-w-2xl px-4 py-10 text-sm leading-relaxed text-gray-300">
       <Link href="/" className="text-gray-400 hover:text-white">← Workout Buddy</Link>
       <h1 className="mt-4 text-3xl font-bold text-white">Privacy Policy</h1>
-      <p className="mt-1 text-gray-500">Last updated December 16, 2026</p>
+      <p className="mt-1 text-gray-500">Last updated December 17, 2026</p>
 
       <p className="mt-6">
         Workout Buddy is a training log and planner for triathlon and strength training. This page explains what it
@@ -91,7 +92,9 @@ export default function PrivacyPage() {
 
       <H>Contact</H>
       <p className="mt-2">
-        Questions about privacy: {process.env.NEXT_PUBLIC_PRIVACY_CONTACT ?? "contact the person who invited you to Workout Buddy"}.
+        Questions about privacy: email{" "}
+        <a href={`mailto:${PRIVACY_EMAIL}`} className="underline">{PRIVACY_EMAIL}</a>. For anything else, see{" "}
+        <Link href="/support" className="underline">Support</Link>.
       </p>
     </main>
   );
