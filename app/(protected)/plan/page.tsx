@@ -341,6 +341,13 @@ function NoPlan({ today }: { today: ISODate }) {
         <p className="mt-0.5 text-sm text-gray-400">Set up a training plan to fill your calendar</p>
       </div>
 
+      <Link href="/plan/choose" className="block rounded-2xl border border-accent-500/50 bg-accent-500/10 p-4 hover:border-accent-500">
+        <span className="font-semibold">Choose a training plan</span>
+        <span className="mt-0.5 block text-sm text-gray-400">
+          Sprint, Olympic, 70.3 and Ironman triathlon · 5K, 10K, half marathon and marathon · Hyrox. Beginner or intermediate, built back from your race date.
+        </span>
+      </Link>
+
       <form action={createPlanFromTemplate} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <input type="hidden" name="template_key" value={t.key} />
         <div>

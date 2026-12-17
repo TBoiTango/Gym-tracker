@@ -1,0 +1,49 @@
+"use server";
+// Create a plan from the preloaded catalog. Runs as the signed-in user (RLS);
+// the plan is generated again here from the form, never trusted from the page.
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { getContext } from "@/lib/plan/server";
+import { isValidISODate } from "@/lib/plan/dates";
+import { buildPlanRows } from "@/lib/templates/build";
+import { generate, getCatalogPlan, LEVELS, type Level } from "@/lib/templates/catalog";
+import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
+
+const s = (fd: FormData, k: string) => {
+  const v = fd.get(k);
+  return typeof v === "string" ? v.trim() : "";
+};
+
+export async function createPlanFromCatalog(fd: FormData) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const key = s(fd, "key");
+  const plan = getCatalogPlan(key);
+  if (!plan) redirect("/plan/choose");
+  const level = (LEVELS as string[]).includes(s(fd, "level")) ? (s(fd, "level") as Level) : "beginner";
+  const back = (error: string) => redirect(`/plan/choose/${key}?level=${level}&error=${encodeURIComponent(error)}`);
+
+  const mode = s(fd, "mode") === "start" ? "start" : "race";
+  const date = s(fd, mode === "race" ? "race_date" : "start_date");
+  if (!isValidISODate(date)) return back(mode === "race" ? "Pick your race date." : "Pick a start date.");
+
+  if (await hasActivePlan(ctx.supabase, ctx.user.id)) return back("You already have an active plan. Archive it in Plan settings first.");
+
+  const g = generate(plan, {
+    level,
+    strength: fd.get("strength") === "on",
+    units: ctx.units,
+    today: ctx.today,
+    ...(mode === "race" ? { raceDate: date, raceName: s(fd, "race_name").slice(0, 80) } : { startDate: date }),
+  });
+  if ("error" in g) return back(g.error);
+
+  const rows = buildPlanRows(g.template, g.start);
+  if (rows.workouts.length === 0) return back("Every workout falls before today. Pick a later date.");
+  const result = await insertPlanRows(ctx.supabase, ctx.user.id, rows);
+  if ("error" in result) return back("Couldn't save the plan. Try again.");
+
+  revalidatePath("/plan", "layout");
+  revalidatePath("/dashboard");
+  redirect("/plan");
+}
