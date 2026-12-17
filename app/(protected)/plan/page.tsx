@@ -56,14 +56,14 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
             Blocks
           </Link>
           <Link href="/plan/settings" className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">
-            Plan settings
+            Plan Settings
           </Link>
         </div>
       </div>
 
       {grow && (
         <Link href="/plan/settings#more-weeks" className="block rounded-xl border border-accent-500/40 bg-accent-500/10 px-4 py-3 text-sm text-gray-200 hover:border-accent-500">
-          Weeks {grow.have + 1}–{grow.total} of your plan are ready. <span className="font-semibold text-accent-300">Add them →</span>
+          Weeks {grow.have + 1}–{grow.total} of your plan are ready. <span className="font-semibold text-accent-300">Add Them →</span>
         </Link>
       )}
 
@@ -113,7 +113,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       {view === "phases" && <PhasesView supabase={supabase} planId={plan.id} phases={phases ?? []} today={today} />}
 
       <Link href="/plan/split" className="block text-center text-xs text-gray-500 hover:text-gray-300">
-        Strength split (AI-generated days) →
+        Strength Split (AI-generated Days) →
       </Link>
     </main>
   );
@@ -149,7 +149,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
             {formatDay(monday, { month: "short", day: "numeric" })} – {formatDay(sunday, { month: "short", day: "numeric" })}
           </p>
           <p className="text-xs text-gray-500">
-            {contentWeek ? `Plan week ${contentWeek}` : "No plan week"}
+            {contentWeek ? `Plan week ${contentWeek}` : "No Plan Week"}
             {meta?.label && <> · {meta.label}</>}
           </p>
         </div>
@@ -172,7 +172,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
       {(weekBlocks ?? []).map((b) => (
         <Link key={b.id} href="/plan/blocks" className="block rounded-xl border border-recovery-500/40 bg-recovery-500/10 px-3 py-2 text-sm text-recovery-400 hover:border-recovery-500">
           <span className="font-semibold">{b.name}</span>
-          <span className="text-xs"> · {formatDay(b.start_date, { month: "short", day: "numeric" })} – {formatDay(b.end_date, { month: "short", day: "numeric" })} · {b.kind === "off" ? "Time off" : b.kind === "modified" ? "Modified routine" : "Lighter"}</span>
+          <span className="text-xs"> · {formatDay(b.start_date, { month: "short", day: "numeric" })} – {formatDay(b.end_date, { month: "short", day: "numeric" })} · {b.kind === "off" ? "Time Off" : b.kind === "modified" ? "Modified Routine" : "Lighter"}</span>
           {b.note && <span className="mt-0.5 block text-xs text-gray-400">{b.note}</span>}
         </Link>
       ))}
@@ -202,7 +202,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
 
       {workouts.length > 0 && (
         <p className="text-center text-xs text-gray-500">
-          Need to repeat this week or push the plan back? Use <Link href={`/plan/settings?week=${monday}`} className="underline">Plan settings</Link>.
+          Need to repeat this week or push the plan back? Use <Link href={`/plan/settings?week=${monday}`} className="underline">Plan Settings</Link>.
         </p>
       )}
     </section>
@@ -290,7 +290,7 @@ async function PhasesView({ supabase, planId, phases, today }: {
   return (
     <section className="space-y-6">
       <div>
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Training phases</p>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Training Phases</p>
         <ol className="space-y-2">
           {phases.map((p) => {
             const current = p.start_date <= today && today <= p.end_date;
@@ -316,15 +316,15 @@ async function PhasesView({ supabase, planId, phases, today }: {
 
       {months.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Endurance milestones</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Endurance Milestones</p>
           <div className="overflow-hidden rounded-xl border border-gray-800">
             <table className="w-full text-left text-xs">
               <thead className="bg-gray-900 text-gray-500">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Month</th>
-                  <th className="px-3 py-2 font-semibold text-swim-400">Long swim</th>
-                  <th className="px-3 py-2 font-semibold text-bike-400">Long bike</th>
-                  <th className="px-3 py-2 font-semibold text-run-400">Long run</th>
+                  <th className="px-3 py-2 font-semibold text-swim-400">Long Swim</th>
+                  <th className="px-3 py-2 font-semibold text-bike-400">Long Bike</th>
+                  <th className="px-3 py-2 font-semibold text-run-400">Long Run</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-800">
@@ -363,7 +363,7 @@ function NoPlan({ today }: { today: ISODate }) {
       </div>
 
       <Link href="/plan/choose" className="block rounded-2xl border border-accent-500/50 bg-accent-500/10 p-4 hover:border-accent-500">
-        <span className="font-semibold">Choose a training plan</span>
+        <span className="font-semibold">Choose a Training Plan</span>
         <span className="mt-0.5 block text-sm text-gray-400">
           Sprint, Olympic, 70.3 and Ironman triathlon · 5K, 10K, half marathon and marathon · Hyrox. Beginner or intermediate, built back from your race date.
         </span>
@@ -379,21 +379,21 @@ function NoPlan({ today }: { today: ISODate }) {
           </p>
         </div>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-300">Start date (week 1 begins that Monday)</span>
+          <span className="mb-1 block text-sm font-medium text-gray-300">Start Date (Week 1 Begins That Monday)</span>
           <input type="date" name="start_date" defaultValue={defaultStart} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
         </label>
         <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
-          Create plan
+          Create Plan
         </button>
       </form>
 
       <Link href="/plan/import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
-        <span className="font-semibold">Import a plan file</span>
+        <span className="font-semibold">Import a Plan File</span>
         <span className="block text-xs text-gray-500">From a coach, a friend, or a plan you exported</span>
       </Link>
 
       <Link href="/plan/split" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
-        <span className="font-semibold">Strength split</span>
+        <span className="font-semibold">Strength Split</span>
         <span className="block text-xs text-gray-500">View your AI-generated lifting days</span>
       </Link>
     </main>

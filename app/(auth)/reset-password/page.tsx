@@ -104,7 +104,7 @@ export default function ResetPasswordPage() {
       <main className="flex min-h-screen flex-col items-center justify-center px-4">
         <div className="w-full max-w-sm text-center space-y-4">
           <div className="text-4xl animate-pulse">🔗</div>
-          <p className="text-white font-semibold">Verifying reset link…</p>
+          <p className="text-white font-semibold">Verifying Reset Link…</p>
           <p className="text-sm text-gray-400">Just a moment.</p>
         </div>
       </main>
@@ -117,7 +117,7 @@ export default function ResetPasswordPage() {
       <main className="flex min-h-screen flex-col items-center justify-center px-4">
         <div className="w-full max-w-sm text-center space-y-4">
           <div className="text-5xl">⚠️</div>
-          <p className="text-white font-semibold">Reset link expired or invalid</p>
+          <p className="text-white font-semibold">Reset Link Expired or Invalid</p>
           <p className="text-sm text-gray-400">
             Password reset links expire after 1 hour. Request a new one from the login page.
           </p>
@@ -136,12 +136,12 @@ export default function ResetPasswordPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center px-4">
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-bold text-white mb-2">Set new password</h1>
+        <h1 className="text-2xl font-bold text-white mb-2">Set New Password</h1>
         <p className="text-sm text-gray-400 mb-8">Choose a new password for your account.</p>
 
         <form onSubmit={handleReset} className="space-y-4">
           <Input
-            label="New password"
+            label="New Password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -149,7 +149,7 @@ export default function ResetPasswordPage() {
             required
           />
           <Input
-            label="Confirm password"
+            label="Confirm Password"
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}

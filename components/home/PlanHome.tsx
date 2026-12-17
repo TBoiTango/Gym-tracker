@@ -101,12 +101,12 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
 
         {todays.length === 0 ? (
           <div className="mt-4">
-            <p className="text-xl font-semibold tracking-tight">{trainingWeek === 0 ? "Before the plan starts" : "Rest day"}</p>
+            <p className="text-xl font-semibold tracking-tight">{trainingWeek === 0 ? "Before the Plan Starts" : "Rest Day"}</p>
             <p className="mt-1 text-sm text-gray-400">
               {trainingWeek === 0 ? "Train however you like. Anything you log still counts toward this week." : "Nothing scheduled. Recover well."}
             </p>
             <Link href="/train/log" className="mt-4 block rounded-xl border border-gray-700 py-3 text-center text-sm font-semibold text-gray-200 hover:border-gray-500">
-              Log an activity
+              Log an Activity
             </Link>
           </div>
         ) : (
@@ -128,11 +128,11 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
                   {open ? (
                     canStart(w) ? (
                       <form action={startPlannedStrength.bind(null, w.id)} className="mt-3">
-                        <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Start workout</button>
+                        <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Start Workout</button>
                       </form>
                     ) : (
                       <Link href={`/train/log?planned=${w.id}`} className="mt-3 block rounded-xl bg-accent-500 py-3 text-center font-semibold text-on-color hover:bg-accent-600">
-                        Log it
+                        Log It
                       </Link>
                     )
                   ) : (
@@ -148,7 +148,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
       {/* ── This week ─────────────────────────────────────────────────────── */}
       <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">This week</h2>
+          <h2 className="text-sm font-semibold">This Week</h2>
           <p className="text-xs text-gray-500">
             {formatDay(monday, { month: "short", day: "numeric" })} – {formatDay(sunday, { month: "short", day: "numeric" })}
           </p>
@@ -226,7 +226,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
             </dd>
           </div>
         </dl>
-        <Link href="/stats" className="mt-4 block text-center text-xs font-semibold text-gray-500 hover:text-gray-300">Monthly stats →</Link>
+        <Link href="/stats" className="mt-4 block text-center text-xs font-semibold text-gray-500 hover:text-gray-300">Monthly Stats →</Link>
       </section>
 
       <HealthSnapshot supabase={supabase} userId={userId} today={today} />

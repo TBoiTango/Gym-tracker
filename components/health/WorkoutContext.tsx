@@ -25,7 +25,7 @@ export default async function WorkoutContext({
   return (
     <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
       <div className="mb-2 flex items-baseline justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Going into this workout</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Going into This Workout</p>
         <Link href="/health" className="text-xs text-accent-400 hover:text-accent-300">Health →</Link>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -34,7 +34,7 @@ export default async function WorkoutContext({
           const n = normal != null ? display(k, normal) : null;
           return (
             <div key={k}>
-              <p className="text-[11px] text-gray-500">{k === "sleep_min" ? "Sleep the night before" : METRIC_INFO[k].label}</p>
+              <p className="text-[11px] text-gray-500">{k === "sleep_min" ? "Sleep the Night Before" : METRIC_INFO[k].label}</p>
               <p className="text-base font-semibold tabular-nums">
                 {v ? <>{v.value}<span className="ml-0.5 text-xs font-medium text-gray-400">{v.unit}</span></> : <span className="text-sm text-gray-600">n/a</span>}
               </p>

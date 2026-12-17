@@ -12,7 +12,7 @@ export default async function ImportFilesPage() {
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href="/train" className="text-sm text-gray-400 hover:text-white">← Train</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import workout files</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import Workout Files</h1>
         <p className="mt-1 text-sm text-gray-400">
           Add workouts from any watch, bike computer or app that exports FIT, GPX or TCX files. You'll review them before
           anything is saved. A workout already in your log isn't added twice; the file fills in what it's missing (heart rate, power and the like), and a new one marks that day's planned workout done.
@@ -22,7 +22,7 @@ export default async function ImportFilesPage() {
       <FileImport units={ctx.units} tz={ctx.tz} />
 
       <details className="rounded-2xl border border-gray-800 bg-gray-900 text-sm">
-        <summary className="cursor-pointer p-4 font-semibold">Where to get the files</summary>
+        <summary className="cursor-pointer p-4 font-semibold">Where to Get the Files</summary>
         <ul className="list-disc space-y-1.5 border-t border-gray-800 p-4 pl-8 text-gray-300">
           <li><strong>Garmin Connect:</strong> open an activity on the website → ⚙ → Export Original (FIT, in a .zip: unzip first) or Export to TCX/GPX.</li>
           <li><strong>Strava:</strong> open an activity on the website → ⋯ → Export Original or Export GPX. For everything at once, Settings → My Account → Download or Delete Your Account → Request your archive; its <code>activities</code> folder holds the files.</li>

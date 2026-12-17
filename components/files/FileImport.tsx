@@ -19,8 +19,8 @@ type Failed = { file: string; error: string };
 
 const STATUS: Record<FileImportResult["status"], string> = {
   imported: "Imported",
-  already: "Already imported",
-  merged: "Already in your log",
+  already: "Already Imported",
+  merged: "Already in Your Log",
   deleted_before: "Skipped: you deleted it before",
   rejected: "Couldn't be imported",
 };
@@ -76,7 +76,7 @@ export default function FileImport({ units, tz }: { units: UnitSystem; tz: strin
       setItems((xs) => xs.map((x) => (x.include ? { ...x, result: results[k++] } : x)));
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Import failed");
+      setError(e instanceof Error ? e.message : "Import Failed");
     } finally {
       setSaving(false);
     }
@@ -88,7 +88,7 @@ export default function FileImport({ units, tz }: { units: UnitSystem; tz: strin
     <div className="space-y-4">
       <label className={`block cursor-pointer rounded-2xl border border-dashed border-gray-700 bg-gray-900 p-6 text-center hover:border-gray-500 ${reading || saving ? "pointer-events-none opacity-60" : ""}`}>
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files)} />
-        <span className="block font-semibold">{reading ? "Reading files…" : items.length ? "Choose different files" : "Choose workout files"}</span>
+        <span className="block font-semibold">{reading ? "Reading files…" : items.length ? "Choose Different Files" : "Choose Workout Files"}</span>
         <span className="mt-1 block text-xs text-gray-500">FIT, GPX or TCX (also .gz) · up to {MAX_FILES} at a time</span>
       </label>
 
@@ -125,7 +125,7 @@ export default function FileImport({ units, tz }: { units: UnitSystem; tz: strin
                         className={`rounded-lg border bg-gray-950 px-2 py-1 text-xs ${w.type ? "border-gray-700 text-gray-300" : "border-danger-500 text-white"}`}
                         aria-label="Workout type"
                       >
-                        {!w.type && <option value="">Choose type…</option>}
+                        {!w.type && <option value="">Choose Type…</option>}
                         {ACTIVITY_TYPES.filter((t) => t !== "brick").map((t) => <option key={t} value={t}>{DEFAULT_TITLES[t] === "Workout" ? "Other" : DEFAULT_TITLES[t]}</option>)}
                       </select>
                     )}

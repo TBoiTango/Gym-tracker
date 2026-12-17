@@ -132,7 +132,7 @@ export default async function DashboardPage() {
     >
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-run-400">Workout in progress</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-run-400">Workout in Progress</p>
           <p className="mt-0.5 font-semibold">{inProgressSession.plan_day}</p>
         </div>
         <span className="rounded-lg bg-run-500 px-3 py-2 text-sm font-semibold text-on-color">Resume →</span>
@@ -168,7 +168,7 @@ export default async function DashboardPage() {
         >
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-green-400">Workout in progress</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-green-400">Workout in Progress</p>
               <p className="font-semibold mt-0.5">{inProgressSession.plan_day}</p>
             </div>
             <span className="rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-on-color">Resume →</span>
@@ -239,7 +239,7 @@ export default async function DashboardPage() {
           <div className="flex items-start justify-between mb-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-orange-400">Today</p>
             <Link href="/workout" className="text-xs text-gray-500 hover:text-gray-300 transition-colors">
-              Change day →
+              Change Day →
             </Link>
           </div>
           <p className="text-lg font-bold">{todayPlan.day_name}</p>
@@ -282,7 +282,7 @@ export default async function DashboardPage() {
       {lastSession && (
         <Card>
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">
-            Last session
+            Last Session
           </p>
           <p className="font-semibold">{lastSession.plan_day}</p>
           <p className="text-sm text-gray-400">
@@ -300,9 +300,9 @@ export default async function DashboardPage() {
       {planDays.length > 0 && (
         <Card>
           <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Your plan</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Your Plan</p>
             <Link href="/setup/plan?regenerate=true" className="text-xs text-orange-400 hover:underline">
-              Change split →
+              Change Split →
             </Link>
           </div>
           <div className="space-y-2">

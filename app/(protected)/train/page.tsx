@@ -39,12 +39,12 @@ export default async function TrainPage() {
   const resumable = open && open.session_type !== "rest" && open.session_type !== "cancelled" ? open : null;
 
   const options = [
-    { href: "/workout", title: "Strength workout", body: "Today's day from your split", d: DISCIPLINES.strength },
-    { href: "/workout/free", title: "Free strength session", body: "Build it as you go", d: DISCIPLINES.strength },
-    { href: "/train/log", title: "Log swim, bike, run or brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
-    { href: "/train/import", title: "Import workout files", body: "FIT, GPX or TCX from Garmin, Strava, Zwift and others", d: DISCIPLINES.other },
-    { href: "/workout/cardio", title: "Guided cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
-    { href: "/workout/rest", title: "Rest day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
+    { href: "/workout", title: "Strength Workout", body: "Today's day from your split", d: DISCIPLINES.strength },
+    { href: "/workout/free", title: "Free Strength Session", body: "Build it as you go", d: DISCIPLINES.strength },
+    { href: "/train/log", title: "Log Swim, Bike, Run or Brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
+    { href: "/train/import", title: "Import Workout Files", body: "FIT, GPX or TCX from Garmin, Strava, Zwift and others", d: DISCIPLINES.other },
+    { href: "/workout/cardio", title: "Guided Cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
+    { href: "/workout/rest", title: "Rest Day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
   ];
 
   return (
@@ -60,7 +60,7 @@ export default async function TrainPage() {
           className="flex items-center justify-between rounded-2xl border border-run-500/40 bg-run-500/10 px-4 py-3"
         >
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-run-400">In progress</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-run-400">In Progress</p>
             <p className="mt-0.5 font-semibold">{resumable.plan_day}</p>
           </div>
           <span className="rounded-lg bg-run-500 px-3 py-2 text-sm font-semibold text-on-color">Resume</span>
@@ -69,7 +69,7 @@ export default async function TrainPage() {
 
       {todayList.length > 0 && (
         <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Today's plan</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Today's Plan</p>
           {todayList.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}
         </section>
       )}
@@ -94,7 +94,7 @@ export default async function TrainPage() {
 
       {recent && recent.length > 0 && (
         <section className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Recent activity</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Recent Activity</p>
           <ul className="divide-y divide-gray-800 rounded-2xl border border-gray-800 bg-gray-900">
             {recent.map((a) => {
               const d = disciplineStyle(a.type);
@@ -118,7 +118,7 @@ export default async function TrainPage() {
         href="/workout/history"
         className="block rounded-2xl border border-gray-800 py-3 text-center text-sm font-semibold text-gray-300 hover:border-gray-600"
       >
-        Workout history
+        Workout History
       </Link>
     </main>
   );

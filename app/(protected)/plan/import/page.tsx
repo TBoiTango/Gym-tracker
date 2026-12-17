@@ -16,7 +16,7 @@ export default async function ImportPlanPage() {
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Plan</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import a plan</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import a Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
           Paste or upload a Workout Buddy plan file from a coach, a friend, or one you exported. You'll see exactly
           what it creates before anything is saved.
@@ -26,7 +26,7 @@ export default async function ImportPlanPage() {
       <ImportPlanForm defaultStart={nextMonday} units={ctx.units} blocked={blocked} />
 
       <details className="rounded-2xl border border-gray-800 bg-gray-900 text-sm">
-        <summary className="cursor-pointer p-4 font-semibold">How a plan file is laid out</summary>
+        <summary className="cursor-pointer p-4 font-semibold">How a Plan File Is Laid Out</summary>
         <div className="space-y-2 border-t border-gray-800 p-4 text-gray-300">
           <p>It's JSON with <code>"format": "workout-buddy.plan"</code> and <code>"version": 1</code>, a <code>name</code>, and a list of <code>weeks</code>.</p>
           <p>Each week lists <code>workouts</code> with a <code>day</code> (Mon–Sun or 0–6), a <code>discipline</code> (swim, bike, run, strength, brick, recovery, other), a <code>title</code>, and optional <code>duration_min</code>, <code>distance</code> (e.g. <code>{"{ \"value\": 5, \"unit\": \"mi\" }"}</code>), <code>intensity</code>, <code>instructions</code> and <code>required</code> (false = optional).</p>

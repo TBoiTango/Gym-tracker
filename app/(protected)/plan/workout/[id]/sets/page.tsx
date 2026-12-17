@@ -43,7 +43,7 @@ export default async function EditSetsPage({ params, searchParams }: { params: {
       <div>
         <Link href={`/plan/workout/${w.id}`} className="text-sm text-gray-400 hover:text-white">← Back</Link>
         <p className={`mt-2 text-xs font-semibold uppercase tracking-wider ${d.text}`}>{formatDay(w.scheduled_date, { weekday: "long", month: "long", day: "numeric" })}</p>
-        <h1 className="text-2xl font-bold tracking-tight">{w.discipline === "swim" ? "Edit sets" : "Edit exercises"}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{w.discipline === "swim" ? "Edit Sets" : "Edit Exercises"}</h1>
         <p className="text-sm text-gray-400">{w.title}</p>
       </div>
 
@@ -54,7 +54,7 @@ export default async function EditSetsPage({ params, searchParams }: { params: {
           <SwimSetsEditor initial={swimRows} unit={swimUnit}
             pool={steps?.kind === "swim" && steps.pool_length_m ? String(toUnit(steps.pool_length_m, swimUnit)) : ""} />
           <p className="text-xs text-gray-500">The workout&apos;s distance becomes the total of these sets.</p>
-          <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save sets</button>
+          <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Sets</button>
         </form>
       ) : (
         <form action={saveStrengthExercises.bind(null, w.id)} className="space-y-4">
@@ -65,7 +65,7 @@ export default async function EditSetsPage({ params, searchParams }: { params: {
           </label>
           <StrengthEditor initial={exRows} />
           <p className="text-xs text-gray-500">Start workout uses this list. You can still swap or skip exercises during the session.</p>
-          <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save exercises</button>
+          <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Exercises</button>
         </form>
       )}
     </main>

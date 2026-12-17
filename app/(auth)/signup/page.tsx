@@ -12,7 +12,7 @@ export default function SignupPage({ searchParams }: { searchParams: { redirectT
         <p className="mt-6 text-center text-sm text-gray-500">
           Already have an account?{" "}
           <a href={next ? `/login?redirectTo=${encodeURIComponent(next)}` : "/login"} className="text-orange-400 hover:underline">
-            Sign in
+            Sign In
           </a>
         </p>
       </div>

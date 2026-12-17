@@ -35,7 +35,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
   if (!g || !g.valid) {
     return shell(
       <div className="rounded-2xl border border-gray-800 bg-gray-900 p-6 text-center">
-        <p className="font-semibold">This invite link doesn't work</p>
+        <p className="font-semibold">This Invite Link Doesn't Work</p>
         <p className="mt-2 text-sm text-gray-400">It may have expired, been used up or been turned off. Ask the person who sent it for a new one.</p>
       </div>
     );
@@ -47,7 +47,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
   return shell(
     <>
       <div className="rounded-2xl border border-gray-800 bg-gray-900 p-5">
-        <p className="text-xs uppercase tracking-wide text-gray-500">You're invited to</p>
+        <p className="text-xs uppercase tracking-wide text-gray-500">You're Invited to</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">{g.name}</h1>
         {g.description && <p className="mt-1 text-sm text-gray-300">{g.description}</p>}
         <p className="mt-2 text-sm text-gray-400">
@@ -60,7 +60,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
 
       <form action={joinGroup.bind(null, token)} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-5">
         <div>
-          <h2 className="font-semibold">Share with this group</h2>
+          <h2 className="font-semibold">Share with This Group</h2>
           <p className="mt-1 text-sm text-gray-400">
             Groups are for accountability, so members see each other's training. Everything is on to start.
             Switch off anything you'd rather keep to yourself. You can change this any time from the group.
@@ -68,7 +68,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
         </div>
         <ShareToggles value={DEFAULT_SHARE} />
         <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">
-          Join and share
+          Join and Share
         </button>
         <p className="text-center text-xs text-gray-500">Only training from the week you join onwards is shown.</p>
       </form>

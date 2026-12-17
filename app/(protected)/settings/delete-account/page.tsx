@@ -15,7 +15,7 @@ export default async function DeleteAccountPage() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <Link href="/settings" className="text-sm text-gray-400 hover:text-white">← Settings</Link>
-      <h1 className="text-2xl font-bold tracking-tight">Delete account</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Delete Account</h1>
 
       <section className="space-y-3 rounded-2xl border border-red-500/40 bg-red-500/5 p-4 text-sm text-gray-300">
         <p className="font-semibold text-red-300">This can&apos;t be undone.</p>
@@ -34,7 +34,7 @@ export default async function DeleteAccountPage() {
         )}
         <p>
           Apple Health keeps its own copy of your workouts on your iPhone; this doesn&apos;t touch it.
-          Want a copy first? <Link href="/settings" className="underline">Download your data</Link> from Settings → Your data.
+          Want a copy first? <Link href="/settings" className="underline">Download Your Data</Link> from Settings → Your data.
         </p>
       </section>
 

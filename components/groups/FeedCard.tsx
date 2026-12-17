@@ -86,7 +86,7 @@ export default function FeedCard({
           {comments.map((c) => (
             <li key={c.id} className="flex items-start justify-between gap-2 text-sm">
               <p className="min-w-0">
-                <span className="font-medium">{c.user_id === myId ? "You" : names.get(c.user_id) ?? "Former member"}</span>{" "}
+                <span className="font-medium">{c.user_id === myId ? "You" : names.get(c.user_id) ?? "Former Member"}</span>{" "}
                 <span className="break-words text-gray-300">{c.body}</span>
               </p>
               {(c.user_id === myId || canModerate) && (

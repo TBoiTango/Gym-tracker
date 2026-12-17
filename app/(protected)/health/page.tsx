@@ -40,7 +40,7 @@ const GROUPS: { title: string; note: string; items: { key: MetricKey; color: str
     ],
   },
   {
-    title: "Fitness and activity",
+    title: "Fitness and Activity",
     note: "",
     items: [
       { key: "vo2max", color: "text-accent-400" },
@@ -135,7 +135,7 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
 
       {/* ── Training against recovery ─────────────────────────────────────── */}
       <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-        <h2 className="text-sm font-semibold">Training and recovery, last 8 weeks</h2>
+        <h2 className="text-sm font-semibold">Training and Recovery, Last 8 Weeks</h2>
         <p className="text-xs text-gray-500">Hours trained each week next to that week&apos;s average resting heart rate, HRV and sleep. Rising resting HR or falling HRV during a hard block can mean you need more rest.</p>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-xs">
@@ -213,7 +213,7 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
                       )}
                       {info.about && (
                         <details className="mt-1 text-[11px] text-gray-500">
-                          <summary className="cursor-pointer">About this</summary>
+                          <summary className="cursor-pointer">About This</summary>
                           <p className="mt-1">{info.about}</p>
                         </details>
                       )}
@@ -242,7 +242,7 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
               <span className="mb-1 block text-xs text-gray-400">Goal weight ({wUnit}, optional)</span>
               <input name="goal" inputMode="decimal" className={input} placeholder="Leave empty for no goal" />
             </label>
-            <button className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-on-color hover:bg-accent-400">Turn on weight tracking</button>
+            <button className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-on-color hover:bg-accent-400">Turn On Weight Tracking</button>
             {weightPts.length > 0 && (
               <p className="text-xs text-gray-500">You have {weightPts.length} past entr{weightPts.length === 1 ? "y" : "ies"} saved.</p>
             )}
@@ -295,7 +295,7 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
             )}
 
             <details className="text-xs text-gray-400">
-              <summary className="cursor-pointer text-gray-500">Goal and settings</summary>
+              <summary className="cursor-pointer text-gray-500">Goal and Settings</summary>
               <form action={setWeightTracking} className="mt-2 space-y-2">
                 <input type="hidden" name="track_weight" value="on" />
                 <label className="block">
@@ -303,14 +303,14 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
                   <input name="goal" inputMode="decimal" className={input}
                     defaultValue={settings.weightGoalKg != null ? weightShown(settings.weightGoalKg).toFixed(1) : ""} />
                 </label>
-                <button className="rounded-lg border border-gray-700 px-3 py-1.5 font-semibold text-gray-200 hover:border-gray-500">Save goal</button>
+                <button className="rounded-lg border border-gray-700 px-3 py-1.5 font-semibold text-gray-200 hover:border-gray-500">Save Goal</button>
               </form>
               <form action={setWeightTracking} className="mt-3">
-                <button className="rounded-lg border border-gray-700 px-3 py-1.5 font-semibold text-gray-300 hover:border-gray-500">Turn off weight tracking</button>
+                <button className="rounded-lg border border-gray-700 px-3 py-1.5 font-semibold text-gray-300 hover:border-gray-500">Turn Off Weight Tracking</button>
                 <span className="ml-2 text-gray-500">Keeps past entries.</span>
               </form>
               <form action={deleteAllWeight} className="mt-3">
-                <button className="rounded-lg border border-red-800/60 px-3 py-1.5 font-semibold text-red-300 hover:border-red-600">Delete all weight data</button>
+                <button className="rounded-lg border border-red-800/60 px-3 py-1.5 font-semibold text-red-300 hover:border-red-600">Delete All Weight Data</button>
                 <span className="ml-2 text-gray-500">Can&apos;t be undone. Apple Health keeps its own copy.</span>
               </form>
             </details>

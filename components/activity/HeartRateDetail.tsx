@@ -73,7 +73,7 @@ export function ZonesCard({ hr, hrMax, form }: { hr: HrPoint[]; hrMax: number | 
         Zones from your max HR of {hrMax} bpm.{below > 30 && <> {formatDuration(Math.round(below))} below Z1.</>}
       </p>
       <details className="text-xs text-gray-500">
-        <summary className="cursor-pointer">Change max heart rate</summary>
+        <summary className="cursor-pointer">Change Max Heart Rate</summary>
         <div className="mt-2">{form}</div>
       </details>
     </div>

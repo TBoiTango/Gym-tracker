@@ -44,7 +44,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
     },
     {
       key: "import:file",
-      name: "Workout files",
+      name: "Workout Files",
       status: latestFile.data ? `Last import ${when(latestFile.data.created_at as string)}` : "Nothing imported yet",
       count: fileN.count ?? 0,
       skips: fileSkips.count ?? 0,
@@ -57,7 +57,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href="/settings" className="text-sm text-gray-400 hover:text-white">← Settings</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Imported workouts</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Imported Workouts</h1>
         <p className="mt-1 text-sm text-gray-400">Where your imported workouts came from, and control over them. Workouts you logged by hand are never deleted here.</p>
       </div>
 
@@ -86,7 +86,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
           )}
 
           {s.key === "import:file" && (
-            <Link href="/train/import" className="block text-sm text-accent-300 hover:underline">Import more files →</Link>
+            <Link href="/train/import" className="block text-sm text-accent-300 hover:underline">Import More Files →</Link>
           )}
 
           {s.connected && (
@@ -105,7 +105,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
               <p className="text-xs text-gray-500">
                 {s.skips} workout{s.skips === 1 ? "" : "s"} you deleted won&apos;t be imported again.
               </p>
-              <button className="text-sm text-accent-300 hover:underline">Allow them to be imported again</button>
+              <button className="text-sm text-accent-300 hover:underline">Allow Them to Be Imported Again</button>
             </form>
           )}
 
@@ -121,7 +121,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="confirm" className="h-4 w-4" /> {s.count > 0 ? <>Yes, delete {s.count} workout{s.count === 1 ? "" : "s"}</> : <>Yes, remove what it filled in</>}
                 </label>
-                <button className="w-full rounded-xl bg-danger-500 py-2.5 text-sm font-semibold text-on-color">Delete imported workouts</button>
+                <button className="w-full rounded-xl bg-danger-500 py-2.5 text-sm font-semibold text-on-color">Delete Imported Workouts</button>
               </form>
             </details>
           )}

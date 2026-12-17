@@ -79,11 +79,11 @@ export function presets(today: ISODate): Preset[] {
       values: { name: "Vacation", kind: "modified", volume_pct: 70, has_pool: false, has_bike: false, has_gym: false, start_date: weekOut, end_date: addDays(weekOut, 6) },
     },
     {
-      key: "travel", label: "Work travel",
+      key: "travel", label: "Work Travel",
       values: { name: "Travel", kind: "modified", volume_pct: 80, has_pool: false, has_bike: false, has_gym: true, start_date: weekOut, end_date: addDays(weekOut, 3) },
     },
     {
-      key: "off", label: "Time off",
+      key: "off", label: "Time Off",
       values: { name: "Time off", kind: "off", push_back: false, start_date: weekOut, end_date: addDays(weekOut, 6) },
     },
     { key: "custom", label: "Custom", values: { name: "", kind: "lighter", volume_pct: 80, start_date: weekOut, end_date: addDays(weekOut, 6) } },
@@ -196,7 +196,7 @@ export function adaptWorkout(w: Snapshot, b: BlockSettings): Snapshot {
     if (w.discipline === "swim" && !b.has_pool) {
       const secs = estimateSeconds(w) ?? 30 * 60;
       Object.assign(out, {
-        discipline: "run", title: "Easy run (no pool)", distance_m: null, steps: null, environment: "outdoor",
+        discipline: "run", title: "Easy Run (No Pool)", distance_m: null, steps: null, environment: "outdoor",
         duration_s: Math.min(60 * 60, round5min(secs, 20)), intensity: "Easy, conversational (RPE 3–4)",
         instructions: `Replaces “${w.title}” while you don't have a pool.`,
       });

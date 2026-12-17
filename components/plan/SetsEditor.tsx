@@ -44,7 +44,7 @@ export function SwimSetsEditor({ initial, unit: unit0, pool: pool0 }: { initial:
       <input type="hidden" name="unit" value={unit} />
       <div className="grid grid-cols-2 gap-3">
         <fieldset>
-          <legend className={lbl}>Pool measured in</legend>
+          <legend className={lbl}>Pool Measured In</legend>
           <div className="grid grid-cols-2 gap-1.5">
             {(["yd", "m"] as const).map((u) => (
               <button key={u} type="button" onClick={() => setUnit(u)} aria-pressed={unit === u}

@@ -188,7 +188,7 @@ async function TodayTab({ groupId, today, tz, units, me }: {
       <p className="text-xs text-gray-500">
         Everyone follows their own plan and race. Each person&apos;s day and week are in their own time zone; totals count
         Monday to today. {me && !me.share_steps && <>Your steps aren&apos;t shared here. </>}
-        <Link href={`/groups/${groupId}/sharing`} className="underline">Change what you share</Link>
+        <Link href={`/groups/${groupId}/sharing`} className="underline">Change What You Share</Link>
       </p>
     </section>
   );
@@ -344,7 +344,7 @@ async function EventsTab({ groupId, userId, isAdmin, names, tz, today }: {
 
       <details className="group rounded-2xl border border-gray-800 bg-gray-900">
         <summary className="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
-          Add to the calendar
+          Add to the Calendar
           <span className="text-gray-500 transition-transform group-open:rotate-45">+</span>
         </summary>
         <form action={createEvent.bind(null, groupId)} className="space-y-3 border-t border-gray-800 p-4">
@@ -372,7 +372,7 @@ async function EventsTab({ groupId, userId, isAdmin, names, tz, today }: {
           <label className="block text-sm"><span className="text-gray-300">Notes <span className="text-gray-500">(optional)</span></span>
             <textarea name="notes" maxLength={500} rows={2} className={input} />
           </label>
-          <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">Add event</button>
+          <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">Add Event</button>
         </form>
       </details>
     </section>
@@ -413,7 +413,7 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
 
       <div className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Your sharing</h2>
+          <h2 className="font-semibold">Your Sharing</h2>
           <Link href={`/groups/${groupId}/sharing`} className="text-sm text-accent-300 hover:underline">Change</Link>
         </div>
         <ShareChips m={members.find((m) => m.is_me)} />
@@ -421,7 +421,7 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
 
       {isAdmin && (
         <div className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <h2 className="font-semibold">Invite people</h2>
+          <h2 className="font-semibold">Invite People</h2>
           {inviteUrl && <CopyLink url={inviteUrl} />}
           <form action={createInvite.bind(null, groupId)} className="grid grid-cols-2 gap-3">
             <label className="block text-sm"><span className="text-gray-300">Expires in</span>
@@ -431,11 +431,11 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
             </label>
             <label className="block text-sm"><span className="text-gray-300">Uses</span>
               <select name="max_uses" defaultValue="10" className={input}>
-                <option value="1">1 person</option><option value="10">Up to 10</option><option value="unlimited">No limit</option>
+                <option value="1">1 person</option><option value="10">Up to 10</option><option value="unlimited">No Limit</option>
               </select>
             </label>
             <button className="col-span-2 rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">
-              Make invite link
+              Make Invite Link
             </button>
           </form>
           {liveInvites.length > 0 && (
@@ -448,7 +448,7 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
                     {" · "}expires {new Date(i.expires_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                   </span>
                   <form action={revokeInvite.bind(null, groupId, i.id)}>
-                    <button className="text-xs text-gray-500 hover:text-danger-400">Turn off</button>
+                    <button className="text-xs text-gray-500 hover:text-danger-400">Turn Off</button>
                   </form>
                 </li>
               ))}
@@ -483,16 +483,16 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
                       <summary className="cursor-pointer list-none rounded-lg border border-gray-800 px-2 py-1 text-xs text-gray-400">Manage</summary>
                       <div className="absolute right-0 z-10 mt-1 w-48 space-y-1 rounded-xl border border-gray-700 bg-gray-950 p-2 text-sm shadow-xl">
                         {myRole === "owner" && m.role === "member" && (
-                          <form action={setRole.bind(null, groupId, m.user_id, "admin")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Make admin</button></form>
+                          <form action={setRole.bind(null, groupId, m.user_id, "admin")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Make Admin</button></form>
                         )}
                         {myRole === "owner" && m.role === "admin" && (
-                          <form action={setRole.bind(null, groupId, m.user_id, "member")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Remove admin</button></form>
+                          <form action={setRole.bind(null, groupId, m.user_id, "member")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Remove Admin</button></form>
                         )}
                         {myRole === "owner" && (
-                          <form action={setRole.bind(null, groupId, m.user_id, "owner")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Make owner</button></form>
+                          <form action={setRole.bind(null, groupId, m.user_id, "owner")}><button className="w-full rounded-lg px-2 py-1.5 text-left hover:bg-gray-800">Make Owner</button></form>
                         )}
                         {canRemove && (
-                          <form action={removeMember.bind(null, groupId, m.user_id)}><button className="w-full rounded-lg px-2 py-1.5 text-left text-danger-400 hover:bg-gray-800">Remove from group</button></form>
+                          <form action={removeMember.bind(null, groupId, m.user_id)}><button className="w-full rounded-lg px-2 py-1.5 text-left text-danger-400 hover:bg-gray-800">Remove from Group</button></form>
                         )}
                       </div>
                     </details>
@@ -506,7 +506,7 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
 
       {isAdmin && (
         <details className="rounded-2xl border border-gray-800 bg-gray-900">
-          <summary className="cursor-pointer list-none p-4 font-semibold">Group details</summary>
+          <summary className="cursor-pointer list-none p-4 font-semibold">Group Details</summary>
           <form action={updateGroupDetails.bind(null, groupId)} className="space-y-3 border-t border-gray-800 p-4">
             <label className="block text-sm"><span className="text-gray-300">Name</span>
               <input name="name" required maxLength={60} defaultValue={group.name} className={input} />
@@ -522,28 +522,28 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
                 <input name="race_date" type="date" defaultValue={group.race_date ?? ""} className={input} />
               </label>
             </div>
-            <button className="w-full rounded-xl border border-gray-700 px-5 py-3 font-semibold hover:bg-gray-800">Save details</button>
+            <button className="w-full rounded-xl border border-gray-700 px-5 py-3 font-semibold hover:bg-gray-800">Save Details</button>
           </form>
         </details>
       )}
 
       <details className="rounded-2xl border border-gray-800 bg-gray-900">
         <summary className="cursor-pointer list-none p-4 text-sm text-gray-300">
-          {myRole === "owner" ? "Delete group" : "Leave group"}
+          {myRole === "owner" ? "Delete Group" : "Leave Group"}
         </summary>
         <div className="space-y-3 border-t border-gray-800 p-4 text-sm">
           {myRole === "owner" ? (
             <>
               <p className="text-gray-400">This deletes the group, its feed comments, reactions and calendar for everyone. Your own workouts are not affected. It can't be undone.</p>
               <form action={deleteGroup.bind(null, groupId)}>
-                <button className="rounded-xl bg-danger-600 px-4 py-2.5 font-semibold text-on-color hover:bg-danger-700">Yes, delete the group</button>
+                <button className="rounded-xl bg-danger-600 px-4 py-2.5 font-semibold text-on-color hover:bg-danger-700">Yes, Delete the Group</button>
               </form>
             </>
           ) : (
             <>
               <p className="text-gray-400">Members will stop seeing your training straight away, and your comments and reactions here are removed. Your own workouts are not affected.</p>
               <form action={leaveGroup.bind(null, groupId)}>
-                <button className="rounded-xl border border-danger-500/40 px-4 py-2.5 font-semibold text-danger-300 hover:bg-danger-500/10">Leave group</button>
+                <button className="rounded-xl border border-danger-500/40 px-4 py-2.5 font-semibold text-danger-300 hover:bg-danger-500/10">Leave Group</button>
               </form>
             </>
           )}

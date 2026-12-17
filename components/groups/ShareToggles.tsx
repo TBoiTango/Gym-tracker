@@ -5,7 +5,7 @@ import { SHARE_CATEGORIES, type ShareSettings } from "@/lib/groups";
 export default function ShareToggles({ value }: { value: ShareSettings }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="sr-only">What you share with this group</legend>
+      <legend className="sr-only">What You Share with This Group</legend>
       {SHARE_CATEGORIES.map((c) => (
         <label
           key={c.key}

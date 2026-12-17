@@ -10,7 +10,7 @@ import type { Exercise } from "@/types";
 import WorkoutFields from "@/components/plan/WorkoutFields";
 import { deleteWorkout, moveWorkout, setWorkoutStatus, startPlannedStrength, updateWorkout } from "../../actions";
 
-const ENV_LABEL: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open water" };
+const ENV_LABEL: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open Water" };
 
 export default async function PlannedWorkoutPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string } }) {
   const ctx = await getContext();
@@ -69,13 +69,13 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
       {canStartStrength && (
         <form action={startPlannedStrength.bind(null, w.id)}>
           <button className="w-full rounded-xl bg-accent-500 py-3.5 font-semibold text-on-color hover:bg-accent-600">
-            {w.scheduled_date === today ? "Start workout" : "Start this workout now"}
+            {w.scheduled_date === today ? "Start Workout" : "Start This Workout Now"}
           </button>
         </form>
       )}
       {canLog && (
         <Link href={`/train/log?planned=${w.id}`} className={`block w-full rounded-xl ${d.bg} py-3.5 text-center font-semibold text-on-color`}>
-          Log this workout
+          Log This Workout
         </Link>
       )}
 
@@ -88,7 +88,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Sets{steps.pool_length_m && <> · {toUnit(steps.pool_length_m, swimUnit)} {swimUnit} pool</>}
             </p>
-            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit sets</Link>
+            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit Sets</Link>
           </div>
           <ol className="space-y-1.5 text-sm">
             {steps.segments.map((s, i) => <li key={i} className="tabular">{describeSegment(s, swimUnit)}</li>)}
@@ -102,7 +102,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{steps.muscle_focus}</p>
-            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit exercises</Link>
+            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit Exercises</Link>
           </div>
           <ol className="divide-y divide-gray-800 text-sm">
             {steps.exercises.map((e, i) => (
@@ -134,7 +134,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
           </p>
           {activity.notes && <p className="mt-1 text-gray-400">{activity.notes}</p>}
           {activity.strength_session_id && (
-            <Link href={`/workout/${activity.strength_session_id}/summary`} className="mt-2 inline-block text-xs underline">View session</Link>
+            <Link href={`/workout/${activity.strength_session_id}/summary`} className="mt-2 inline-block text-xs underline">View Session</Link>
           )}
         </section>
       )}
@@ -154,7 +154,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
           </div>
           {w.status !== "planned" && (
             <form action={setWorkoutStatus.bind(null, w.id, "planned")}>
-              <button className="text-xs text-gray-500 underline">Reset to planned</button>
+              <button className="text-xs text-gray-500 underline">Reset to Planned</button>
             </form>
           )}
           <p className="text-xs text-gray-500">"Done" here records completion without workout data. Use Log for times and distances.</p>
@@ -174,20 +174,20 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
 
       {/* Edit */}
       <details className="rounded-2xl border border-gray-800 bg-gray-900">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Edit workout</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Edit Workout</summary>
         <form action={updateWorkout.bind(null, w.id)} className="space-y-4 border-t border-gray-800 p-4">
           <WorkoutFields units={units} initial={w} />
           {steps?.kind === "swim" && <p className="text-xs text-gray-500">Changing the distance clears the structured sets so the total never disagrees with them.</p>}
-          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Save changes</button>
+          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Save Changes</button>
         </form>
       </details>
 
       {w.status !== "completed" && (
         <details className="rounded-2xl border border-gray-800">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Remove from plan</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Remove from Plan</summary>
           <form action={deleteWorkout.bind(null, w.id)} className="border-t border-gray-800 p-4">
             <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">
-              Yes, remove this workout
+              Yes, Remove This Workout
             </button>
           </form>
         </details>

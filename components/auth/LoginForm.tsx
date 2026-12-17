@@ -66,7 +66,7 @@ export default function LoginForm() {
       return (
         <div className="space-y-4 text-center">
           <div className="text-4xl">📬</div>
-          <p className="text-white font-semibold">Check your email</p>
+          <p className="text-white font-semibold">Check Your Email</p>
           <p className="text-sm text-gray-400">
             We sent a password reset link to <span className="text-orange-400">{email}</span>.
             Click the link in the email to set a new password.
@@ -84,7 +84,7 @@ export default function LoginForm() {
     return (
       <form onSubmit={handleForgotPassword} className="space-y-4">
         <div>
-          <p className="text-white font-semibold mb-1">Reset your password</p>
+          <p className="text-white font-semibold mb-1">Reset Your Password</p>
           <p className="text-sm text-gray-400">Enter your email and we'll send you a reset link.</p>
         </div>
         <Input

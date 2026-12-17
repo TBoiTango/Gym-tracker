@@ -29,10 +29,10 @@ function isCoreExercise(name: string): boolean {
 }
 
 const DURATIONS = [
-  { value: 30, label: "30 min", note: "Compounds only" },
+  { value: 30, label: "30 min", note: "Compounds Only" },
   { value: 45, label: "45 min", note: "Compounds + some isolation" },
-  { value: 60, label: "60 min", note: "Full session" },
-  { value: 90, label: "90 min", note: "Full volume" },
+  { value: 60, label: "60 min", note: "Full Session" },
+  { value: 90, label: "90 min", note: "Full Volume" },
 ];
 
 export default function WorkoutPage() {
@@ -505,7 +505,7 @@ export default function WorkoutPage() {
               onClick={() => setStep("pick-day")}
               className="text-sm text-orange-400 hover:underline shrink-0 mt-1"
             >
-              Change day
+              Change Day
             </button>
           </div>
 
@@ -536,7 +536,7 @@ export default function WorkoutPage() {
             <div>
               <p className="text-sm font-medium text-gray-300 mb-3">🏃 Add cardio finisher?</p>
               <div className="grid grid-cols-2 gap-2 mb-3">
-                {[{ val: true, label: "Yes", note: "Cardio at the end" }, { val: false, label: "No", note: "Weights only" }].map((opt) => (
+                {[{ val: true, label: "Yes", note: "Cardio at the End" }, { val: false, label: "No", note: "Weights Only" }].map((opt) => (
                   <button
                     key={String(opt.val)}
                     type="button"
@@ -563,7 +563,7 @@ export default function WorkoutPage() {
                       {([
                         { val: "easy" as const,     label: "Easy",     note: "Low & steady" },
                         { val: "moderate" as const, label: "Moderate", note: "Challenging"   },
-                        { val: "hard" as const,     label: "Hard",     note: "All out 🔥"   },
+                        { val: "hard" as const,     label: "Hard",     note: "All Out 🔥"   },
                       ]).map((opt) => (
                         <button
                           key={opt.val}
@@ -619,7 +619,7 @@ export default function WorkoutPage() {
             <div>
               <p className="text-sm font-medium text-gray-300 mb-3">💪 Add core work?</p>
               <div className="grid grid-cols-2 gap-2">
-                {[{ val: true, label: "Yes", note: "Ab work included" }, { val: false, label: "No", note: "Skip core today" }].map((opt) => (
+                {[{ val: true, label: "Yes", note: "Ab Work Included" }, { val: false, label: "No", note: "Skip Core Today" }].map((opt) => (
                   <button
                     key={String(opt.val)}
                     type="button"

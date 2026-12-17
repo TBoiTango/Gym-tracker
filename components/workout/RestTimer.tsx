@@ -109,7 +109,7 @@ export default function RestTimer({ seconds, onDismiss }: Props) {
         onClick={onDismiss}
         className="text-sm text-gray-500 hover:text-gray-300 transition-colors"
       >
-        {done ? "Dismiss" : "Skip rest"}
+        {done ? "Dismiss" : "Skip Rest"}
       </button>
     </div>
   );

@@ -25,14 +25,14 @@ export default async function StrengthSplitPage() {
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Strength split</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Strength Split</h1>
         <p className="mt-0.5 text-sm text-gray-400">Your AI-generated lifting days</p>
       </div>
 
       <Card className="border-strength-500/30">
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-strength-400">Strength split</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-strength-400">Strength Split</p>
             {plan ? (
               <p className="mt-1 text-sm text-gray-400">
                 {days.length} day{days.length === 1 ? "" : "s"} · since{" "}
@@ -46,7 +46,7 @@ export default async function StrengthSplitPage() {
             href={plan ? "/setup/plan?regenerate=true" : "/setup/plan"}
             className="shrink-0 rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500"
           >
-            {plan ? "Change split" : "Create plan"}
+            {plan ? "Change Split" : "Create Plan"}
           </Link>
         </div>
 

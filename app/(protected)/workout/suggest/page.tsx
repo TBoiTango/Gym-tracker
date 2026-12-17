@@ -128,7 +128,7 @@ export default function SuggestVariationPage() {
       {result && (
         <div className="space-y-4">
           <Card>
-            <p className="text-sm font-semibold text-purple-300 mb-2">What Claude suggests</p>
+            <p className="text-sm font-semibold text-purple-300 mb-2">What Claude Suggests</p>
             <p className="text-sm text-gray-300">{result.reason}</p>
             {result.changes?.length > 0 && (
               <ul className="mt-3 space-y-1">

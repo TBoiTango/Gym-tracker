@@ -47,7 +47,7 @@ export default function MemberToday({ m, totals, units }: { m: MemberTodayRow; t
           <div className="shrink-0 text-right">
             <p className="text-xl font-semibold tabular-nums">{days === 0 ? "Today" : n(days)}</p>
             <p className="max-w-[9rem] truncate text-[11px] uppercase tracking-wide text-gray-500">
-              {days === 0 ? m.race_name || "Race day" : `days to ${m.race_name || "race"}`}
+              {days === 0 ? m.race_name || "Race Day" : `days to ${m.race_name || "race"}`}
             </p>
           </div>
         ) : !m.shares_plan ? (
@@ -61,7 +61,7 @@ export default function MemberToday({ m, totals, units }: { m: MemberTodayRow; t
         {!m.shares_routine ? (
           <p className="text-sm text-gray-500">Not shared</p>
         ) : !m.today?.length ? (
-          <p className="text-sm text-gray-400">{m.block_name ? `Rest day · ${m.block_name}` : "Rest day"}</p>
+          <p className="text-sm text-gray-400">{m.block_name ? `Rest day · ${m.block_name}` : "Rest Day"}</p>
         ) : (
           <ul className="space-y-1">
             {m.today.map((w, i) => {
@@ -88,7 +88,7 @@ export default function MemberToday({ m, totals, units }: { m: MemberTodayRow; t
       {/* Week strip */}
       {m.shares_routine && m.week && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">This week</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">This Week</p>
           <ol className="mt-1 grid grid-cols-7 gap-1" aria-label="This week's routine">
             {DAY_LETTERS.map((letter, i) => {
               const date = addDays(monday, i);

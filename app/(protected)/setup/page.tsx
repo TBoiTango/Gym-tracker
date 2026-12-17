@@ -84,19 +84,19 @@ export default function SetupProfilePage() {
     <main className="mx-auto max-w-lg px-4 py-10">
       <div className="mb-8">
         <p className="text-sm font-medium text-orange-400">Step 1 of 3</p>
-        <h1 className="mt-1 text-2xl font-bold">Tell us about yourself</h1>
+        <h1 className="mt-1 text-2xl font-bold">Tell Us About Yourself</h1>
       </div>
 
       <div className="space-y-6">
         <Input
-          label="Your name"
+          label="Your Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Alex"
         />
 
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Your main goal</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Your Main Goal</p>
           <div className="space-y-2">
             {GOALS.map((g) => (
               <SelectCard
@@ -111,7 +111,7 @@ export default function SetupProfilePage() {
         </div>
 
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Experience level</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Experience Level</p>
           <div className="space-y-2">
             {LEVELS.map((l) => (
               <SelectCard
@@ -160,7 +160,7 @@ export default function SetupProfilePage() {
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
-              <p className="font-semibold">Yes please 🏃</p>
+              <p className="font-semibold">Yes Please 🏃</p>
               <p className="mt-0.5 text-xs opacity-70">Add a cardio finisher after lifting</p>
             </button>
             <button
@@ -172,7 +172,7 @@ export default function SetupProfilePage() {
                   : "border-gray-700 bg-gray-900 text-gray-300 hover:border-gray-500"
               }`}
             >
-              <p className="font-semibold">No thanks 🏋️</p>
+              <p className="font-semibold">No Thanks 🏋️</p>
               <p className="mt-0.5 text-xs opacity-70">Weights only, no cardio</p>
             </button>
           </div>

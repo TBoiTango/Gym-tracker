@@ -133,12 +133,12 @@ export default function SettingsPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-6">
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">Profile &amp; settings</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight">Profile &amp; Settings</h1>
 
       <div className="space-y-6">
         <div className="grid grid-cols-2 gap-3">
           <Link href="/onboarding" className="rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
-            <span className="block text-sm font-semibold">Training profile</span>
+            <span className="block text-sm font-semibold">Training Profile</span>
             <span className="block text-xs text-gray-500">Sports, experience, pool, schedule</span>
           </Link>
           <Link href="/goals" className="rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
@@ -146,18 +146,18 @@ export default function SettingsPage() {
             <span className="block text-xs text-gray-500">Weekly, monthly and yearly targets</span>
           </Link>
           <Link href="/health#weight" className="col-span-2 rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
-            <span className="block text-sm font-semibold">Health &amp; weight</span>
+            <span className="block text-sm font-semibold">Health &amp; Weight</span>
             <span className="block text-xs text-gray-500">Sleep, heart rate and VO₂ max from Apple Health. Weight tracking is optional and off unless you turn it on.</span>
           </Link>
         </div>
 
         <div id="apple-health" className="scroll-mt-20"><AppleHealthConnect /></div>
-        <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage imported workouts →</Link>
+        <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage Imported Workouts →</Link>
 
         {/* Your data */}
         <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <div>
-            <h2 className="font-semibold">Your data</h2>
+            <h2 className="font-semibold">Your Data</h2>
             <p className="mt-0.5 text-xs text-gray-500">Download a copy of everything you've logged. Only you can download your data.</p>
           </div>
           <div className="grid grid-cols-2 gap-2 text-sm">
@@ -214,7 +214,7 @@ export default function SettingsPage() {
         </section>
 
         <Input
-          label="Your name"
+          label="Your Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Alex"
@@ -222,7 +222,7 @@ export default function SettingsPage() {
 
         {/* Goal */}
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Your main goal</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Your Main Goal</p>
           <div className="space-y-2">
             {GOALS.map((g) => (
               <SelectCard
@@ -238,7 +238,7 @@ export default function SettingsPage() {
 
         {/* Experience */}
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Experience level</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Experience Level</p>
           <div className="space-y-2">
             {LEVELS.map((l) => (
               <SelectCard
@@ -254,7 +254,7 @@ export default function SettingsPage() {
 
         {/* Duration */}
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Workout duration</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Workout Duration</p>
           <div className="grid grid-cols-4 gap-2">
             {DURATIONS.map((d) => (
               <button
@@ -275,7 +275,7 @@ export default function SettingsPage() {
 
         {/* Cardio */}
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Cardio finisher</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Cardio Finisher</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -326,7 +326,7 @@ export default function SettingsPage() {
 
         <div className="border-t border-gray-800 pt-6">
           <SignOutButton />
-          <Link href="/settings/delete-account" className="mt-4 block text-center text-sm text-red-400 hover:underline">Delete account</Link>
+          <Link href="/settings/delete-account" className="mt-4 block text-center text-sm text-red-400 hover:underline">Delete Account</Link>
         </div>
       </div>
     </main>

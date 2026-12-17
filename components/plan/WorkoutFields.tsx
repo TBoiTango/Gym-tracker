@@ -52,7 +52,7 @@ export default function WorkoutFields({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-gray-300">Intensity / targets</span>
+        <span className="mb-1 block text-sm font-medium text-gray-300">Intensity / Targets</span>
         <input name="intensity" defaultValue={initial?.intensity ?? ""} placeholder="e.g. Easy, HR 125–145" className={input} maxLength={200} />
       </label>
       <label className="block">
@@ -61,7 +61,7 @@ export default function WorkoutFields({
       </label>
       <label className="flex items-center gap-3 text-sm text-gray-300">
         <input type="checkbox" name="required" defaultChecked={initial?.required ?? true} className="h-5 w-5 accent-violet-500" />
-        Required workout (unticked = optional)
+        Required Workout (Unticked = Optional)
       </label>
     </div>
   );

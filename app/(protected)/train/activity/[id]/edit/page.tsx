@@ -91,7 +91,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
         {!locked && (isBrick ? (
           <>
             <section className="space-y-4 rounded-2xl border border-bike-500/30 bg-gray-900 p-4">
-              <p className="text-sm font-semibold text-bike-400">Bike leg</p>
+              <p className="text-sm font-semibold text-bike-400">Bike Leg</p>
               <Duration prefix="bike_dur" title="Duration" seconds={leg("bike")?.duration_s} />
               <Distance prefix="bike_dist" title="Distance" units={units} metres={leg("bike")?.distance_m} />
             </section>
@@ -100,7 +100,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
               <Duration prefix="t2_dur" title="Duration" seconds={leg("transition")?.duration_s} />
             </section>
             <section className="space-y-4 rounded-2xl border border-run-500/30 bg-gray-900 p-4">
-              <p className="text-sm font-semibold text-run-400">Run leg</p>
+              <p className="text-sm font-semibold text-run-400">Run Leg</p>
               <Duration prefix="run_dur" title="Duration" seconds={leg("run")?.duration_s} />
               <Distance prefix="run_dist" title="Distance" units={units} metres={leg("run")?.distance_m} />
             </section>
@@ -108,7 +108,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
         ) : (
           <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
             <Duration prefix="dur" title="Duration" seconds={a.duration_s} />
-            <Distance prefix="dist" title={swim ? "Distance swum" : "Distance"} units={units} swim={swim} metres={a.distance_m} />
+            <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} metres={a.distance_m} />
           </section>
         ))}
 
@@ -139,7 +139,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
           </label>
         </section>
 
-        <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save changes</button>
+        <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Changes</button>
         <p className="text-center text-xs text-gray-500">Clear a field to mark it as not measured. It will show as unavailable, not zero.</p>
       </form>
     </main>

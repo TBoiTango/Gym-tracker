@@ -42,7 +42,7 @@ export default function AppleHealthConnect() {
       setConn({ last_synced_at: new Date().toISOString(), last_imported: r.imported });
     } catch (e) {
       setMsg("");
-      setErr(e instanceof Error ? e.message : "Sync failed");
+      setErr(e instanceof Error ? e.message : "Sync Failed");
     } finally {
       setBusy(false);
     }
@@ -83,7 +83,7 @@ export default function AppleHealthConnect() {
             onClick={() => run(!conn?.last_synced_at)}
             className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-on-color hover:bg-accent-400 disabled:opacity-50"
           >
-            {busy ? "Working…" : conn?.last_synced_at ? "Sync now" : "Connect Apple Health"}
+            {busy ? "Working…" : conn?.last_synced_at ? "Sync Now" : "Connect Apple Health"}
           </button>
           {conn?.last_synced_at && !busy && (
             <button type="button" onClick={() => run(true)} className="w-full text-xs text-gray-500 underline">

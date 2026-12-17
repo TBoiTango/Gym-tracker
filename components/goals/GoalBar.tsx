@@ -26,7 +26,7 @@ export default function GoalBar({ goal, p, units }: { goal: Goal; p: GoalProgres
         )}
       </div>
       <p className="mt-1 text-[11px] text-gray-500">
-        {p.done ? "Target reached" : p.daysLeft === 0 ? "Last day" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left`}
+        {p.done ? "Target Reached" : p.daysLeft === 0 ? "Last Day" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left`}
         {behind && " · a little behind pace"}
       </p>
     </div>

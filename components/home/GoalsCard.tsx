@@ -32,7 +32,7 @@ export default async function GoalsCard({ supabase, userId, planId, today, tz, u
     <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-semibold">Goals</h2>
-        <Link href="/goals" className="text-xs font-semibold text-gray-400 hover:text-white">{goals.length ? "Manage →" : "Set a goal →"}</Link>
+        <Link href="/goals" className="text-xs font-semibold text-gray-400 hover:text-white">{goals.length ? "Manage →" : "Set a Goal →"}</Link>
       </div>
 
       {goals.length === 0 ? (

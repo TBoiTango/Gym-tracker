@@ -28,7 +28,7 @@ export default async function GroupSharingPage({ params, searchParams }: {
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href={`/groups/${group.id}?tab=members`} className="text-sm text-gray-400 hover:text-white">← {group.name}</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">What you share</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">What You Share</h1>
         <p className="mt-1 text-sm text-gray-400">
           Only with members of {group.name}. Each group has its own settings, and changes take effect straight away.
           Group owners and admins see exactly what everyone else sees.

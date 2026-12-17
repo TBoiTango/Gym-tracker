@@ -179,7 +179,7 @@ export default function SetupPlanPage() {
     <main className="mx-auto max-w-lg px-4 py-10">
       <div className="mb-8">
         <p className="text-sm font-medium text-orange-400">{isRegenerate ? "Update Your Plan" : "Step 3 of 3"}</p>
-        <h1 className="mt-1 text-2xl font-bold">Choose your workout style</h1>
+        <h1 className="mt-1 text-2xl font-bold">Choose Your Workout Style</h1>
         <p className="mt-2 text-sm text-gray-400">
           Pick a structured split for an AI-generated plan, or choose a flexible style.
         </p>

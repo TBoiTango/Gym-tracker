@@ -58,9 +58,9 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
       <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <p className="text-sm text-gray-300">{plan.who[level]}</p>
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <Stat label="Sessions / week" value={`${s.sessions}`} />
+          <Stat label="Sessions / Week" value={`${s.sessions}`} />
           <Stat label="Week 1" value={`${s.hoursStart} h`} />
-          <Stat label="Biggest week" value={`${s.hoursPeak} h`} />
+          <Stat label="Biggest Week" value={`${s.hoursPeak} h`} />
         </dl>
         <p className="text-xs text-gray-500">
           Builds gradually with a lighter week every fourth week, then tapers into race day. Hours include strength
@@ -75,7 +75,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
       {blocked ? (
         <div className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900 p-4 text-sm text-gray-300">
           <p>You already have an active plan. Archive it first, then come back to start this one.</p>
-          <Link href="/plan/settings" className="inline-block font-semibold text-accent-400 hover:text-accent-300">Plan settings →</Link>
+          <Link href="/plan/settings" className="inline-block font-semibold text-accent-400 hover:text-accent-300">Plan Settings →</Link>
         </div>
       ) : (
         <form action={createPlanFromCatalog} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
@@ -94,7 +94,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
               <span className="block text-xs text-gray-500">
                 The plan starts {plan.weeks} weeks before. If the race is sooner, the earliest weeks are left out and you start today.
               </span>
-              <span className="block pt-1 text-xs font-medium text-gray-300">Start on a different date (optional)</span>
+              <span className="block pt-1 text-xs font-medium text-gray-300">Start on a Different Date (Optional)</span>
               <input type="date" name="race_start_date" min={ctx.today} className={input} aria-label="Start date for race plan" />
               <span className="block text-xs text-gray-500">
                 Starting later leaves out the earliest weeks; starting earlier adds extra easy base weeks in front. You still peak for race day.
@@ -114,7 +114,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <span className="mb-1 block text-sm font-medium text-gray-300">Taper</span>
             <select name="taper" defaultValue={String(plan.taper)} className={input}>
               {TAPER_CHOICES.filter((t) => t <= plan.weeks - 3).map((t) => (
-                <option key={t} value={t}>{t === 1 ? "Race week only" : `${t} weeks, race week included`}{t === plan.taper ? " (recommended)" : ""}</option>
+                <option key={t} value={t}>{t === 1 ? "Race Week Only" : `${t} weeks, race week included`}{t === plan.taper ? " (recommended)" : ""}</option>
               ))}
             </select>
             <span className="mt-1 block text-xs text-gray-500">How long training eases off before the race.</span>
@@ -124,7 +124,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="strength" defaultChecked className="mt-0.5 accent-accent-500" />
               <span>
-                Include strength training
+                Include Strength Training
                 <span className="block text-xs text-gray-500">
                   {level === "beginner" ? "One" : "One or two"} short sessions a week that open in the workout tracker. Lighter in recovery and taper weeks.
                 </span>
@@ -138,7 +138,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="track_weight" className="mt-0.5 accent-accent-500" />
               <span>
-                Track my weight during this plan (optional)
+                Track My Weight During This Plan (Optional)
                 <span className="block text-xs text-gray-500">
                   Reads weight from Apple Health and lets you log it yourself, shown as a 7-day average on the Health page. Private, never shared. Turn it off any time.
                 </span>

@@ -70,7 +70,7 @@ export default function GoalForm({ units, today }: { units: UnitSystem; today: s
         <input name="title" maxLength={80} className={field} placeholder="e.g. Base miles" />
       </label>
 
-      <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Add goal</button>
+      <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Add Goal</button>
     </form>
   );
 }

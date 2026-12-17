@@ -12,12 +12,12 @@ export type ShareSettings = Record<ShareKey, boolean>;
 /** What a member can switch on or off for each group. Order = order on screen. */
 export const SHARE_CATEGORIES: { key: ShareKey; label: string; detail: string }[] = [
   { key: "share_workouts", label: "Workouts", detail: "That you trained, which sport and when. Turn this off to hide all of the below too." },
-  { key: "share_distance", label: "Distance and pace", detail: "Miles, yards and pace for swims, rides and runs." },
+  { key: "share_distance", label: "Distance and Pace", detail: "Miles, yards and pace for swims, rides and runs." },
   { key: "share_duration", label: "Time", detail: "How long each workout took and your total training time." },
-  { key: "share_heart", label: "Heart rate and power", detail: "Average and max heart rate, and power, when recorded." },
-  { key: "share_plan", label: "Plan progress", detail: "Your plan's name, your race date and how many key workouts you've done." },
-  { key: "share_routine", label: "Today's workout and weekly routine", detail: "What's on your plan today and this week, which ones you've done, and blocks like Vacation (by name)." },
-  { key: "share_steps", label: "Daily steps", detail: "Today's steps and your daily average this week, from Apple Health. Off unless you turn it on." },
+  { key: "share_heart", label: "Heart Rate and Power", detail: "Average and max heart rate, and power, when recorded." },
+  { key: "share_plan", label: "Plan Progress", detail: "Your plan's name, your race date and how many key workouts you've done." },
+  { key: "share_routine", label: "Today's Workout and Weekly Routine", detail: "What's on your plan today and this week, which ones you've done, and blocks like Vacation (by name)." },
+  { key: "share_steps", label: "Daily Steps", detail: "Today's steps and your daily average this week, from Apple Health. Off unless you turn it on." },
 ];
 
 /** Starting switches when creating or joining a group. Steps are health data, so they start off. */

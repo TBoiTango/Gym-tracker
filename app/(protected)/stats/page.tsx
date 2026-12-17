@@ -202,7 +202,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
 
         {stepAvg != null ? (
           <div className="flex flex-col justify-between rounded-2xl border border-gray-800 bg-gray-900 p-4">
-            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+            <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
             <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{stepAvg.toLocaleString("en-US")}<span className="ml-1 text-sm font-medium text-gray-400">avg</span></p>
             <p className="mt-1 text-xs text-gray-500">
               {stepToday != null ? <>Today {stepToday.toLocaleString("en-US")} · </> : null}{plural(stepDays.length, "day")} from Apple Health
@@ -210,7 +210,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           </div>
         ) : (
           <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
-            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+            <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
             <p className="tabular text-3xl font-semibold text-gray-600">—</p>
             <p className="text-[11px] text-gray-500">No steps from Apple Health for this month. They sync with your workouts in the iPhone app.</p>
           </div>
@@ -229,7 +229,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       <section id="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & other" : META[metric].label} · {monthName(month)}</h2>
-          {metric === "strength" && <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting records →</Link>}
+          {metric === "strength" && <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting Records →</Link>}
         </div>
 
         <dl className="grid grid-cols-4 gap-2 text-center">

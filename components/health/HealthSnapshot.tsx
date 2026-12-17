@@ -12,7 +12,7 @@ const TILES: { key: MetricKey; short: string; color: string }[] = [
   { key: "sleep_min", short: "Sleep", color: "text-swim-400" },
   { key: "resting_hr", short: "Resting HR", color: "text-run-400" },
   { key: "hrv", short: "HRV", color: "text-bike-400" },
-  { key: "vo2max", short: "VO₂ max", color: "text-accent-400" },
+  { key: "vo2max", short: "VO₂ Max", color: "text-accent-400" },
 ];
 
 export function Trend({ metric, delta }: { metric: MetricKey; delta: number | null }) {
@@ -47,7 +47,7 @@ export default async function HealthSnapshot({
   if (!any && !settings.connected) {
     return (
       <Link href="/settings#apple-health" className="block rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-400 hover:border-gray-700">
-        <span className="font-semibold text-gray-200">Health snapshot</span>
+        <span className="font-semibold text-gray-200">Health Snapshot</span>
         <span className="block text-xs">Connect Apple Health in the iPhone app to see sleep, resting heart rate, HRV and VO₂ max next to your training.</span>
       </Link>
     );
@@ -56,8 +56,8 @@ export default async function HealthSnapshot({
   return (
     <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-gray-200">Health snapshot</h2>
-        <Link href="/health" className="text-xs font-medium text-accent-400 hover:text-accent-300">See all →</Link>
+        <h2 className="text-sm font-semibold text-gray-200">Health Snapshot</h2>
+        <Link href="/health" className="text-xs font-medium text-accent-400 hover:text-accent-300">See All →</Link>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {TILES.map((t) => {

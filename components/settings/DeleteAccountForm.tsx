@@ -11,7 +11,7 @@ function Submit({ ready }: { ready: boolean }) {
       disabled={!ready || pending}
       className="w-full rounded-xl bg-red-600 py-3 text-sm font-semibold text-white disabled:opacity-40"
     >
-      {pending ? "Deleting…" : "Permanently delete my account"}
+      {pending ? "Deleting…" : "Permanently Delete My Account"}
     </button>
   );
 }

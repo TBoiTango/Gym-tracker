@@ -202,7 +202,7 @@ export default function FreeSessionPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-500 mb-1 block">Rep range</label>
+                  <label className="text-xs text-gray-500 mb-1 block">Rep Range</label>
                   <input type="text" value={exReps} onChange={(e) => setExReps(e.target.value)}
                     className="w-full rounded-xl border border-gray-600 bg-gray-800 px-3 py-2.5 text-white text-center focus:border-orange-500 focus:outline-none" />
                 </div>

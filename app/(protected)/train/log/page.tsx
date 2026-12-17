@@ -34,7 +34,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
       <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
         <div>
           <Link href="/train" className="text-sm text-gray-400 hover:text-white">← Train</Link>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight">Log an activity</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight">Log an Activity</h1>
         </div>
         <Link href="/train/log/strength" className="flex items-center justify-between rounded-2xl border border-strength-500/40 bg-strength-500/10 px-4 py-4">
           <span>
@@ -112,7 +112,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
         {type === "brick" ? (
           <>
             <section className="space-y-4 rounded-2xl border border-bike-500/30 bg-gray-900 p-4">
-              <p className="text-sm font-semibold text-bike-400">Bike leg</p>
+              <p className="text-sm font-semibold text-bike-400">Bike Leg</p>
               <Duration prefix="bike_dur" title="Duration" />
               <Distance prefix="bike_dist" title="Distance" units={units} />
             </section>
@@ -121,7 +121,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
               <Duration prefix="t2_dur" title="Duration" />
             </section>
             <section className="space-y-4 rounded-2xl border border-run-500/30 bg-gray-900 p-4">
-              <p className="text-sm font-semibold text-run-400">Run leg</p>
+              <p className="text-sm font-semibold text-run-400">Run Leg</p>
               <Duration prefix="run_dur" title="Duration" />
               <Distance prefix="run_dist" title="Distance" units={units} />
             </section>
@@ -129,7 +129,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
         ) : (
           <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
             <Duration prefix="dur" title="Duration (moving time)" />
-            <Distance prefix="dist" title={swim ? "Distance swum" : "Distance"} units={units} swim={swim} />
+            <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} />
           </section>
         )}
 
@@ -139,7 +139,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
             <input type="number" name="rpe" min={1} max={10} inputMode="numeric" className={input} />
           </label>
           <details>
-            <summary className="cursor-pointer text-sm text-gray-400">Heart rate, power, cadence, elevation (optional)</summary>
+            <summary className="cursor-pointer text-sm text-gray-400">Heart Rate, Power, Cadence, Elevation (Optional)</summary>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className="block"><span className={label}>Avg HR</span><input type="number" name="avg_hr" min={30} max={250} inputMode="numeric" className={input} /></label>
               <label className="block"><span className={label}>Max HR</span><input type="number" name="max_hr" min={30} max={250} inputMode="numeric" className={input} /></label>
@@ -167,7 +167,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
           )}
         </section>
 
-        <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save activity</button>
+        <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Activity</button>
         <p className="text-center text-xs text-gray-500">Leave anything you didn't measure blank — it will show as unavailable, not zero.</p>
       </form>
     </main>

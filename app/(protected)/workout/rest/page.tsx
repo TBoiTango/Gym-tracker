@@ -126,13 +126,13 @@ export default function RestDayPage() {
         <div className="space-y-6">
           {/* Why rest matters */}
           <Card>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Why today matters</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Why Today Matters</p>
             <p className="text-sm text-gray-300 leading-relaxed">{content.why_it_matters}</p>
           </Card>
 
           {/* Recovery tips */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">Recovery tips</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">Recovery Tips</p>
             <div className="space-y-2">
               {content.tips.map((tip, i) => (
                 <Card key={i} padding="sm">
@@ -150,7 +150,7 @@ export default function RestDayPage() {
 
           {/* Stretching routine */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">Light stretching · ~10 min</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-3">Light Stretching · ~10 min</p>
             <div className="space-y-2">
               {content.stretches.map((stretch, i) => (
                 <div key={i} className="rounded-xl border border-gray-700 bg-gray-900 p-4 flex items-start justify-between gap-3">
@@ -168,7 +168,7 @@ export default function RestDayPage() {
 
           {/* Tomorrow preview */}
           <div className="rounded-xl border border-gray-700 bg-gray-900/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Looking ahead 👀</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1">Looking Ahead 👀</p>
             <p className="text-sm text-gray-300">{content.tomorrow_preview}</p>
           </div>
         </div>

@@ -570,7 +570,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
           onClick={() => setShowCancelModal(false)}
           className="w-full text-sm text-gray-500 hover:text-gray-300 py-1 transition-colors"
         >
-          Never mind, keep going
+          Never Mind, Keep Going
         </button>
       </div>
     </div>
@@ -630,7 +630,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
             onClick={() => setShowWarmup(false)}
             className="w-full text-sm text-gray-500 hover:text-gray-300 py-2 transition-colors"
           >
-            Skip warmup
+            Skip Warmup
           </button>
         </div>
 
@@ -771,7 +771,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
 
             {/* Exercise name */}
             <div>
-              <label className="text-xs text-gray-500 mb-1 block">Exercise name</label>
+              <label className="text-xs text-gray-500 mb-1 block">Exercise Name</label>
               <input
                 type="text"
                 placeholder="e.g. Low Cable Crossover"
@@ -799,7 +799,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
 
             {/* Rep range */}
             <div>
-              <label className="text-xs text-gray-500 mb-1 block">Rep range</label>
+              <label className="text-xs text-gray-500 mb-1 block">Rep Range</label>
               <input
                 type="text"
                 placeholder="e.g. 10-12"
@@ -823,7 +823,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
             <div>
               <label className="text-xs text-gray-500 mb-2 block">Where to add it?</label>
               <div className="grid grid-cols-2 gap-2">
-                {([{ val: "next", label: "Up Next", note: "After current exercise" }, { val: "end", label: "At the End", note: "After all exercises" }] as const).map((opt) => (
+                {([{ val: "next", label: "Up Next", note: "After Current Exercise" }, { val: "end", label: "At the End", note: "After All Exercises" }] as const).map((opt) => (
                   <button
                     key={opt.val}
                     onClick={() => setAddPosition(opt.val)}

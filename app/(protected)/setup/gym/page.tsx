@@ -65,20 +65,20 @@ export default function SetupGymPage() {
     <main className="mx-auto max-w-lg px-4 py-10">
       <div className="mb-8">
         <p className="text-sm font-medium text-orange-400">Step 2 of 3</p>
-        <h1 className="mt-1 text-2xl font-bold">Your gym &amp; equipment</h1>
+        <h1 className="mt-1 text-2xl font-bold">Your Gym &amp; Equipment</h1>
         <p className="mt-2 text-gray-400 text-sm">This helps the AI build a plan with gear you actually have.</p>
       </div>
 
       <div className="space-y-6">
         <Input
-          label="Gym name"
+          label="Gym Name"
           value={gymName}
           onChange={(e) => setGymName(e.target.value)}
           placeholder="e.g. PureGym Manchester"
         />
 
         <div>
-          <p className="mb-3 text-sm font-medium text-gray-300">Available equipment</p>
+          <p className="mb-3 text-sm font-medium text-gray-300">Available Equipment</p>
           <div className="grid grid-cols-2 gap-2">
             {EQUIPMENT_OPTIONS.map((eq) => (
               <button

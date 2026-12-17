@@ -35,15 +35,15 @@ export default async function LiftingRecordsPage() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
       <Link href="/stats" className="text-sm text-gray-400 hover:text-white">← Stats</Link>
-      <h1 className="text-2xl font-semibold tracking-tight">Lifting records</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Lifting Records</h1>
 
       <Card>
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Best weight</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Best Weight</p>
         {prs.length ? <PRList prs={prs} /> : <p className="text-sm text-gray-500">No lifts logged yet.</p>}
       </Card>
 
       <Card>
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Most trained exercises</p>
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-gray-500">Most Trained Exercises</p>
         {top.length === 0 ? (
           <p className="text-sm text-gray-500">No lifts logged yet.</p>
         ) : (

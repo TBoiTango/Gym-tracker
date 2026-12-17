@@ -38,7 +38,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { err
 
       {list.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-gray-700 p-6 text-center">
-          <p className="font-semibold">You're not in a group yet</p>
+          <p className="font-semibold">You're Not in a Group Yet</p>
           <p className="mx-auto mt-2 max-w-xs text-sm text-gray-400">
             Start one below and send your friends the invite link, or open an invite link someone sent you.
           </p>
@@ -77,7 +77,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { err
 
       <details className="group rounded-2xl border border-gray-800 bg-gray-900" open={list.length === 0}>
         <summary className="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
-          Start a group
+          Start a Group
           <span className="text-gray-500 transition-transform group-open:rotate-45">+</span>
         </summary>
         <form action={createGroup} className="space-y-4 border-t border-gray-800 p-4">
@@ -104,11 +104,11 @@ export default async function GroupsPage({ searchParams }: { searchParams: { err
             </label>
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium">What you share with this group</p>
+            <p className="mb-2 text-sm font-medium">What You Share with This Group</p>
             <ShareToggles value={DEFAULT_SHARE} />
           </div>
           <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">
-            Create group
+            Create Group
           </button>
         </form>
       </details>

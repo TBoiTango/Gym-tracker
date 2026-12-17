@@ -20,27 +20,27 @@ const SLIDES = [
     id: 2,
     content: (
       <div className="flex flex-col space-y-6">
-        <h2 className="text-2xl font-bold text-center">Here's what to expect</h2>
+        <h2 className="text-2xl font-bold text-center">Here's What to Expect</h2>
         <div className="space-y-5">
           {[
             {
               emoji: "🏋️",
-              title: "Your plan, your way",
+              title: "Your Plan, Your Way",
               body: "Tell us your goal, experience level, and what equipment you have. We'll build a personalised training split.",
             },
             {
               emoji: "⚡",
-              title: "Fresh workouts every time",
+              title: "Fresh Workouts Every Time",
               body: "On the day, pick your duration, cardio, and core preference. Your session is generated just for you.",
             },
             {
               emoji: "📊",
-              title: "Track everything",
+              title: "Track Everything",
               body: "Log every set and rep as you go. Rest timers keep you on pace. Analytics show your progress over time.",
             },
             {
               emoji: "🔁",
-              title: "Always in control",
+              title: "Always in Control",
               body: "Add exercises on the fly, reorder your session, or squeeze in an extra set whenever you want.",
             },
           ].map((item) => (
@@ -62,7 +62,7 @@ const SLIDES = [
       <div className="flex flex-col space-y-5">
         <div className="text-center">
           <div className="text-5xl mb-3">📱</div>
-          <h2 className="text-2xl font-bold">Add to your Home Screen</h2>
+          <h2 className="text-2xl font-bold">Add to Your Home Screen</h2>
           <p className="text-gray-400 text-sm mt-2 leading-relaxed">
             Workout Buddy opens full screen like a native app — no browser bar in the way.
           </p>

@@ -60,7 +60,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
 
       {blocks.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Your blocks</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Your Blocks</h2>
           {blocks.map((b) => (
             <div key={b.id} className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
               <div className="flex items-start justify-between gap-3">
@@ -80,7 +80,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Add a block</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">Add a Block</h2>
         <div className="flex flex-wrap gap-2">
           {all.map((p) => (
             <Link key={p.key} href={`/plan/blocks?preset=${p.key}`} scroll={false}
@@ -106,7 +106,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
           {preset.hint && <p className="-mt-2 text-xs text-recovery-400">{preset.hint}</p>}
 
           <fieldset className="space-y-2">
-            <legend className={label}>During this block</legend>
+            <legend className={label}>During This Block</legend>
             {(["lighter", "modified", "off"] as BlockKind[]).map((k) => (
               <label key={k} className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-800 bg-gray-950/40 p-3 has-[:checked]:border-accent-500/50">
                 <input type="radio" name="kind" value={k} defaultChecked={(v.kind ?? "lighter") === k} className={check} />
@@ -123,7 +123,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
           </fieldset>
 
           <div className="space-y-3 rounded-xl border border-gray-800 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Lighter or modified</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Lighter or Modified</p>
             <label className="block"><span className={label}>Training volume</span>
               <select name="volume_pct" defaultValue={String(v.volume_pct ?? 80)} className={input}>
                 {[100, 90, 80, 70, 60, 50].map((p) => <option key={p} value={p}>{p === 100 ? "Normal (100%)" : `${p}% of normal`}</option>)}
@@ -134,7 +134,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
               <span>Easy only<span className="block text-xs text-gray-500">Swim, bike and run at an easy effort; intervals are skipped.</span></span>
             </label>
             <div>
-              <p className="mb-1 text-sm font-medium text-gray-300">What you&apos;ll have (modified routine)</p>
+              <p className="mb-1 text-sm font-medium text-gray-300">What You&apos;ll Have (Modified Routine)</p>
               <div className="grid grid-cols-3 gap-2">
                 {([["has_pool", "Pool"], ["has_bike", "Bike"], ["has_gym", "Gym"]] as const).map(([k, l]) => (
                   <label key={k} className="flex items-center gap-2 rounded-xl border border-gray-800 bg-gray-950/40 px-3 py-2.5 text-sm has-[:checked]:border-accent-500/50">
@@ -147,7 +147,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
           </div>
 
           <div className="space-y-2 rounded-xl border border-gray-800 p-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Time off</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Time Off</p>
             <label className="flex items-start gap-3 text-sm">
               <input type="checkbox" name="push_back" defaultChecked={v.push_back} className={check} />
               <span>
@@ -164,7 +164,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
             <textarea name="note" defaultValue={v.note ?? ""} maxLength={300} rows={2} placeholder="Added to each workout in the block" className={input} />
           </label>
 
-          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Add block</button>
+          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">Add Block</button>
           <p className="text-xs text-gray-500">Only workouts you haven&apos;t done yet change. You can still edit any single day afterwards.</p>
         </form>
       </section>

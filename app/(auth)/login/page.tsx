@@ -17,7 +17,7 @@ export default function LoginPage({ searchParams }: { searchParams: { redirectTo
         <p className="mt-6 text-center text-sm text-gray-500">
           No account?{" "}
           <a href={next ? `/signup?redirectTo=${encodeURIComponent(next)}` : "/signup"} className="text-orange-400 hover:underline">
-            Sign up free
+            Sign Up Free
           </a>
         </p>
       </div>

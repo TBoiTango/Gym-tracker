@@ -18,7 +18,7 @@ function Submit({ disabled }: { disabled: boolean }) {
       disabled={disabled || pending}
       className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-400 disabled:opacity-50"
     >
-      {pending ? "Creating plan…" : "Create this plan"}
+      {pending ? "Creating plan…" : "Create This Plan"}
     </button>
   );
 }
@@ -40,14 +40,14 @@ export default function ImportPlanForm({ defaultStart, units, blocked }: { defau
             onClick={() => fileRef.current?.click()}
             className="rounded-xl border border-gray-700 px-3 py-2 text-sm font-medium hover:bg-gray-800"
           >
-            Choose a file…
+            Choose a File…
           </button>
           <button
             type="button"
             onClick={() => setText(JSON.stringify(EXAMPLE_PLAN, null, 2))}
             className="rounded-xl border border-gray-800 px-3 py-2 text-sm text-gray-400 hover:text-white"
           >
-            Load an example
+            Load an Example
           </button>
           <input
             ref={fileRef} type="file" accept=".json,application/json" className="hidden"
@@ -74,7 +74,7 @@ export default function ImportPlanForm({ defaultStart, units, blocked }: { defau
 
       {result && !result.ok && (
         <section className="rounded-2xl border border-danger-500/40 bg-danger-500/5 p-4">
-          <p className="font-semibold text-danger-300">This plan can't be imported yet</p>
+          <p className="font-semibold text-danger-300">This Plan Can't Be Imported Yet</p>
           <ul className="mt-2 space-y-1 text-sm">
             {result.errors.map((e, i) => (
               <li key={i}><code className="text-xs text-gray-400">{e.path}</code> <span className="text-gray-200">{e.message}</span></li>
@@ -143,7 +143,7 @@ export default function ImportPlanForm({ defaultStart, units, blocked }: { defau
           )}
 
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-gray-300">Start date (week 1 begins that Monday)</span>
+            <span className="mb-1 block text-sm font-medium text-gray-300">Start Date (Week 1 Begins That Monday)</span>
             <input type="date" name="start_date" defaultValue={defaultStart} required
               className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
           </label>

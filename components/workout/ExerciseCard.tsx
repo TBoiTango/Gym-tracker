@@ -705,7 +705,7 @@ export default function ExerciseCard(props: Props) {
 
       {done && (
         <div className="text-center py-1 space-y-2">
-          <p className="text-sm text-green-400 font-semibold">All sets complete ✓</p>
+          <p className="text-sm text-green-400 font-semibold">All Sets Complete ✓</p>
           {onAddSet && (
             <button
               onClick={onAddSet}

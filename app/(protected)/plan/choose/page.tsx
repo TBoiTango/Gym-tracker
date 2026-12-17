@@ -14,7 +14,7 @@ export default async function ChoosePlanPage() {
     <main className="mx-auto max-w-lg space-y-6 px-4 py-6">
       <div>
         <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Plan</Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Choose a training plan</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Choose a Training Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
           Each plan comes in a beginner and an intermediate version and counts back from your race date.
           Everything is editable once it&apos;s on your calendar.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Privacy policy · Workout Buddy" };
+export const metadata: Metadata = { title: "Privacy Policy · Workout Buddy" };
 
 function H({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 text-lg font-semibold text-white">{children}</h2>;
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 text-sm leading-relaxed text-gray-300">
       <Link href="/" className="text-gray-400 hover:text-white">← Workout Buddy</Link>
-      <h1 className="mt-4 text-3xl font-bold text-white">Privacy policy</h1>
+      <h1 className="mt-4 text-3xl font-bold text-white">Privacy Policy</h1>
       <p className="mt-1 text-gray-500">Last updated December 16, 2026</p>
 
       <p className="mt-6">

@@ -116,7 +116,7 @@ export default function QuickStrengthPage() {
     <main className="mx-auto max-w-lg space-y-6 px-4 py-6">
       <div>
         <Link href="/train/log" className="text-sm text-gray-400 hover:text-white">← Log an activity</Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Strength workout</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Strength Workout</h1>
         <p className="mt-1 text-sm text-gray-400">Pick what you&apos;re training and the AI builds the session.</p>
       </div>
 
@@ -182,10 +182,10 @@ export default function QuickStrengthPage() {
           {error && <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>}
 
           <button type="button" onClick={start} disabled={starting} className="w-full rounded-xl bg-accent-500 py-3.5 font-semibold text-on-color hover:bg-accent-600 disabled:opacity-50">
-            {starting ? "Starting…" : "Start workout"}
+            {starting ? "Starting…" : "Start Workout"}
           </button>
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={generate} className="rounded-xl border border-gray-700 py-3 text-sm font-semibold text-gray-200 hover:border-gray-500">Try another</button>
+            <button type="button" onClick={generate} className="rounded-xl border border-gray-700 py-3 text-sm font-semibold text-gray-200 hover:border-gray-500">Try Another</button>
             <button type="button" onClick={() => { setDay(null); setStep("pick"); }} className="rounded-xl border border-gray-700 py-3 text-sm font-semibold text-gray-300 hover:border-gray-500">Change options</button>
           </div>
         </>

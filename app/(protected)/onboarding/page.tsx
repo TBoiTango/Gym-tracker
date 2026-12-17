@@ -15,7 +15,7 @@ const SPORTS: { key: Sport; label: string; cls: string }[] = [
   { key: "strength", label: "Strength", cls: "border-strength-500/50 bg-strength-500/10" },
 ];
 const LEVELS: { key: Level; label: string }[] = [
-  { key: "new", label: "New to it" }, { key: "some", label: "Some experience" }, { key: "experienced", label: "Experienced" },
+  { key: "new", label: "New to It" }, { key: "some", label: "Some Experience" }, { key: "experienced", label: "Experienced" },
 ];
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const STEPS = ["You", "Sports", "Experience", "Schedule", "Start"];
@@ -137,7 +137,7 @@ export default function OnboardingPage() {
             ))}
             {f.sports.includes("swim") && (
               <div>
-                <p className="mb-1.5 text-sm font-medium text-gray-300">Your usual pool</p>
+                <p className="mb-1.5 text-sm font-medium text-gray-300">Your Usual Pool</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(["25y", "25m", "50m"] as const).map((p) => (
                     <button key={p} type="button" onClick={() => set("poolLength", p)} className={chip(f.poolLength === p)}>
@@ -149,11 +149,11 @@ export default function OnboardingPage() {
             )}
             {f.sports.includes("strength") && (
               <div>
-                <p className="mb-1.5 text-sm font-medium text-gray-300">Main strength goal</p>
+                <p className="mb-1.5 text-sm font-medium text-gray-300">Main Strength Goal</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(["strength", "hypertrophy", "endurance"] as const).map((g) => (
                     <button key={g} type="button" onClick={() => set("strengthGoal", g)} className={chip(f.strengthGoal === g)}>
-                      {g === "strength" ? "Stronger" : g === "hypertrophy" ? "Build muscle" : "Endurance"}
+                      {g === "strength" ? "Stronger" : g === "hypertrophy" ? "Build Muscle" : "Endurance"}
                     </button>
                   ))}
                 </div>
@@ -166,7 +166,7 @@ export default function OnboardingPage() {
           <>
             <h1 className="text-2xl font-semibold tracking-tight">When can you train?</h1>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-gray-300">Days you&apos;re usually free</p>
+              <p className="mb-1.5 text-sm font-medium text-gray-300">Days You&apos;re Usually Free</p>
               <div className="grid grid-cols-7 gap-1.5">
                 {DAYS.map((d, i) => (
                   <button key={i} type="button" onClick={() => toggleDay(i)} aria-pressed={f.availableDays.includes(i)}
@@ -175,14 +175,14 @@ export default function OnboardingPage() {
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-sm font-medium text-gray-300">Typical session length</p>
+              <p className="mb-1.5 text-sm font-medium text-gray-300">Typical Session Length</p>
               <div className="grid grid-cols-4 gap-2">
                 {[30, 45, 60, 90].map((m) => <button key={m} type="button" onClick={() => set("sessionMinutes", m)} className={chip(f.sessionMinutes === m)}>{m} min</button>)}
               </div>
             </div>
             {f.sports.includes("strength") && (
               <div>
-                <p className="mb-1.5 text-sm font-medium text-gray-300">Strength sessions per week</p>
+                <p className="mb-1.5 text-sm font-medium text-gray-300">Strength Sessions per Week</p>
                 <div className="grid grid-cols-6 gap-2">
                   {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} type="button" onClick={() => set("strengthPerWeek", n)} className={chip(f.strengthPerWeek === n)}>{n}</button>)}
                 </div>
@@ -201,20 +201,20 @@ export default function OnboardingPage() {
               {endurance && (
                 <button type="button" disabled={pending} onClick={() => finish("plan")}
                   className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                  <span className="block font-semibold">Follow a race plan</span>
+                  <span className="block font-semibold">Follow a Race Plan</span>
                   <span className="block text-sm text-gray-400">Pick a training plan and see each day&apos;s workouts on a calendar.</span>
                 </button>
               )}
               {f.sports.includes("strength") && (
                 <button type="button" disabled={pending} onClick={() => finish("gym")}
                   className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                  <span className="block font-semibold">Set up my gym</span>
+                  <span className="block font-semibold">Set Up My Gym</span>
                   <span className="block text-sm text-gray-400">Tell the AI what equipment you have so it can build strength workouts.</span>
                 </button>
               )}
               <button type="button" disabled={pending} onClick={() => finish("home")}
                 className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                <span className="block font-semibold">Just log and track</span>
+                <span className="block font-semibold">Just Log and Track</span>
                 <span className="block text-sm text-gray-400">Go straight to Home and log workouts as you do them.</span>
               </button>
             </div>

@@ -49,7 +49,7 @@ export default function PlanSuggestionBanner({ suggestion }: { suggestion: PlanS
 
   return (
     <Card className="border-purple-500/30 bg-purple-500/5">
-      <p className="font-semibold text-purple-300">New variation ready ✨</p>
+      <p className="font-semibold text-purple-300">New Variation Ready ✨</p>
       <p className="text-sm text-gray-400 mt-1">{suggestion.reason}</p>
       {(suggestion.suggested_plan as { changes?: string[] }).changes?.length && (
         <ul className="mt-2 space-y-1">

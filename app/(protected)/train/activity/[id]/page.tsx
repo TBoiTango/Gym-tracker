@@ -18,7 +18,7 @@ const DONE: Record<string, string> = {
 };
 const SOURCE_NAME: Record<string, string> = { "import:apple_health": "Apple Health", "import:file": "a workout file" };
 
-const ENV: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open water" };
+const ENV: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open Water" };
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
@@ -82,12 +82,12 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Time" value={formatDuration(a.duration_s)} />
         {a.type !== "brick" && <Stat label="Distance" value={dist(a.type, a.distance_m)} />}
-        {["run", "swim", "bike", "walk", "hike"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg speed" : "Pace"} value={pace} />}
+        {["run", "swim", "bike", "walk", "hike"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg Speed" : "Pace"} value={pace} />}
         <Stat label="RPE" value={a.rpe != null ? String(a.rpe) : "—"} />
-        {(a.avg_hr != null || a.max_hr != null) && <Stat label="Avg / max HR" value={`${a.avg_hr ?? "—"} / ${a.max_hr ?? "—"}`} />}
-        {a.energy_kcal != null && <Stat label="Active calories" value={`${a.energy_kcal} kcal`} />}
-        {kcalPerHour != null && <Stat label="Burn rate" value={`${kcalPerHour} kcal/h`} />}
-        {a.avg_power_w != null && <Stat label="Avg power" value={`${a.avg_power_w} W`} />}
+        {(a.avg_hr != null || a.max_hr != null) && <Stat label="Avg / Max HR" value={`${a.avg_hr ?? "—"} / ${a.max_hr ?? "—"}`} />}
+        {a.energy_kcal != null && <Stat label="Active Calories" value={`${a.energy_kcal} kcal`} />}
+        {kcalPerHour != null && <Stat label="Burn Rate" value={`${kcalPerHour} kcal/h`} />}
+        {a.avg_power_w != null && <Stat label="Avg Power" value={`${a.avg_power_w} W`} />}
         {a.avg_cadence != null && <Stat label="Cadence" value={String(a.avg_cadence)} />}
         {a.elevation_m != null && <Stat label="Elevation" value={units === "imperial" ? `${Math.round(a.elevation_m / 0.3048)} ft` : `${Math.round(a.elevation_m)} m`} />}
       </div>
@@ -96,13 +96,13 @@ export default async function ActivityPage({ params, searchParams }: { params: {
 
       {hr && (
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Heart rate</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Heart Rate</p>
           <HeartRateChart hr={hr} avg={a.avg_hr} max={a.max_hr} />
         </section>
       )}
       {hr && (
         <section id="zones" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Time in zones</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Time in Zones</p>
           <ZonesCard hr={hr} hrMax={hrMax} form={
             <form action={saveHrMax.bind(null, a.id)} className="flex gap-2">
               <input name="hr_max" type="number" inputMode="numeric" min={120} max={230} defaultValue={hrMax ?? ""} placeholder="Max HR (bpm)"
@@ -146,7 +146,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       {planned && (
         <section className="flex items-center justify-between gap-3 rounded-2xl border border-gray-800 bg-gray-900 p-4 text-sm">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">On your plan</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">On Your Plan</p>
             <Link href={`/plan/workout/${planned.id}`} className="font-semibold hover:underline">{planned.title}</Link>
             <p className="text-xs text-gray-500">{formatDay(planned.scheduled_date)}</p>
           </div>
@@ -165,7 +165,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
               {open.length > 1 && <option value="">Choose…</option>}
               {open.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
-            <button className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-on-color">Mark done</button>
+            <button className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-on-color">Mark Done</button>
           </div>
           <p className="text-xs text-gray-500">Attaches this workout to {formatDay(day)}&apos;s plan.</p>
         </form>
@@ -174,7 +174,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       {/* Imports merged into this workout */}
       {merges && merges.length > 0 && (
         <section className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900 p-4 text-sm">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Also recorded</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Also Recorded</p>
           {merges.map((m) => {
             const added = describeMerged((m.fields ?? {}) as MergeValues);
             return (
@@ -195,7 +195,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       )}
 
       {a.strength_session_id && (
-        <Link href={`/workout/${a.strength_session_id}/summary`} className="block rounded-xl border border-gray-700 py-3 text-center text-sm font-semibold text-gray-200">View full session</Link>
+        <Link href={`/workout/${a.strength_session_id}/summary`} className="block rounded-xl border border-gray-700 py-3 text-center text-sm font-semibold text-gray-200">View Full Session</Link>
       )}
 
       {a.source === "import:apple_health" && <p className="text-center text-xs text-gray-500">Imported from Apple Health</p>}
@@ -203,10 +203,10 @@ export default async function ActivityPage({ params, searchParams }: { params: {
 
       {a.source !== "strength_session" && (
         <details className="rounded-2xl border border-gray-800">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Delete activity</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Delete Activity</summary>
           <form action={deleteActivity.bind(null, a.id)} className="border-t border-gray-800 p-4">
             <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}{merges && merges.length > 0 ? " The recordings merged into it won't be imported again either." : ""}</p>
-            <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, delete it</button>
+            <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, Delete It</button>
           </form>
         </details>
       )}

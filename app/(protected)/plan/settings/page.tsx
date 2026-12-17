@@ -24,7 +24,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Plan settings</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Plan Settings</h1>
         {searchParams.saved && (
           <p className="mt-1 text-sm text-run-400">
             {searchParams.saved === "weeks" ? `Added ${searchParams.n ?? "the"} weeks to your plan.` : "Saved."}
@@ -67,25 +67,25 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
           <input type="checkbox" name="race_date_provisional" defaultChecked={plan.race_date_provisional} className="h-5 w-5 accent-violet-500" />
           Race date is provisional (not yet officially confirmed)
         </label>
-        <button className={primary}>Save plan details</button>
+        <button className={primary}>Save Plan Details</button>
       </form>
 
       <form action={setCurrentWeek.bind(null, plan.id)} className={card}>
         <div>
-          <p className="font-semibold">Current training week</p>
+          <p className="font-semibold">Current Training Week</p>
           <p className="text-sm text-gray-400">
             {week === 0 ? "Not started yet." : `You're in week ${week}${plan.week_override ? " (set manually)" : ""}.`} If you started late or took time off, set the week you're actually on.
           </p>
         </div>
         <input type="hidden" name="tz" value={ctx.tz} />
         <input type="number" name="week" min={1} max={60} defaultValue={week || ""} placeholder="Week number" className={input} />
-        <button className={secondary}>Set current week</button>
+        <button className={secondary}>Set Current Week</button>
         <p className="text-xs text-gray-500">Leave it empty and save to go back to counting from the start date.</p>
       </form>
 
       <section className={card}>
         <div>
-          <p className="font-semibold">Repeat a week</p>
+          <p className="font-semibold">Repeat a Week</p>
           <p className="text-sm text-gray-400">
             Copies the week of {formatDay(weekStart, { month: "short", day: "numeric" })} into the following week and pushes everything after it back 7 days. Use it when a week didn't go to plan.
           </p>
@@ -98,15 +98,15 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
 
       <section className={card}>
         <div>
-          <p className="font-semibold">Ramadan, vacation or travel</p>
+          <p className="font-semibold">Ramadan, Vacation or Travel</p>
           <p className="text-sm text-gray-400">Add a block for those dates and choose a lighter week, a modified routine (no pool, bike or gym) or time off. Removing the block puts everything back.</p>
         </div>
-        <Link href="/plan/blocks" className={secondary + " block text-center"}>Manage blocks</Link>
+        <Link href="/plan/blocks" className={secondary + " block text-center"}>Manage Blocks</Link>
       </section>
 
       <form action={shiftPlan.bind(null, plan.id)} className={card}>
         <div>
-          <p className="font-semibold">Shift the plan</p>
+          <p className="font-semibold">Shift the Plan</p>
           <p className="text-sm text-gray-400">Travel, illness or a busy stretch? Move every unfinished workout from a date onward. Use a negative number to bring them forward.</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -117,16 +117,16 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
             <input type="number" name="days" min={-120} max={120} defaultValue={7} required className={input} />
           </label>
         </div>
-        <button className={secondary}>Shift workouts</button>
+        <button className={secondary}>Shift Workouts</button>
       </form>
 
       <section className={card}>
-        <p className="font-semibold">{plan.status === "paused" ? "Plan is paused" : "Pause the plan"}</p>
+        <p className="font-semibold">{plan.status === "paused" ? "Plan Is Paused" : "Pause the Plan"}</p>
         <p className="text-sm text-gray-400">
           Pausing marks the plan as on hold. Nothing is deleted. When you come back, use “Shift the plan” to move the remaining workouts to your return date.
         </p>
         <form action={setPlanPaused.bind(null, plan.id, plan.status !== "paused")}>
-          <button className={secondary}>{plan.status === "paused" ? "Resume plan" : "Pause plan"}</button>
+          <button className={secondary}>{plan.status === "paused" ? "Resume Plan" : "Pause Plan"}</button>
         </form>
       </section>
 
@@ -139,13 +139,13 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
       </section>
 
       <details className="rounded-2xl border border-gray-800 bg-gray-900">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Archive plan</summary>
+        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Archive Plan</summary>
         <div className="space-y-3 border-t border-gray-800 p-4">
           <p className="text-sm text-gray-400">
             Archiving removes the plan from your calendar so you can start a new one. Your logged workouts are kept.
           </p>
           <form action={archivePlan.bind(null, plan.id)}>
-            <button className="w-full rounded-xl border border-red-500/40 py-3 font-semibold text-red-400 hover:bg-red-500/10">Archive this plan</button>
+            <button className="w-full rounded-xl border border-red-500/40 py-3 font-semibold text-red-400 hover:bg-red-500/10">Archive This Plan</button>
           </form>
         </div>
       </details>
