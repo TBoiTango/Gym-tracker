@@ -9,6 +9,7 @@ import { formatDuration, formatDistance, formatSwimDistance } from "@/lib/units"
 import type { Exercise } from "@/types";
 import WorkoutFields from "@/components/plan/WorkoutFields";
 import { deleteWorkout, moveWorkout, setWorkoutStatus, startPlannedStrength, updateWorkout } from "../../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const ENV_LABEL: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open Water" };
 
@@ -42,7 +43,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <Link href={`/plan?d=${w.scheduled_date}#${w.scheduled_date}`} className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+      <BackLink fallback={`/plan?d=${w.scheduled_date}#${w.scheduled_date}`} className="text-sm text-gray-400 hover:text-white" />
 
       <header className={`rounded-2xl border ${d.border} ${d.bgSoft} p-4`}>
         <p className={`text-xs font-semibold uppercase tracking-wider ${d.text}`}>

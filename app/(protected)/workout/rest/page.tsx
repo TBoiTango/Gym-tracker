@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import Card from "@/components/ui/Card";
+import BackLink from "@/components/shell/BackLink";
 
 interface Tip {
   icon: string;
@@ -99,9 +100,7 @@ export default function RestDayPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+      <BackLink fallback={"/dashboard"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       {/* Header */}
       <div className="mb-6">

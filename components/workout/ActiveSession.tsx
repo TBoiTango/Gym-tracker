@@ -17,6 +17,7 @@ import {
   SortableContext, arrayMove, useSortable, verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import BackLink from "@/components/shell/BackLink";
 
 interface WarmupExercise {
   name: string;
@@ -643,7 +644,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
     <main className="mx-auto max-w-lg px-4 py-6">
       {/* Nav out — logged sets are saved automatically, so you can leave and come back */}
       <div className="mb-4 flex items-center gap-4 text-sm">
-        <Link href="/dashboard" className="text-gray-500 hover:text-gray-300 transition-colors">← Dashboard</Link>
+        <BackLink fallback={"/dashboard"} className="text-gray-500 hover:text-gray-300 transition-colors" />
         <Link href="/workout/history" className="text-gray-500 hover:text-gray-300 transition-colors">History</Link>
         <span className="ml-auto text-xs text-gray-600">Progress saved automatically</span>
         <button

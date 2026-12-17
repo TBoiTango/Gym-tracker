@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import HealthAutoSync from "@/components/health/HealthAutoSync";
+import { loadStack, NAV_KEY, pushLeaving } from "@/lib/nav-history";
 
 type Tab = { href: string; label: string; match: string[]; icon: JSX.Element };
 
@@ -40,6 +41,24 @@ const FOCUS_ROUTES = [/^\/workout\/[0-9a-f-]{36}$/, /^\/setup/, /^\/onboarding/]
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
+
+  // Remember the page being left whenever an in-app link is followed, so
+  // "← Back" can return to it (lib/nav-history).
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.origin !== location.origin) return;
+      try {
+        const here = location.pathname + location.search + location.hash;
+        const going = a.pathname + a.search + a.hash;
+        if (going === here) return;
+        sessionStorage.setItem(NAV_KEY, JSON.stringify(pushLeaving(loadStack(sessionStorage), here, going)));
+      } catch {}
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, []);
 
   // Remember the device time zone so the server can work out "today" correctly.
   useEffect(() => {

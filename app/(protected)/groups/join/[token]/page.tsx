@@ -8,6 +8,7 @@ import { daysBetween } from "@/lib/plan/dates";
 import { DEFAULT_SHARE, groupErrorMessage } from "@/lib/groups";
 import ShareToggles from "@/components/groups/ShareToggles";
 import { joinGroup } from "../../actions";
+import BackLink from "@/components/shell/BackLink";
 
 type Preview = {
   group_id: string; name: string; description: string | null; race_name: string | null; race_date: string | null;
@@ -27,7 +28,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
 
   const shell = (children: React.ReactNode) => (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <Link href="/groups" className="text-sm text-gray-400 hover:text-white">← Groups</Link>
+      <BackLink fallback={"/groups"} className="text-sm text-gray-400 hover:text-white" />
       {children}
     </main>
   );

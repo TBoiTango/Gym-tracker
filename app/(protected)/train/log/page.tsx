@@ -8,6 +8,7 @@ import { formatDay } from "@/lib/plan/dates";
 import { targetSummary } from "@/lib/plan/format";
 import { logActivity } from "../actions";
 import { Distance, Duration, input, label } from "@/components/activity/ActivityFields";
+import BackLink from "@/components/shell/BackLink";
 
 const TYPES = [
   ["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["brick", "Brick"],
@@ -33,7 +34,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
     return (
       <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
         <div>
-          <Link href="/train" className="text-sm text-gray-400 hover:text-white">← Train</Link>
+          <BackLink fallback={"/train"} className="text-sm text-gray-400 hover:text-white" />
           <h1 className="mt-2 text-2xl font-bold tracking-tight">Log an Activity</h1>
         </div>
         <Link href="/train/log/strength" className="flex items-center justify-between rounded-2xl border border-strength-500/40 bg-strength-500/10 px-4 py-4">
@@ -66,7 +67,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href={planned ? `/plan/workout/${planned.id}` : "/train/log"} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+        <BackLink fallback={planned ? `/plan/workout/${planned.id}` : "/train/log"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Log {TYPES.find(([t]) => t === type)?.[1].toLowerCase()}</h1>
       </div>
 
@@ -88,7 +89,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
             <label className="block"><span className={label}>Date</span>
               <input type="date" name="date" defaultValue={date} max={today} required className={input} />
             </label>
-            <label className="block"><span className={label}>Start time</span>
+            <label className="block"><span className={label}>Start Time</span>
               <input type="time" name="time" defaultValue="07:00" className={input} />
             </label>
           </div>
@@ -104,7 +105,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
               </div>
             </fieldset>
           )}
-          <label className="block"><span className={label}>Title (optional)</span>
+          <label className="block"><span className={label}>Title (Optional)</span>
             <input name="title" defaultValue={planned?.title ?? ""} className={input} maxLength={120} />
           </label>
         </section>
@@ -144,11 +145,11 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
               <label className="block"><span className={label}>Avg HR</span><input type="number" name="avg_hr" min={30} max={250} inputMode="numeric" className={input} /></label>
               <label className="block"><span className={label}>Max HR</span><input type="number" name="max_hr" min={30} max={250} inputMode="numeric" className={input} /></label>
               {(type === "bike" || type === "brick") && (
-                <label className="block"><span className={label}>Avg power (W)</span><input type="number" name="avg_power" min={0} max={2500} inputMode="numeric" className={input} /></label>
+                <label className="block"><span className={label}>Avg Power (W)</span><input type="number" name="avg_power" min={0} max={2500} inputMode="numeric" className={input} /></label>
               )}
-              <label className="block"><span className={label}>Avg cadence</span><input type="number" name="avg_cadence" min={0} max={250} inputMode="numeric" className={input} /></label>
+              <label className="block"><span className={label}>Avg Cadence</span><input type="number" name="avg_cadence" min={0} max={250} inputMode="numeric" className={input} /></label>
               {!swim && (
-                <label className="block col-span-2"><span className={label}>Elevation gain</span>
+                <label className="block col-span-2"><span className={label}>Elevation Gain</span>
                   <div className="flex gap-2">
                     <input type="number" name="elev" min={0} inputMode="numeric" className={input} />
                     <select name="elev_unit" defaultValue={units === "imperial" ? "ft" : "m"} className="rounded-xl border border-gray-700 bg-gray-950 px-2 text-white"><option value="ft">ft</option><option value="m">m</option></select>

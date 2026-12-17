@@ -7,6 +7,7 @@ import { todayIn } from "@/lib/plan/dates";
 import { disciplineStyle } from "@/lib/disciplines";
 import { Distance, Duration, input, label } from "@/components/activity/ActivityFields";
 import { updateActivity } from "../../../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const TYPES = [
   ["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["walk", "Walk"], ["hike", "Hike"],
@@ -39,7 +40,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href={`/train/activity/${a.id}`} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+        <BackLink fallback={`/train/activity/${a.id}`} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Edit {a.title ?? "activity"}</h1>
         {imported && <p className="mt-1 text-xs text-gray-500">Imported workouts can be edited too. A later sync won&apos;t overwrite your changes.</p>}
       </div>
@@ -65,7 +66,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
                 <label className="block"><span className={label}>Date</span>
                   <input type="date" name="date" defaultValue={todayIn(tz, new Date(a.started_at))} max={today} required className={input} />
                 </label>
-                <label className="block"><span className={label}>Start time</span>
+                <label className="block"><span className={label}>Start Time</span>
                   <input type="time" name="time" defaultValue={localTime(a.started_at, tz)} className={input} />
                 </label>
               </div>
@@ -116,16 +117,16 @@ export default async function EditActivityPage({ params, searchParams }: { param
           <div className="grid grid-cols-2 gap-3">
             <label className="block"><span className={label}>Avg HR</span><input type="number" name="avg_hr" min={30} max={250} inputMode="numeric" defaultValue={a.avg_hr ?? undefined} className={input} /></label>
             <label className="block"><span className={label}>Max HR</span><input type="number" name="max_hr" min={30} max={250} inputMode="numeric" defaultValue={a.max_hr ?? undefined} className={input} /></label>
-            <label className="block"><span className={label}>Active calories</span><input type="number" name="energy_kcal" min={0} max={20000} inputMode="numeric" defaultValue={a.energy_kcal ?? undefined} className={input} /></label>
+            <label className="block"><span className={label}>Active Calories</span><input type="number" name="energy_kcal" min={0} max={20000} inputMode="numeric" defaultValue={a.energy_kcal ?? undefined} className={input} /></label>
             <label className="block"><span className={label}>RPE (1–10)</span><input type="number" name="rpe" min={1} max={10} inputMode="numeric" defaultValue={a.rpe ?? undefined} className={input} /></label>
             {(a.type === "bike" || isBrick) && (
-              <label className="block"><span className={label}>Avg power (W)</span><input type="number" name="avg_power" min={0} max={2500} inputMode="numeric" defaultValue={a.avg_power_w ?? undefined} className={input} /></label>
+              <label className="block"><span className={label}>Avg Power (W)</span><input type="number" name="avg_power" min={0} max={2500} inputMode="numeric" defaultValue={a.avg_power_w ?? undefined} className={input} /></label>
             )}
             {!locked && (
-              <label className="block"><span className={label}>Avg cadence</span><input type="number" name="avg_cadence" min={0} max={250} inputMode="numeric" defaultValue={a.avg_cadence ?? undefined} className={input} /></label>
+              <label className="block"><span className={label}>Avg Cadence</span><input type="number" name="avg_cadence" min={0} max={250} inputMode="numeric" defaultValue={a.avg_cadence ?? undefined} className={input} /></label>
             )}
             {!locked && !swim && (
-              <label className="col-span-2 block"><span className={label}>Elevation gain</span>
+              <label className="col-span-2 block"><span className={label}>Elevation Gain</span>
                 <div className="flex gap-2">
                   <input type="number" name="elev" min={0} inputMode="numeric" className={input}
                     defaultValue={a.elevation_m == null ? undefined : units === "imperial" ? Math.round(a.elevation_m / 0.3048) : Math.round(a.elevation_m)} />
@@ -141,6 +142,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
 
         <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Changes</button>
         <p className="text-center text-xs text-gray-500">Clear a field to mark it as not measured. It will show as unavailable, not zero.</p>
+        <Link href={`/train/activity/${a.id}?delete=1#delete`} className="block text-center text-sm font-semibold text-red-400 hover:text-red-300">Delete This Workout</Link>
       </form>
     </main>
   );

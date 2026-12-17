@@ -9,6 +9,7 @@ import type { PlanData, SuggestVariationResponse } from "@/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
+import BackLink from "@/components/shell/BackLink";
 
 export default function SuggestVariationPage() {
   const router = useRouter();
@@ -107,9 +108,7 @@ export default function SuggestVariationPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+      <BackLink fallback={"/dashboard"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       <h1 className="text-2xl font-bold mb-2">4-Week Variation</h1>
       <p className="text-sm text-gray-400 mb-8">

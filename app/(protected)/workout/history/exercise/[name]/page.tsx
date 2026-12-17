@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createServerClient } from "@/lib/supabase/server";
 import type { ExerciseLog } from "@/types";
 import Card from "@/components/ui/Card";
+import BackLink from "@/components/shell/BackLink";
 
 interface Props {
   params: { name: string };
@@ -63,9 +64,7 @@ export default async function ExerciseHistoryPage({ params }: Props) {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/workout/history" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← History
-      </Link>
+      <BackLink fallback={"/workout/history"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       <div className="mb-6">
         <h1 className="text-2xl font-bold">{exerciseName}</h1>

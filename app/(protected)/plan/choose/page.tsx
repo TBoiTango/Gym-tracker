@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { CATALOG, summary } from "@/lib/templates/catalog";
+import BackLink from "@/components/shell/BackLink";
 
 const GROUPS = ["Triathlon", "Running", "Hybrid"] as const;
 
@@ -13,7 +14,7 @@ export default async function ChoosePlanPage() {
   return (
     <main className="mx-auto max-w-lg space-y-6 px-4 py-6">
       <div>
-        <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Plan</Link>
+        <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Choose a Training Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
           Each plan comes in a beginner and an intermediate version and counts back from your race date.

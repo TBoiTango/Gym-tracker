@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import DeleteAccountForm from "@/components/settings/DeleteAccountForm";
+import BackLink from "@/components/shell/BackLink";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function DeleteAccountPage() {
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <Link href="/settings" className="text-sm text-gray-400 hover:text-white">← Settings</Link>
+      <BackLink fallback={"/settings"} className="text-sm text-gray-400 hover:text-white" />
       <h1 className="text-2xl font-bold tracking-tight">Delete Account</h1>
 
       <section className="space-y-3 rounded-2xl border border-red-500/40 bg-red-500/5 p-4 text-sm text-gray-300">

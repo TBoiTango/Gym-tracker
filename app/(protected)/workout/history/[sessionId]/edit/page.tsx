@@ -9,6 +9,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
 import { isCardioExercise } from "@/lib/exercise-classifier";
+import BackLink from "@/components/shell/BackLink";
 
 export default function EditSessionPage() {
   const router = useRouter();
@@ -129,9 +130,7 @@ export default function EditSessionPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/workout/history" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← History
-      </Link>
+      <BackLink fallback={"/workout/history"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       <h1 className="text-2xl font-bold mb-1">Edit Session</h1>
       <div className="flex items-center gap-3 mb-6">

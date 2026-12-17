@@ -6,6 +6,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import HistoryList from "@/components/workout/HistoryList";
 import ExerciseSearch from "@/components/workout/ExerciseSearch";
 import type { ExerciseLog } from "@/types";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function HistoryPage() {
   const supabase = createServerClient();
@@ -35,9 +36,7 @@ export default async function HistoryPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+      <BackLink fallback={"/dashboard"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
       <h1 className="text-2xl font-bold mb-6">Workout History</h1>
 
       {/* Exercise search */}

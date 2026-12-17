@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { classifySplit } from "@/lib/stats/monthly";
 import type { PlanDay } from "@/types";
+import BackLink from "@/components/shell/BackLink";
 
 const SPLITS = [
   { key: "push",  day: "Push Day",  focus: "Chest, Shoulders, Triceps" },
@@ -115,7 +116,7 @@ export default function QuickStrengthPage() {
   return (
     <main className="mx-auto max-w-lg space-y-6 px-4 py-6">
       <div>
-        <Link href="/train/log" className="text-sm text-gray-400 hover:text-white">← Log an activity</Link>
+        <BackLink fallback={"/train/log"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Strength Workout</h1>
         <p className="mt-1 text-sm text-gray-400">Pick what you&apos;re training and the AI builds the session.</p>
       </div>

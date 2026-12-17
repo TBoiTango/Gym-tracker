@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import FileImport from "@/components/files/FileImport";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function ImportFilesPage() {
   const ctx = await getContext();
@@ -11,7 +12,7 @@ export default async function ImportFilesPage() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/train" className="text-sm text-gray-400 hover:text-white">← Train</Link>
+        <BackLink fallback={"/train"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import Workout Files</h1>
         <p className="mt-1 text-sm text-gray-400">
           Add workouts from any watch, bike computer or app that exports FIT, GPX or TCX files. You'll review them before

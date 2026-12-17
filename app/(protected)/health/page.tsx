@@ -16,6 +16,7 @@ import Sparkline from "@/components/health/Sparkline";
 import { latestLabel, Trend } from "@/components/health/HealthSnapshot";
 import { kgToLb } from "@/lib/units";
 import { deleteAllWeight, deleteWeightDay, logWeight, setWeightTracking } from "./actions";
+import BackLink from "@/components/shell/BackLink";
 
 const RANGES = [30, 90, 365] as const;
 const SAVED: Record<string, string> = {
@@ -99,7 +100,7 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
       <div>
-        <Link href="/stats" className="text-xs font-semibold text-gray-500 hover:text-gray-300">← Stats</Link>
+        <BackLink fallback={"/stats"} className="text-xs font-semibold text-gray-500 hover:text-gray-300" />
         <h1 className="mt-1 text-2xl font-bold">Health</h1>
         <p className="mt-0.5 text-sm text-gray-400">
           {settings.connected

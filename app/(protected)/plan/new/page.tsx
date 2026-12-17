@@ -4,6 +4,7 @@ import { getActivePlan, getContext } from "@/lib/plan/server";
 import { isValidISODate } from "@/lib/plan/dates";
 import WorkoutFields from "@/components/plan/WorkoutFields";
 import { addWorkout } from "../actions";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function NewWorkoutPage({ searchParams }: { searchParams: { date?: string } }) {
   const ctx = await getContext();
@@ -14,7 +15,7 @@ export default async function NewWorkoutPage({ searchParams }: { searchParams: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href={`/plan?d=${date}`} className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+        <BackLink fallback={`/plan?d=${date}`} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Add a Workout</h1>
       </div>
       <form action={addWorkout} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">

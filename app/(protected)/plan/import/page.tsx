@@ -5,6 +5,7 @@ import { getContext } from "@/lib/plan/server";
 import { hasActivePlan } from "@/lib/plan/create";
 import { addDays, mondayOf, weekdayIndex } from "@/lib/plan/dates";
 import ImportPlanForm from "@/components/plan/ImportPlanForm";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function ImportPlanPage() {
   const ctx = await getContext();
@@ -15,7 +16,7 @@ export default async function ImportPlanPage() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Plan</Link>
+        <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import a Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
           Paste or upload a Workout Buddy plan file from a coach, a friend, or one you exported. You'll see exactly

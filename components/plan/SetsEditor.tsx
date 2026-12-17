@@ -54,7 +54,7 @@ export function SwimSetsEditor({ initial, unit: unit0, pool: pool0 }: { initial:
             ))}
           </div>
         </fieldset>
-        <label className="block"><span className={lbl}>Pool length (optional)</span>
+        <label className="block"><span className={lbl}>Pool Length (Optional)</span>
           <input name="pool_length" type="number" min={10} max={100} inputMode="numeric" defaultValue={pool0} className={cell} placeholder={unit === "yd" ? "25" : "25 or 50"} />
         </label>
       </div>
@@ -109,7 +109,7 @@ export function StrengthEditor({ initial }: { initial: ExerciseRow[] }) {
               <label><span className={lbl}>Reps</span><input maxLength={12} className={cell} value={x.rep_range} placeholder="8-12" onChange={(e) => r.set(i, { rep_range: e.target.value })} /></label>
               <label><span className={lbl}>Rest (s)</span><input type="number" min={0} max={600} inputMode="numeric" className={cell} value={x.rest_seconds} onChange={(e) => r.set(i, { rest_seconds: e.target.value })} /></label>
             </div>
-            <label className="block"><span className={lbl}>Note (optional)</span><input maxLength={200} className={cell} value={x.coaching_note} onChange={(e) => r.set(i, { coaching_note: e.target.value })} /></label>
+            <label className="block"><span className={lbl}>Note (Optional)</span><input maxLength={200} className={cell} value={x.coaching_note} onChange={(e) => r.set(i, { coaching_note: e.target.value })} /></label>
           </li>
         ))}
       </ol>

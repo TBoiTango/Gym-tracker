@@ -8,6 +8,7 @@ import type { PlanData, PlanDay, Exercise } from "@/types";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
+import BackLink from "@/components/shell/BackLink";
 
 // Group day names into muscle categories so Pull A and Pull B count as the same
 // "pull" category for repeat-prevention purposes.
@@ -440,9 +441,7 @@ export default function WorkoutPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+      <BackLink fallback={"/dashboard"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       {/* ── Step 1: Pick a day ─────────────────────────────────────────── */}
       {step === "pick-day" && (

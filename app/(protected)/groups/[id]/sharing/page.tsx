@@ -6,6 +6,7 @@ import { getContext } from "@/lib/plan/server";
 import { groupErrorMessage, type ShareSettings } from "@/lib/groups";
 import ShareToggles from "@/components/groups/ShareToggles";
 import { updateSharing } from "../../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -27,7 +28,7 @@ export default async function GroupSharingPage({ params, searchParams }: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href={`/groups/${group.id}?tab=members`} className="text-sm text-gray-400 hover:text-white">← {group.name}</Link>
+        <BackLink fallback={`/groups/${group.id}?tab=members`} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">What You Share</h1>
         <p className="mt-1 text-sm text-gray-400">
           Only with members of {group.name}. Each group has its own settings, and changes take effect straight away.

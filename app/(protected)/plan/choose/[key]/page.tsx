@@ -14,6 +14,7 @@ import {
 import type { TemplateWeek } from "@/lib/templates/types";
 import type { UnitSystem } from "@/lib/preferences";
 import { createPlanFromCatalog } from "../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
@@ -41,7 +42,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/plan/choose" className="text-sm text-gray-400 hover:text-white">← All plans</Link>
+        <BackLink fallback={"/plan/choose"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">{plan.name}</h1>
         <p className="mt-0.5 text-sm text-gray-400">{plan.distance} · {plan.weeks} weeks</p>
       </div>

@@ -7,6 +7,7 @@ import { goalTitle } from "@/lib/goals";
 import GoalBar from "@/components/goals/GoalBar";
 import GoalForm from "@/components/goals/GoalForm";
 import { archiveGoal, deleteGoal, restoreGoal } from "./actions";
+import BackLink from "@/components/shell/BackLink";
 
 const ERRORS: Record<string, string> = {
   amount: "Enter a target above zero.",
@@ -28,7 +29,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: { erro
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
       <div>
-        <Link href="/dashboard" className="text-sm text-gray-400 hover:text-white">← Home</Link>
+        <BackLink fallback={"/dashboard"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Goals</h1>
         <p className="mt-1 text-sm text-gray-400">Set your own targets. Progress fills in from what you log.</p>
       </div>

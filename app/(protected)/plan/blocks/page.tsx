@@ -6,6 +6,7 @@ import { getActivePlan, getContext } from "@/lib/plan/server";
 import { formatDay } from "@/lib/plan/dates";
 import { KIND_LABEL, presets, type BlockKind, type BlockSettings } from "@/lib/plan/blocks";
 import { addPlanBlock, removePlanBlock } from "../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 const label = "mb-1 block text-sm font-medium text-gray-300";
@@ -41,7 +42,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+        <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Blocks</h1>
         <p className="mt-1 text-sm text-gray-400">
           Mark out a stretch of your plan, like Ramadan, a vacation or work travel, and choose how your workouts change
@@ -124,7 +125,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
 
           <div className="space-y-3 rounded-xl border border-gray-800 p-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Lighter or Modified</p>
-            <label className="block"><span className={label}>Training volume</span>
+            <label className="block"><span className={label}>Training Volume</span>
               <select name="volume_pct" defaultValue={String(v.volume_pct ?? 80)} className={input}>
                 {[100, 90, 80, 70, 60, 50].map((p) => <option key={p} value={p}>{p === 100 ? "Normal (100%)" : `${p}% of normal`}</option>)}
               </select>
@@ -160,7 +161,7 @@ export default async function PlanBlocksPage({ searchParams }: { searchParams: {
             </label>
           </div>
 
-          <label className="block"><span className={label}>Note (optional)</span>
+          <label className="block"><span className={label}>Note (Optional)</span>
             <textarea name="note" defaultValue={v.note ?? ""} maxLength={300} rows={2} placeholder="Added to each workout in the block" className={input} />
           </label>
 

@@ -122,13 +122,18 @@ export async function deleteActivity(id: string) {
   const supabase = createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id, external_id").eq("id", id).eq("user_id", user.id).single();
+  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id, external_id, strength_session_id").eq("id", id).eq("user_id", user.id).single();
   if (!a) throw new Error("Activity not found");
-  if (a.source === "strength_session") throw new Error("Strength sessions are managed from workout history.");
-  // An imported workout stays deleted: remember its id so the next sync skips it.
-  if (a.source.startsWith("import:") && a.external_id) {
+  // An imported workout stays deleted, and so do recordings merged into this
+  // one: remember their ids so the next sync skips them.
+  const { data: merges } = await supabase.from("activity_merges").select("source, external_id").eq("activity_id", id).eq("user_id", user.id);
+  const skips = [
+    ...(a.source.startsWith("import:") && a.external_id ? [{ source: a.source as string, external_id: a.external_id as string }] : []),
+    ...(merges ?? []).filter((m) => m.external_id).map((m) => ({ source: m.source as string, external_id: m.external_id as string })),
+  ];
+  if (skips.length) {
     const { error } = await supabase.from("activity_import_skips")
-      .upsert({ user_id: user.id, source: a.source, external_id: a.external_id }, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+      .upsert(skips.map((s) => ({ user_id: user.id, ...s })), { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
     if (error) throw new Error(error.message);
   }
   // Un-complete the planned workout it fulfilled.
@@ -137,9 +142,17 @@ export async function deleteActivity(id: string) {
       .update({ status: "planned", completed_activity_id: null, status_changed_at: new Date().toISOString() })
       .eq("id", a.planned_workout_id).eq("user_id", user.id).eq("completed_activity_id", id);
   }
-  await supabase.from("activities").delete().eq("id", id);
+  // A strength workout is deleted with its session (sets and all); the
+  // activity row goes with it.
+  if (a.source === "strength_session" && a.strength_session_id) {
+    const { error } = await supabase.from("workout_sessions").delete().eq("id", a.strength_session_id).eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+  }
+  await supabase.from("activities").delete().eq("id", id).eq("user_id", user.id);
   revalidatePath("/plan", "layout");
   revalidatePath("/train", "layout");
+  revalidatePath("/dashboard");
+  revalidatePath("/stats", "layout");
   redirect("/train");
 }
 

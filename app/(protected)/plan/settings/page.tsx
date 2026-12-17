@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getActivePlan, getContext, templateWeeksStatus } from "@/lib/plan/server";
 import { currentTrainingWeek, formatDay, isValidISODate, mondayOf } from "@/lib/plan/dates";
 import { addTemplateWeeks, archivePlan, repeatWeek, setCurrentWeek, setPlanPaused, shiftPlan, updatePlanSettings } from "../actions";
+import BackLink from "@/components/shell/BackLink";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 const label = "mb-1 block text-sm font-medium text-gray-300";
@@ -23,7 +24,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+        <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Plan Settings</h1>
         {searchParams.saved && (
           <p className="mt-1 text-sm text-run-400">
@@ -50,17 +51,17 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
       )}
 
       <form action={updatePlanSettings.bind(null, plan.id)} className={card}>
-        <label className="block"><span className={label}>Plan name</span>
+        <label className="block"><span className={label}>Plan Name</span>
           <input name="name" defaultValue={plan.name} className={input} maxLength={120} />
         </label>
-        <label className="block"><span className={label}>Start date</span>
+        <label className="block"><span className={label}>Start Date</span>
           <input type="date" name="start_date" defaultValue={plan.start_date} required className={input} />
           <span className="mt-1 block text-xs text-gray-500">Changing it moves every unfinished workout by the same number of days. Completed workouts stay where they are.</span>
         </label>
         <label className="block"><span className={label}>Race</span>
           <input name="race_name" defaultValue={plan.race_name ?? ""} placeholder="Race name" className={input} maxLength={120} />
         </label>
-        <label className="block"><span className={label}>Race date</span>
+        <label className="block"><span className={label}>Race Date</span>
           <input type="date" name="race_date" defaultValue={plan.race_date ?? ""} className={input} />
         </label>
         <label className="flex items-center gap-3 text-sm text-gray-300">

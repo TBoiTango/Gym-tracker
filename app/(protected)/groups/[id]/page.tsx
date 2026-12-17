@@ -18,6 +18,7 @@ import {
 import FeedCard, { type CommentRow, type FeedRow } from "@/components/groups/FeedCard";
 import CopyLink from "@/components/groups/CopyLink";
 import MemberToday, { type MemberTodayRow, type WeekTotals } from "@/components/groups/MemberToday";
+import BackLink from "@/components/shell/BackLink";
 import {
   createEvent, createInvite, deleteEvent, deleteGroup, leaveGroup, removeMember,
   revokeInvite, rsvp, setRole, updateGroupDetails,
@@ -73,7 +74,7 @@ export default async function GroupPage({
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
       <div>
-        <Link href="/groups" className="text-sm text-gray-400 hover:text-white">← Groups</Link>
+        <BackLink fallback={"/groups"} className="text-sm text-gray-400 hover:text-white" />
         <div className="mt-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="truncate text-2xl font-semibold tracking-tight">{group.name}</h1>

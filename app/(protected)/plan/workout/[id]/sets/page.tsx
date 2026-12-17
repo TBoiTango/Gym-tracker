@@ -9,6 +9,7 @@ import { formatDay } from "@/lib/plan/dates";
 import type { Exercise } from "@/types";
 import { StrengthEditor, SwimSetsEditor, type ExerciseRow, type SwimRow } from "@/components/plan/SetsEditor";
 import { saveStrengthExercises, saveSwimSets } from "../../../actions";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function EditSetsPage({ params, searchParams }: { params: { id: string }; searchParams: { error?: string } }) {
   const ctx = await getContext();
@@ -41,7 +42,7 @@ export default async function EditSetsPage({ params, searchParams }: { params: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href={`/plan/workout/${w.id}`} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+        <BackLink fallback={`/plan/workout/${w.id}`} className="text-sm text-gray-400 hover:text-white" />
         <p className={`mt-2 text-xs font-semibold uppercase tracking-wider ${d.text}`}>{formatDay(w.scheduled_date, { weekday: "long", month: "long", day: "numeric" })}</p>
         <h1 className="text-2xl font-bold tracking-tight">{w.discipline === "swim" ? "Edit Sets" : "Edit Exercises"}</h1>
         <p className="text-sm text-gray-400">{w.title}</p>

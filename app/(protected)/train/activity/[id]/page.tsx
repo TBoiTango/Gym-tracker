@@ -9,6 +9,7 @@ import { HeartRateChart, LapsTable, ZonesCard } from "@/components/activity/Hear
 import { describeMerged, localDate, type MergeValues } from "@/lib/imports/reconcile";
 import { formatDay } from "@/lib/plan/dates";
 import WorkoutContext from "@/components/health/WorkoutContext";
+import BackLink from "@/components/shell/BackLink";
 
 const DONE: Record<string, string> = {
   linked: "Marked done on your plan.",
@@ -29,7 +30,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string; hrmax?: string } }) {
+export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string; hrmax?: string; delete?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const { supabase, user, units, tz } = ctx;
@@ -67,7 +68,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div className="flex items-center justify-between">
-        <Link href={a.planned_workout_id ? `/plan/workout/${a.planned_workout_id}` : "/train"} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+        <BackLink fallback={a.planned_workout_id ? `/plan/workout/${a.planned_workout_id}` : "/train"} className="text-sm text-gray-400 hover:text-white" />
         <Link href={`/train/activity/${a.id}/edit`} className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:border-gray-500">Edit</Link>
       </div>
       {searchParams.done && DONE[searchParams.done] && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">{DONE[searchParams.done]}</p>}
@@ -201,15 +202,13 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       {a.source === "import:apple_health" && <p className="text-center text-xs text-gray-500">Imported from Apple Health</p>}
       {a.source === "import:file" && <p className="text-center text-xs text-gray-500">Imported from a workout file</p>}
 
-      {a.source !== "strength_session" && (
-        <details className="rounded-2xl border border-gray-800">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Delete Activity</summary>
+      <details id="delete" open={searchParams.delete === "1"} className="scroll-mt-20 rounded-2xl border border-gray-800">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">{a.source === "strength_session" ? "Delete Workout" : "Delete Activity"}</summary>
           <form action={deleteActivity.bind(null, a.id)} className="border-t border-gray-800 p-4">
-            <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}{merges && merges.length > 0 ? " The recordings merged into it won't be imported again either." : ""}</p>
+            <p className="mb-3 text-sm text-gray-400">This permanently deletes the {a.source === "strength_session" ? "workout and all its sets" : "activity"}{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}{merges && merges.length > 0 ? " The recordings merged into it won't be imported again either." : ""}</p>
             <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, Delete It</button>
           </form>
-        </details>
-      )}
+      </details>
     </main>
   );
 }

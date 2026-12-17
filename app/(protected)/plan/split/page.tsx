@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import Card from "@/components/ui/Card";
 import type { PlanData } from "@/types";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function StrengthSplitPage() {
   const supabase = createServerClient();
@@ -24,7 +25,7 @@ export default async function StrengthSplitPage() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
+        <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Strength Split</h1>
         <p className="mt-0.5 text-sm text-gray-400">Your AI-generated lifting days</p>
       </div>

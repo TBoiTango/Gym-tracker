@@ -7,6 +7,7 @@ import type { ExerciseLog } from "@/types";
 import Card from "@/components/ui/Card";
 import PRList from "@/components/analytics/PRList";
 import { isCardioExercise } from "@/lib/exercise-classifier";
+import BackLink from "@/components/shell/BackLink";
 
 export default async function LiftingRecordsPage() {
   const supabase = createServerClient();
@@ -34,7 +35,7 @@ export default async function LiftingRecordsPage() {
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
-      <Link href="/stats" className="text-sm text-gray-400 hover:text-white">← Stats</Link>
+      <BackLink fallback={"/stats"} className="text-sm text-gray-400 hover:text-white" />
       <h1 className="text-2xl font-semibold tracking-tight">Lifting Records</h1>
 
       <Card>

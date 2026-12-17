@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { clearSkips, deleteImported, disconnectAppleHealth } from "./actions";
+import BackLink from "@/components/shell/BackLink";
 
 const NOTES: Record<string, string> = {
   disconnected: "Apple Health disconnected. Your imported workouts are still here.",
@@ -56,7 +57,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
-        <Link href="/settings" className="text-sm text-gray-400 hover:text-white">← Settings</Link>
+        <BackLink fallback={"/settings"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Imported Workouts</h1>
         <p className="mt-1 text-sm text-gray-400">Where your imported workouts came from, and control over them. Workouts you logged by hand are never deleted here.</p>
       </div>

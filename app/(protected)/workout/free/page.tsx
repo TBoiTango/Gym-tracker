@@ -11,6 +11,7 @@ import type { FreeSessionFormat } from "@/app/api/generate-free-session/route";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import Link from "next/link";
+import BackLink from "@/components/shell/BackLink";
 
 const AI_FORMATS: { id: FreeSessionFormat; label: string; emoji: string; description: string }[] = [
   { id: "EMOM",     emoji: "⏱",  label: "EMOM",      description: "Every Minute On the Minute — complete reps, rest what's left" },
@@ -119,9 +120,7 @@ export default function FreeSessionPage() {
 
   return (
     <main className="mx-auto max-w-lg px-4 py-8">
-      <Link href="/dashboard" className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300">
-        ← Dashboard
-      </Link>
+      <BackLink fallback={"/dashboard"} className="mb-6 inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-300" />
 
       {/* ── Pick mode ──────────────────────────────────────────────────────────── */}
       {mode === "pick" && (
