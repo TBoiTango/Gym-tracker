@@ -16,7 +16,7 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.tboitango.workoutbuddy
-      node: 22
+      node: 24
       xcode: latest
       vars:
         XCODE_PROJECT: ios/App/App.xcodeproj
