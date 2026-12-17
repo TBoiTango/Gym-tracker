@@ -58,23 +58,23 @@ export async function GET(req: Request) {
     if (file === "activities.csv") {
       type A = {
         started_at: string; type: string; environment: string | null; title: string | null; duration_s: number | null;
-        distance_m: number | null; elevation_m: number | null; avg_hr: number | null; max_hr: number | null;
+        distance_m: number | null; elevation_m: number | null; avg_hr: number | null; max_hr: number | null; energy_kcal: number | null;
         avg_power_w: number | null; avg_cadence: number | null; rpe: number | null; source: string; notes: string | null;
       };
       const acts = await all<A>(supabase, "activities",
-        "started_at, type, environment, title, duration_s, distance_m, elevation_m, avg_hr, max_hr, avg_power_w, avg_cadence, rpe, source, notes",
+        "started_at, type, environment, title, duration_s, distance_m, elevation_m, avg_hr, max_hr, energy_kcal, avg_power_w, avg_cadence, rpe, source, notes",
         (q) => q.eq("user_id", user.id).order("started_at", { ascending: true }));
       const distLabel = units === "imperial" ? "distance_mi" : "distance_km";
       const body = toCsv(
         ["date", "start_time_utc", "type", "environment", "title", "duration_s", "duration", "distance_m", distLabel,
-         "elevation_m", "avg_hr", "max_hr", "avg_power_w", "avg_cadence", "rpe", "source", "notes"],
+         "elevation_m", "avg_hr", "max_hr", "calories_kcal", "avg_power_w", "avg_cadence", "rpe", "source", "notes"],
         acts.map((a) => {
           const d = a.distance_m == null ? null : Number(a.distance_m);
           return [
             new Date(a.started_at).toLocaleDateString("en-CA", { timeZone: tz }), a.started_at, a.type, a.environment, a.title,
             a.duration_s, a.duration_s == null ? null : formatDuration(a.duration_s), d,
             d == null ? null : Math.round((units === "imperial" ? metresToMiles(d) : d / 1000) * 100) / 100,
-            a.elevation_m == null ? null : Number(a.elevation_m), a.avg_hr, a.max_hr, a.avg_power_w, a.avg_cadence, a.rpe, a.source, a.notes,
+            a.elevation_m == null ? null : Number(a.elevation_m), a.avg_hr, a.max_hr, a.energy_kcal, a.avg_power_w, a.avg_cadence, a.rpe, a.source, a.notes,
           ];
         }),
       );

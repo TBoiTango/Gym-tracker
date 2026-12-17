@@ -43,6 +43,7 @@ export type ActivityRow = {
   distance_m: number | null;
   avg_hr: number | null;
   max_hr: number | null;
+  energy_kcal: number | null; // active energy Apple Health recorded
   source: typeof APPLE_SOURCE;
   external_id: string;
   notes: string | null;
@@ -120,6 +121,7 @@ export function toActivityRow(w: AppleWorkout): ActivityRow {
     distance_m: keepDistance && distance != null ? Math.round(distance * 10) / 10 : null,
     avg_hr: pos(w.avg_hr, 250) == null ? null : Math.round(w.avg_hr!),
     max_hr: pos(w.max_hr, 250) == null ? null : Math.round(w.max_hr!),
+    energy_kcal: pos(w.energy_kcal, 20_000) == null ? null : Math.round(w.energy_kcal!),
     source: APPLE_SOURCE,
     external_id: w.id,
     notes: w.source_name ? `Recorded by ${String(w.source_name).slice(0, 80)} (Apple Health)` : null,

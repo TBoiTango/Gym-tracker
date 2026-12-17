@@ -72,6 +72,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         {["run", "swim", "bike", "walk", "hike"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg speed" : "Pace"} value={pace} />}
         <Stat label="RPE" value={a.rpe != null ? String(a.rpe) : "—"} />
         {(a.avg_hr != null || a.max_hr != null) && <Stat label="Avg / max HR" value={`${a.avg_hr ?? "—"} / ${a.max_hr ?? "—"}`} />}
+        {a.energy_kcal != null && <Stat label="Calories" value={`${a.energy_kcal} kcal`} />}
         {a.avg_power_w != null && <Stat label="Avg power" value={`${a.avg_power_w} W`} />}
         {a.avg_cadence != null && <Stat label="Cadence" value={String(a.avg_cadence)} />}
         {a.elevation_m != null && <Stat label="Elevation" value={units === "imperial" ? `${Math.round(a.elevation_m / 0.3048)} ft` : `${Math.round(a.elevation_m)} m`} />}

@@ -5,7 +5,7 @@
 //  • Merge. An import that is the same session as a workout already in the
 //    log (same kind, times overlap by at least half) is not added a second
 //    time. Instead it fills in the measurements the existing workout is
-//    missing: heart rate, distance, power and the like. Anything already on
+//    missing: heart rate, calories, distance, power and the like. Anything already on
 //    the workout, whether typed by the athlete or from an earlier import, is
 //    kept as it is.
 //
@@ -16,7 +16,7 @@ import { overlapsExisting, type ActivityType } from "@/lib/health/apple";
 import { todayIn, type ISODate } from "@/lib/plan/dates";
 
 /** Measurements an import may add to an existing workout. */
-export const MERGE_FIELDS = ["distance_m", "elevation_m", "avg_hr", "max_hr", "avg_power_w", "avg_cadence", "environment"] as const;
+export const MERGE_FIELDS = ["distance_m", "elevation_m", "avg_hr", "max_hr", "energy_kcal", "avg_power_w", "avg_cadence", "environment"] as const;
 export type MergeField = (typeof MERGE_FIELDS)[number];
 export type MergeValues = Partial<Record<MergeField, number | string>>;
 
@@ -34,6 +34,7 @@ export type ImportRow = {
   max_hr: number | null;
   avg_power_w?: number | null;
   avg_cadence?: number | null;
+  energy_kcal?: number | null;
   source: string;
   external_id: string;
   notes: string | null;
@@ -79,7 +80,7 @@ export function findMatch<T extends LoggedActivity>(row: ImportRow, logged: T[])
 /**
  * The values an import adds to a logged workout: only fields the workout
  * doesn't have yet, and only ones that make sense for it. A strength or
- * mobility session takes heart rate only; a brick takes nothing, because one
+ * mobility session takes heart rate and calories only; a brick takes nothing, because one
  * leg's figures would misdescribe the whole session.
  */
 export function mergeValues(target: LoggedActivity, row: ImportRow): MergeValues {
@@ -89,7 +90,7 @@ export function mergeValues(target: LoggedActivity, row: ImportRow): MergeValues
     const incoming = (row as Record<string, unknown>)[f];
     if (incoming == null || incoming === "") continue;
     if (target[f] != null) continue;
-    if (HR_ONLY_TYPES.has(target.type) && f !== "avg_hr" && f !== "max_hr") continue;
+    if (HR_ONLY_TYPES.has(target.type) && f !== "avg_hr" && f !== "max_hr" && f !== "energy_kcal") continue;
     if (f === "distance_m" && !DISTANCE_TYPES.has(target.type)) continue;
     // Environment only when it fits the workout: pool/open water for swims, indoor/outdoor otherwise.
     if (f === "environment") {
@@ -144,7 +145,7 @@ export function pickLinks(
 }
 
 const LABELS: Record<MergeField, string> = {
-  distance_m: "distance", elevation_m: "elevation", avg_hr: "heart rate", max_hr: "heart rate",
+  distance_m: "distance", elevation_m: "elevation", avg_hr: "heart rate", max_hr: "heart rate", energy_kcal: "calories",
   avg_power_w: "power", avg_cadence: "cadence", environment: "indoor/outdoor",
 };
 

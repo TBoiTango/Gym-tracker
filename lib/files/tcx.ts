@@ -18,7 +18,7 @@ export function parseTcx(xml: string): FileWorkout[] {
     const device = first(body, /<Creator\b[\s\S]*?<Name>([^<]*)<\/Name>/);
 
     let timer = 0, lapDistance = 0, hasLapDistance = false;
-    let hrWeighted = 0, hrTime = 0, lapMaxHr = NaN;
+    let hrWeighted = 0, hrTime = 0, lapMaxHr = NaN, calories = 0;
     let lapStart = NaN;
     const times: number[] = [], alts: number[] = [], hrs: number[] = [], cads: number[] = [], pws: number[] = [];
     let positions = 0, lastTrackDistance = NaN;
@@ -36,6 +36,8 @@ export function parseTcx(xml: string): FileWorkout[] {
       if (ahr > 0 && t > 0) { hrWeighted += ahr * t; hrTime += t; }
       const mhr = num(first(head, /<MaximumHeartRateBpm>\s*<Value>([^<]*)</));
       if (mhr > 0 && !(mhr <= lapMaxHr)) lapMaxHr = mhr;
+      const kcal = num(first(head, /<Calories>([^<]*)</));
+      if (kcal > 0) calories += kcal;
 
       for (const tp of Array.from(lap.matchAll(/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g))) {
         const p = tp[1];
@@ -84,6 +86,7 @@ export function parseTcx(xml: string): FileWorkout[] {
       max_hr: Number.isFinite(lapMaxHr) ? lapMaxHr : hrs.length ? maxOf(hrs) : null,
       avg_power_w: average(pws),
       avg_cadence: cadence != null && type === "run" && cadence < 120 ? cadence * 2 : cadence,
+      energy_kcal: calories > 0 ? calories : null,
       device: device ? decode(device).slice(0, 60) : null,
     });
   }

@@ -7,7 +7,7 @@ import {
 const row = (over: Partial<ImportRow> = {}): ImportRow => ({
   type: "run", environment: "outdoor", title: "Run",
   started_at: "2026-12-15T14:00:00.000Z", ended_at: "2026-12-15T14:45:00.000Z", duration_s: 2700,
-  distance_m: 8000, elevation_m: 60, avg_hr: 148, max_hr: 171, avg_power_w: null, avg_cadence: 172,
+  distance_m: 8000, elevation_m: 60, avg_hr: 148, max_hr: 171, energy_kcal: 520, avg_power_w: null, avg_cadence: 172,
   source: "import:apple_health", external_id: "AAAA-1111", notes: "Recorded by Apple Watch (Apple Health)",
   ...over,
 });
@@ -15,7 +15,7 @@ const logged = (over: Partial<LoggedActivity> = {}): LoggedActivity => ({
   id: "a1", type: "run", source: "manual",
   started_at: "2026-12-15T14:02:00.000Z", ended_at: "2026-12-15T14:44:00.000Z", duration_s: 2520,
   planned_workout_id: null, distance_m: 8050, avg_hr: null, max_hr: null, elevation_m: null,
-  avg_power_w: null, avg_cadence: null, environment: null,
+  avg_power_w: null, avg_cadence: null, environment: null, energy_kcal: null,
   ...over,
 });
 
@@ -41,16 +41,16 @@ describe("findMatch", () => {
 
 describe("mergeValues", () => {
   it("fills only what the logged workout is missing", () => {
-    expect(mergeValues(logged(), row())).toEqual({ elevation_m: 60, avg_hr: 148, max_hr: 171, avg_cadence: 172, environment: "outdoor" });
+    expect(mergeValues(logged(), row())).toEqual({ elevation_m: 60, avg_hr: 148, max_hr: 171, energy_kcal: 520, avg_cadence: 172, environment: "outdoor" });
   });
   it("never overwrites what the athlete entered", () => {
     expect(mergeValues(logged({ avg_hr: 140, environment: "indoor" }), row())).not.toHaveProperty("avg_hr");
     expect(mergeValues(logged({ avg_hr: 140, environment: "indoor" }), row())).not.toHaveProperty("environment");
     expect(mergeValues(logged({ distance_m: 8050 }), row())).not.toHaveProperty("distance_m");
   });
-  it("adds only heart rate to a strength session", () => {
+  it("adds only heart rate and calories to a strength session", () => {
     const session = logged({ type: "strength", source: "strength_session", distance_m: null });
-    expect(mergeValues(session, row({ type: "strength", distance_m: 1200, environment: "indoor" }))).toEqual({ avg_hr: 148, max_hr: 171 });
+    expect(mergeValues(session, row({ type: "strength", distance_m: 1200, environment: "indoor" }))).toEqual({ avg_hr: 148, max_hr: 171, energy_kcal: 520 });
   });
   it("adds nothing to a brick", () => {
     expect(mergeValues(logged({ type: "brick" }), row())).toEqual({});
@@ -116,6 +116,7 @@ describe("pickLinks", () => {
 describe("describeMerged / undoValues", () => {
   it("names what was added", () => {
     expect(describeMerged({ avg_hr: 150, max_hr: 170 })).toBe("heart rate");
+    expect(describeMerged({ avg_hr: 150, energy_kcal: 300 })).toBe("heart rate and calories");
     expect(describeMerged({ avg_hr: 150, distance_m: 5000, avg_power_w: 200 })).toBe("heart rate, distance and power");
     expect(describeMerged({})).toBeNull();
   });

@@ -31,6 +31,7 @@ export type FileWorkout = {
   max_hr: number | null;
   avg_power_w: number | null;
   avg_cadence: number | null;
+  energy_kcal: number | null; // calories the device recorded, never estimated
   device: string | null;
 };
 
@@ -47,6 +48,7 @@ export type FileActivityRow = {
   max_hr: number | null;
   avg_power_w: number | null;
   avg_cadence: number | null;
+  energy_kcal: number | null;
   source: typeof FILE_SOURCE;
   external_id: string;
   notes: string;
@@ -95,6 +97,7 @@ export function toFileActivityRow(w: FileWorkout & { type: ActivityType }): File
     max_hr: roundI(pos(w.max_hr, 250)),
     avg_power_w: roundI(pos(w.avg_power_w, 3000)),
     avg_cadence: roundI(pos(w.avg_cadence, 300)),
+    energy_kcal: roundI(pos(w.energy_kcal, 20_000)),
     source: FILE_SOURCE,
     external_id: fileExternalId(w.type, w.start),
     notes: `Imported from a ${w.format.toUpperCase()} file${w.device ? ` (${w.device.slice(0, 60)})` : ""}`,
@@ -138,7 +141,7 @@ export function parseFileBatch(body: unknown, now = Date.now()): ParsedFileBatch
       Date.parse(w.start as string) <= latest && Date.parse(w.start as string) >= earliest &&
       typeof w.duration_s === "number" && Number.isFinite(w.duration_s) && w.duration_s > 0 && w.duration_s <= 7 * 86400 &&
       optNum(w.distance_m) && optNum(w.elevation_m) && optNum(w.avg_hr) && optNum(w.max_hr) &&
-      optNum(w.avg_power_w) && optNum(w.avg_cadence) &&
+      optNum(w.avg_power_w) && optNum(w.avg_cadence) && optNum(w.energy_kcal) &&
       optStr(w.title, 200) && optStr(w.device, 200);
     if (!ok) { rejected.push(i); return; }
     workouts.push({
@@ -155,6 +158,7 @@ export function parseFileBatch(body: unknown, now = Date.now()): ParsedFileBatch
       max_hr: (w.max_hr ?? null) as number | null,
       avg_power_w: (w.avg_power_w ?? null) as number | null,
       avg_cadence: (w.avg_cadence ?? null) as number | null,
+      energy_kcal: (w.energy_kcal ?? null) as number | null,
       device: (w.device ?? null) as string | null,
     });
   });

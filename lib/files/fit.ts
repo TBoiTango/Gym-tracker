@@ -171,6 +171,7 @@ export function parseFit(buf: ArrayBuffer): FileWorkout[] {
       avg_power_w: s[20] ?? null,
       // FIT stores run cadence as strides per minute; double it to steps.
       avg_cadence: cadence == null ? null : mapped.type === "run" ? cadence * 2 : cadence,
+      energy_kcal: s[11] ?? null, // total_calories
       device,
     });
   }
@@ -200,6 +201,7 @@ export function parseFit(buf: ArrayBuffer): FileWorkout[] {
           max_hr: hrs.length ? maxOf(hrs) : null,
           avg_power_w: average(pws),
           avg_cadence: null,
+          energy_kcal: null,
           device,
         });
       }

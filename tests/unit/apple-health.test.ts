@@ -39,6 +39,11 @@ describe("toActivityRow", () => {
     expect(r.avg_hr).toBeNull();
     expect(r.max_hr).toBeNull();
   });
+  it("keeps the calories Apple Health recorded", () => {
+    expect(toActivityRow({ ...base, energy_kcal: 247.6 }).energy_kcal).toBe(248);
+    expect(toActivityRow({ ...base, energy_kcal: 0 }).energy_kcal).toBeNull();
+    expect(toActivityRow({ ...base, energy_kcal: null }).energy_kcal).toBeNull();
+  });
   it("sets environment from type and metadata", () => {
     expect(toActivityRow({ ...base, type: "runningTreadmill" }).environment).toBe("indoor");
     expect(toActivityRow({ ...base, indoor: false }).environment).toBe("outdoor");

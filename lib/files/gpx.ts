@@ -68,6 +68,7 @@ export function parseGpx(xml: string): FileWorkout[] {
       max_hr: hrs.length ? maxOf(hrs) : null,
       avg_power_w: average(pws),
       avg_cadence: average(cads),
+      energy_kcal: null, // GPX has no calories
       device: device ? decode(device).slice(0, 60) : null,
     });
   }

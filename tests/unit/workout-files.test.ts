@@ -18,11 +18,11 @@ const GPX = `<?xml version="1.0"?>
 const TCX = `<?xml version="1.0"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
  <Activities><Activity Sport="Biking"><Id>2026-11-21T15:00:00Z</Id>
-  <Lap StartTime="2026-11-21T15:00:00Z"><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>15000</DistanceMeters>
+  <Lap StartTime="2026-11-21T15:00:00Z"><TotalTimeSeconds>1800</TotalTimeSeconds><DistanceMeters>15000</DistanceMeters><Calories>400</Calories>
    <AverageHeartRateBpm><Value>130</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>150</Value></MaximumHeartRateBpm>
    <Track><Trackpoint><Time>2026-11-21T15:00:00Z</Time><DistanceMeters>0</DistanceMeters><Cadence>88</Cadence><Extensions><ns3:TPX><ns3:Watts>200</ns3:Watts></ns3:TPX></Extensions></Trackpoint>
    <Trackpoint><Time>2026-11-21T15:30:00Z</Time><DistanceMeters>15000</DistanceMeters><Cadence>92</Cadence><Extensions><ns3:TPX><ns3:Watts>220</ns3:Watts></ns3:TPX></Extensions></Trackpoint></Track></Lap>
-  <Lap StartTime="2026-11-21T15:30:00Z"><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>5000</DistanceMeters>
+  <Lap StartTime="2026-11-21T15:30:00Z"><TotalTimeSeconds>600</TotalTimeSeconds><DistanceMeters>5000</DistanceMeters><Calories>150</Calories>
    <AverageHeartRateBpm><Value>160</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>170</Value></MaximumHeartRateBpm></Lap>
   <Creator><Name>Zwift</Name></Creator>
  </Activity></Activities></TrainingCenterDatabase>`;
@@ -111,17 +111,18 @@ describe("TCX", () => {
     expect(w.avg_power_w).toBe(210);
     expect(w.avg_cadence).toBe(90);
     expect(w.device).toBe("Zwift");
+    expect(w.energy_kcal).toBe(550);
     expect(w.start).toBe("2026-11-21T15:00:00.000Z");
   });
 });
 
 describe("FIT", () => {
   it("reads a session summary", () => {
-    const buf = fitFile([fileId, session("2026-11-22T13:00:00Z", 1, 0, 3000, 10000, [[16, U8, 1, 145], [17, U8, 1, 172], [18, U8, 1, 85], [22, U16, 2, 120]])]);
+    const buf = fitFile([fileId, session("2026-11-22T13:00:00Z", 1, 0, 3000, 10000, [[16, U8, 1, 145], [17, U8, 1, 172], [18, U8, 1, 85], [22, U16, 2, 120], [11, U16, 2, 612]])]);
     const [w] = parseFit(buf);
     expect(w).toMatchObject({
       format: "fit", type: "run", start: "2026-11-22T13:00:00.000Z", end: "2026-11-22T13:50:30.000Z",
-      duration_s: 3000, distance_m: 10000, avg_hr: 145, max_hr: 172, avg_cadence: 170, elevation_m: 120, device: "Garmin",
+      duration_s: 3000, distance_m: 10000, avg_hr: 145, max_hr: 172, avg_cadence: 170, elevation_m: 120, energy_kcal: 612, device: "Garmin",
     });
   });
   it("splits a multisport (brick) file into legs and skips transitions", () => {
@@ -186,12 +187,12 @@ describe("readWorkoutFile", () => {
 describe("rows and checks", () => {
   const base: FileWorkout = {
     format: "fit", type: "run", environment: "pool", title: null, start: "2026-11-22T13:00:42Z", end: "2026-11-22T13:50:00Z",
-    duration_s: 2958.4, distance_m: 0, elevation_m: 12.4, avg_hr: 300, max_hr: 171.6, avg_power_w: null, avg_cadence: 170, device: "Garmin",
+    duration_s: 2958.4, distance_m: 0, elevation_m: 12.4, avg_hr: 300, max_hr: 171.6, avg_power_w: null, avg_cadence: 170, energy_kcal: 0, device: "Garmin",
   };
   it("builds a row: zeros and impossible values become null, ids are stable to the minute", () => {
     const r = toFileActivityRow({ ...base, type: "run" });
     expect(r).toMatchObject({
-      title: "Run", environment: null, duration_s: 2958, distance_m: null, elevation_m: 12, avg_hr: null, max_hr: 172,
+      title: "Run", environment: null, duration_s: 2958, distance_m: null, energy_kcal: null, elevation_m: 12, avg_hr: null, max_hr: 172,
       source: "import:file", external_id: "run:2026-11-22T13:00", notes: "Imported from a FIT file (Garmin)",
     });
     expect(fileExternalId("run", "2026-11-22T13:00:05Z")).toBe(r.external_id);

@@ -33,7 +33,7 @@ export default function PrivacyPage() {
       <H>Apple Health</H>
       <p className="mt-2">
         In the iPhone app you can connect Apple Health. With your permission the app reads your <strong>workouts</strong>{" "}
-        (type, start and end time, duration, distance) and the <strong>heart rate</strong> recorded during them, to add
+        (type, start and end time, duration, distance, active calories) and the <strong>heart rate</strong> recorded during them, to add
         them to your training log. It does not read any other Health data and never writes to Apple Health.
       </p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <H>Workout files</H>
       <p className="mt-2">
         When you import a FIT, GPX or TCX file, it is read on your own device. Only a summary of each workout is saved
-        (type, start and end time, duration, distance, climbing, heart rate, power and cadence). The GPS track, and so
+        (type, start and end time, duration, distance, climbing, heart rate, power, cadence and calories). The GPS track, and so
         your location history, is not uploaded or stored. As with Apple Health, a workout you already logged is filled in rather
         than added twice.
       </p>
