@@ -3,10 +3,11 @@
 // The plugin is loaded on demand so the website bundle stays small.
 "use client";
 
-import { heartRateSummary, MAX_BATCH, type AppleWorkout } from "@/lib/health/apple";
+import { heartRateSummary, PHONE_BATCH, type AppleWorkout } from "@/lib/health/apple";
+import { bucketHeartRate, type Lap } from "@/lib/health/details";
 
 export type SyncResult = {
-  received: number; imported: number; already: number; merged: number; linked: number; deleted_before: number; rejected: number;
+  received: number; imported: number; already: number; detailed?: number; merged: number; linked: number; deleted_before: number; rejected: number;
 };
 
 const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
@@ -58,18 +59,27 @@ export async function requestAppleHealth(): Promise<void> {
 type PluginWorkout = {
   workoutType: string; duration: number; totalDistance?: number; totalEnergyBurned?: number;
   startDate: string; endDate: string; sourceName?: string; platformId?: string; metadata?: Record<string, string>;
+  workoutEvents?: { type: string; date: string; durationSeconds?: number; distanceMeters?: number }[];
 };
 
 async function toAppleWorkout(Health: HealthPlugin, w: PluginWorkout): Promise<AppleWorkout | null> {
   if (!w.platformId) return null;
   let hr: { avg_hr: number | null; max_hr: number | null } = { avg_hr: null, max_hr: null };
+  let trace: [number, number][] | null = null;
+  const startMs = Date.parse(w.startDate);
   try {
     const { samples } = await Health.readSamples({ dataType: "heartRate", startDate: w.startDate, endDate: w.endDate, limit: 20000 });
     hr = heartRateSummary(samples.map((s) => s.value));
+    const pts = bucketHeartRate(samples.map((s) => ({ t: Date.parse(s.startDate), bpm: s.value })), startMs, Date.parse(w.endDate));
+    trace = pts.length >= 2 ? pts : null;
   } catch {
     // No heart-rate permission or no samples: leave it unavailable.
   }
   const m = w.metadata ?? {};
+  const laps: Lap[] = (w.workoutEvents ?? [])
+    .filter((e) => e.type === "lap" && (e.durationSeconds ?? 0) > 0)
+    .slice(0, 200)
+    .map((e) => ({ start_s: Math.max(0, Math.round((Date.parse(e.date) - startMs) / 1000)), duration_s: Math.round(e.durationSeconds!), distance_m: e.distanceMeters ?? null }));
   const indoor = m.HKIndoorWorkout === "1" ? true : m.HKIndoorWorkout === "0" ? false : null;
   const swim = m.HKSwimmingLocationType === "1" ? "pool" : m.HKSwimmingLocationType === "2" ? "open_water" : null;
   return {
@@ -85,6 +95,8 @@ async function toAppleWorkout(Health: HealthPlugin, w: PluginWorkout): Promise<A
     indoor,
     swim_location: swim,
     source_name: w.sourceName ?? null,
+    hr: trace,
+    laps: laps.length ? laps : null,
   };
 }
 
@@ -105,7 +117,7 @@ export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: 
   }
 
   const total: SyncResult = { received: 0, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: 0 };
-  const step = Math.min(MAX_BATCH, 50);
+  const step = PHONE_BATCH;
   for (let i = 0; i < raw.length || (i === 0 && raw.length === 0); i += step) {
     const slice = raw.slice(i, i + step);
     onProgress?.(raw.length ? `Reading workouts ${i + 1}–${i + slice.length} of ${raw.length}…` : "Checking…");

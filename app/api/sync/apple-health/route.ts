@@ -12,7 +12,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
-import { parseBatch, toActivityRow } from "@/lib/health/apple";
+import { APPLE_SOURCE, parseBatch, toActivityRow } from "@/lib/health/apple";
+import { cleanHr, cleanLaps } from "@/lib/health/details";
 import { saveImports, userTimezone } from "@/lib/imports/server";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request" }, { status: 400 });
   }
   const rows = parsed.workouts.map(toActivityRow);
-  const result = { received: rows.length + parsed.rejected, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: parsed.rejected };
+  const result = { detailed: 0, received: rows.length + parsed.rejected, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: parsed.rejected };
 
   if (rows.length) {
     let outcomes;
@@ -49,6 +50,22 @@ export async function POST(req: NextRequest) {
       else result.already++;
       if ((o.status === "imported" || o.status === "merged") && o.linked) result.linked++;
     }
+
+    // Heart-rate trace and laps. Added once per activity and never replaced, so a
+    // re-read fills in workouts imported before this was recorded.
+    const details = outcomes.flatMap((o, i) => {
+      if (!("id" in o) || !o.id) return [];
+      const w = parsed.workouts[i];
+      const hr = cleanHr(w.hr);
+      const laps = cleanLaps(w.laps);
+      if (!hr && !laps) return [];
+      return [{ activity_id: o.id, user_id: user.id, source: APPLE_SOURCE, external_id: w.id, hr, laps }];
+    });
+    if (details.length) {
+      const { error } = await supabase.from("activity_details").upsert(details, { onConflict: "activity_id", ignoreDuplicates: true });
+      if (error) console.error("activity_details", error.message);
+      else result.detailed = details.length;
+    }
   }
 
   await supabase.from("health_connections").upsert(
@@ -56,7 +73,7 @@ export async function POST(req: NextRequest) {
     { onConflict: "user_id,provider" },
   );
 
-  if (result.imported || result.merged) {
+  if (result.imported || result.merged || result.detailed) {
     revalidatePath("/plan", "layout");
     revalidatePath("/train", "layout");
     revalidatePath("/dashboard");

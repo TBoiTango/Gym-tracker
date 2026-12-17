@@ -80,7 +80,7 @@ export default function AppleHealthConnect() {
             type="button"
             disabled={busy}
             onClick={() => run(!conn?.last_synced_at)}
-            className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="w-full rounded-xl bg-accent-500 py-2.5 text-sm font-semibold text-on-color hover:bg-accent-400 disabled:opacity-50"
           >
             {busy ? "Working…" : conn?.last_synced_at ? "Sync now" : "Connect Apple Health"}
           </button>

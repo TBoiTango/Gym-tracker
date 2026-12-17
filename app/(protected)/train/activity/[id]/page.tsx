@@ -3,7 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { disciplineStyle } from "@/lib/disciplines";
 import { formatDistance, formatDuration, formatPace, formatSwimDistance, weightedPace, weightedSwimPace } from "@/lib/units";
-import { deleteActivity, linkPlanned, undoMerge, unlinkPlanned } from "../../actions";
+import { deleteActivity, linkPlanned, saveHrMax, undoMerge, unlinkPlanned } from "../../actions";
+import { cleanHr, cleanLaps } from "@/lib/health/details";
+import { HeartRateChart, LapsTable, ZonesCard } from "@/components/activity/HeartRateDetail";
 import { describeMerged, localDate, type MergeValues } from "@/lib/imports/reconcile";
 import { formatDay } from "@/lib/plan/dates";
 
@@ -25,7 +27,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string } }) {
+export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string; hrmax?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const { supabase, user, units, tz } = ctx;
@@ -33,7 +35,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
   const { data: a } = await supabase.from("activities").select("*").eq("id", params.id).eq("user_id", user.id).maybeSingle();
   if (!a) notFound();
   const day = localDate(a.started_at, tz);
-  const [{ data: segs }, { data: merges }, { data: planned }, { data: open }] = await Promise.all([
+  const [{ data: segs }, { data: merges }, { data: planned }, { data: open }, { data: detail }, { data: prof }] = await Promise.all([
     supabase.from("activity_segments").select("seq, type, duration_s, distance_m").eq("activity_id", a.id).order("seq"),
     supabase.from("activity_merges").select("source, external_id, fields, note, created_at").eq("activity_id", a.id).eq("user_id", user.id).order("created_at"),
     a.planned_workout_id
@@ -43,7 +45,13 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       ? supabase.from("planned_workouts").select("id, title, discipline").eq("user_id", user.id).eq("scheduled_date", day)
           .is("completed_activity_id", null).neq("status", "skipped").order("sort")
       : Promise.resolve({ data: [] as { id: string; title: string; discipline: string }[] }),
+    supabase.from("activity_details").select("hr, laps").eq("activity_id", a.id).eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("hr_max").eq("user_id", user.id).maybeSingle(),
   ]);
+  const hr = cleanHr(detail?.hr);
+  const laps = cleanLaps(detail?.laps);
+  const hrMax = (prof?.hr_max as number | null) ?? null;
+  const kcalPerHour = a.energy_kcal != null && a.duration_s ? Math.round(a.energy_kcal / (a.duration_s / 3600)) : null;
 
   const d = disciplineStyle(a.type === "mobility" ? "recovery" : ["walk", "hike", "soccer"].includes(a.type) ? "other" : a.type);
   const one = [{ seconds: a.duration_s, metres: a.distance_m }];
@@ -72,11 +80,44 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         {["run", "swim", "bike", "walk", "hike"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg speed" : "Pace"} value={pace} />}
         <Stat label="RPE" value={a.rpe != null ? String(a.rpe) : "—"} />
         {(a.avg_hr != null || a.max_hr != null) && <Stat label="Avg / max HR" value={`${a.avg_hr ?? "—"} / ${a.max_hr ?? "—"}`} />}
-        {a.energy_kcal != null && <Stat label="Calories" value={`${a.energy_kcal} kcal`} />}
+        {a.energy_kcal != null && <Stat label="Active calories" value={`${a.energy_kcal} kcal`} />}
+        {kcalPerHour != null && <Stat label="Burn rate" value={`${kcalPerHour} kcal/h`} />}
         {a.avg_power_w != null && <Stat label="Avg power" value={`${a.avg_power_w} W`} />}
         {a.avg_cadence != null && <Stat label="Cadence" value={String(a.avg_cadence)} />}
         {a.elevation_m != null && <Stat label="Elevation" value={units === "imperial" ? `${Math.round(a.elevation_m / 0.3048)} ft` : `${Math.round(a.elevation_m)} m`} />}
       </div>
+
+      {hr && (
+        <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Heart rate</p>
+          <HeartRateChart hr={hr} avg={a.avg_hr} max={a.max_hr} />
+        </section>
+      )}
+      {hr && (
+        <section id="zones" className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Time in zones</p>
+          <ZonesCard hr={hr} hrMax={hrMax} form={
+            <form action={saveHrMax.bind(null, a.id)} className="flex gap-2">
+              <input name="hr_max" type="number" inputMode="numeric" min={120} max={230} defaultValue={hrMax ?? ""} placeholder="Max HR (bpm)"
+                className="min-w-0 flex-1 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm" aria-label="Max heart rate in bpm" />
+              <button className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-on-color hover:bg-accent-400">Save</button>
+            </form>
+          } />
+          {searchParams.hrmax === "bad" && <p className="mt-2 text-xs text-red-400" role="alert">Enter a number between 120 and 230.</p>}
+        </section>
+      )}
+      {!hr && (a.source === "import:apple_health" || merges?.some((m) => m.source === "import:apple_health")) && (
+        <p className="rounded-2xl border border-dashed border-gray-800 p-4 text-xs text-gray-500">
+          Heart-rate graph unavailable for this workout. In the iPhone app, Settings → Apple Health → “Re-check permissions and re-read the last 90 days” adds it if Apple Health has the samples.
+        </p>
+      )}
+
+      {laps && laps.length > 1 && (
+        <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">Laps</p>
+          <LapsTable laps={laps} type={a.type} units={units} />
+        </section>
+      )}
 
       {segs && segs.length > 0 && (
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">

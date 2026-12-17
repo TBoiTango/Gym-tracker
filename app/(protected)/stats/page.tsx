@@ -1,6 +1,8 @@
 // Stats tab — a month-at-a-glance summary in the spirit of Apple/Google Health:
 // distance per sport, strength sessions by split, a 12-month trend and the year so far.
-//   ?m=YYYY-MM (month shown, default this month)   ?metric=swim|bike|run|strength (trend)
+//   ?m=YYYY-MM (month shown, default this month)   ?metric=swim|bike|run|strength|other
+// The selected tile opens that sport's workouts for the month (with heart rate
+// and calories when a device recorded them) and its 12-month trend.
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getContext } from "@/lib/plan/server";
@@ -9,17 +11,36 @@ import {
   type MonthTotals, type Sport, type SplitKey,
 } from "@/lib/stats/monthly";
 import { formatMinutes } from "@/lib/plan/format";
+import { todayIn } from "@/lib/plan/dates";
+import { formatDuration } from "@/lib/units";
 import { metresToMiles, metresToYards } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
 
-type Metric = Sport | "strength";
-const METRICS: Metric[] = ["swim", "bike", "run", "strength"];
+type Metric = Sport | "strength" | "other";
+const METRICS: Metric[] = ["swim", "bike", "run", "strength", "other"];
+const OTHER_LABEL: Record<string, string> = { walk: "Walk", hike: "Hike", soccer: "Soccer", mobility: "Mobility", recovery: "Recovery", other: "Other" };
 const META: Record<Metric, { label: string; noun: string; text: string; bar: string; dot: string }> = {
   swim:     { label: "Swim",     noun: "swim",    text: "text-swim-400",     bar: "bg-swim-500",     dot: "bg-swim-500" },
   bike:     { label: "Bike",     noun: "ride",    text: "text-bike-400",     bar: "bg-bike-500",     dot: "bg-bike-500" },
   run:      { label: "Run",      noun: "run",     text: "text-run-400",      bar: "bg-run-500",      dot: "bg-run-500" },
   strength: { label: "Strength", noun: "workout", text: "text-strength-400", bar: "bg-strength-500", dot: "bg-strength-500" },
+  other:    { label: "Other",    noun: "session", text: "text-recovery-400", bar: "bg-recovery-500", dot: "bg-recovery-500" },
 };
+
+type Act = {
+  id: string; type: string; title: string | null; started_at: string; duration_s: number | null; distance_m: number | null;
+  avg_hr: number | null; max_hr: number | null; energy_kcal: number | null; environment: string | null;
+};
+const inMetric = (a: Act, m: Metric, brickSports: Map<string, Set<string>>) =>
+  m === "other" ? !["swim", "bike", "run", "strength", "brick"].includes(a.type)
+  : a.type === m || (a.type === "brick" && (brickSports.get(a.id)?.has(m) ?? false));
+
+/** Heart rate averaged over the time of sessions that recorded it (weighted by duration). */
+function weightedHr(list: Act[]): number | null {
+  let s = 0, t = 0;
+  for (const a of list) if (a.avg_hr != null && a.duration_s) { s += a.avg_hr * a.duration_s; t += a.duration_s; }
+  return t ? Math.round(s / t) : null;
+}
 
 /** Distance in display units: swim in yd/m, land in mi/km. */
 function dist(metres: number | null, sport: Sport, units: UnitSystem): { value: string; unit: string } | null {
@@ -39,6 +60,7 @@ const monthName = (m: string, style: "long" | "short" | "narrow" = "long", withY
 /** Value plotted on the trend chart (null = month has sessions but no distance). */
 function metricValue(t: MonthTotals, m: Metric, units: UnitSystem): number | null {
   if (m === "strength") return t.strength;
+  if (m === "other") return t.other;
   const s = t.sports[m];
   if (s.metres == null) return s.sessions ? null : 0;
   if (m === "swim") return units === "imperial" ? metresToYards(s.metres) : s.metres;
@@ -59,9 +81,9 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`); to.setUTCDate(to.getUTCDate() + 1);
 
   const { data: acts } = await supabase
-    .from("activities").select("id, type, title, started_at, duration_s, distance_m")
+    .from("activities").select("id, type, title, started_at, duration_s, distance_m, avg_hr, max_hr, energy_kcal, environment")
     .eq("user_id", user.id).gte("started_at", from.toISOString()).lt("started_at", to.toISOString());
-  const activities = acts ?? [];
+  const activities = (acts ?? []) as Act[];
   const brickStart = new Map(activities.filter((a) => a.type === "brick").map((a) => [a.id, a.started_at]));
   const { data: segs } = brickStart.size
     ? await supabase.from("activity_segments").select("activity_id, type, duration_s, distance_m").in("activity_id", Array.from(brickStart.keys()))
@@ -74,7 +96,26 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
 
   const metric: Metric = METRICS.includes(searchParams.metric as Metric)
     ? (searchParams.metric as Metric)
-    : (METRICS.find((m) => (m === "strength" ? cur.strength : cur.sports[m].sessions) > 0) ?? "run");
+    : (METRICS.find((m) => (m === "strength" ? cur.strength : m === "other" ? cur.other : cur.sports[m].sessions) > 0) ?? "run");
+
+  // Workouts of the selected sport in the selected month, newest first.
+  const brickSports = new Map<string, Set<string>>();
+  for (const sg of segments) brickSports.set(sg.activity_id, (brickSports.get(sg.activity_id) ?? new Set()).add(sg.type));
+  const monthActs = activities
+    .filter((a) => todayIn(tz, new Date(a.started_at)).slice(0, 7) === month && inMetric(a, metric, brickSports))
+    .sort((a, b) => b.started_at.localeCompare(a.started_at));
+  const mSeconds = monthActs.reduce((n, a) => n + (a.duration_s ?? 0), 0);
+  const kcalActs = monthActs.filter((a) => a.energy_kcal != null && a.duration_s);
+  const mKcal = kcalActs.length ? kcalActs.reduce((n, a) => n + a.energy_kcal!, 0) : null;
+  const mKcalH = mKcal != null ? Math.round(mKcal / (kcalActs.reduce((n, a) => n + a.duration_s!, 0) / 3600)) : null;
+  const mHr = weightedHr(monthActs);
+  const mMaxHr = monthActs.reduce<number | null>((m, a) => (a.max_hr != null && (m == null || a.max_hr > m) ? a.max_hr : m), null);
+  const actDist = (a: Act) => {
+    if (a.distance_m == null || a.type === "strength") return null;
+    const d = dist(a.distance_m, a.type === "swim" ? "swim" : "run", units);
+    return d ? `${d.value} ${d.unit}` : null;
+  };
+  const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" });
 
   // Year to date (calendar year of the selected month).
   const year = month.slice(0, 4);
@@ -90,8 +131,8 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
 
   const trend = months.map((m) => ({ m, v: metricValue(totals.get(m)!, metric, units) }));
   const maxTrend = Math.max(1e-9, ...trend.map((t) => t.v ?? 0));
-  const trendUnit = metric === "strength" ? "workouts" : metric === "swim" ? (units === "imperial" ? "yd" : "m") : units === "imperial" ? "mi" : "km";
-  const fmtTrend = (v: number | null) => v == null ? "—" : metric === "strength" || metric === "swim" ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
+  const trendUnit = metric === "strength" ? "workouts" : metric === "other" ? "sessions" : metric === "swim" ? (units === "imperial" ? "yd" : "m") : units === "imperial" ? "mi" : "km";
+  const fmtTrend = (v: number | null) => v == null ? "—" : metric === "strength" || metric === "other" || metric === "swim" ? Math.round(v).toLocaleString("en-US") : v.toFixed(1);
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
@@ -121,7 +162,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           const d = dist(t.metres, s, units);
           const p = dist(prev.sports[s].metres, s, units);
           return (
-            <Link key={s} href={href(month, s)} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === s ? "border-gray-600" : "border-gray-800"}`}>
+            <Link key={s} href={href(month, s)} scroll={false} aria-current={metric === s ? "true" : undefined} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === s ? "border-accent-500 ring-1 ring-accent-500" : "border-gray-800"}`}>
               <p className={`flex items-center gap-1.5 text-xs font-semibold ${META[s].text}`}><span className={`h-1.5 w-1.5 rounded-full ${META[s].dot}`} />{META[s].label}</p>
               <p className="mt-2 tabular text-3xl font-semibold tracking-tight">
                 {d ? d.value : t.sessions ? "—" : "0"}
@@ -136,7 +177,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           );
         })}
 
-        <Link href={href(month, "strength")} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === "strength" ? "border-gray-600" : "border-gray-800"}`}>
+        <Link href={href(month, "strength")} scroll={false} aria-current={metric === "strength" ? "true" : undefined} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === "strength" ? "border-accent-500 ring-1 ring-accent-500" : "border-gray-800"}`}>
           <p className={`flex items-center gap-1.5 text-xs font-semibold ${META.strength.text}`}><span className={`h-1.5 w-1.5 rounded-full ${META.strength.dot}`} />Strength</p>
           <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{cur.strength}<span className="ml-1 text-sm font-medium text-gray-400">{cur.strength === 1 ? "workout" : "workouts"}</span></p>
           <p className="mt-1 text-xs text-gray-500">
@@ -145,62 +186,100 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.strength}</p>
         </Link>
 
-        {/* Steps need a phone/watch source — Apple Health arrives in Phase 2. */}
-        <div className="col-span-2 flex items-center justify-between rounded-2xl border border-dashed border-gray-800 px-4 py-3">
-          <div>
-            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
-            <p className="text-[11px] text-gray-500">Not connected. Steps will come from Apple Health once that&apos;s added.</p>
-          </div>
-          <p className="tabular text-2xl font-semibold text-gray-600">—</p>
+        <Link href={href(month, "other")} scroll={false} aria-current={metric === "other" ? "true" : undefined} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === "other" ? "border-accent-500 ring-1 ring-accent-500" : "border-gray-800"}`}>
+          <p className={`flex items-center gap-1.5 text-xs font-semibold ${META.other.text}`}><span className={`h-1.5 w-1.5 rounded-full ${META.other.dot}`} />Walk &amp; other</p>
+          <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{cur.other}<span className="ml-1 text-sm font-medium text-gray-400">{cur.other === 1 ? "session" : "sessions"}</span></p>
+          <p className="mt-1 text-xs text-gray-500">Walks, hikes, mobility and the rest</p>
+          <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.other}</p>
+        </Link>
+
+        {/* Steps aren't imported yet. */}
+        <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
+          <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+          <p className="tabular text-3xl font-semibold text-gray-600">—</p>
+          <p className="text-[11px] text-gray-500">Not imported from Apple Health yet.</p>
         </div>
       </section>
 
-      {/* Strength split */}
-      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold">Strength split</h2>
-          <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting records →</Link>
+      {/* The selected tile: its workouts this month, then its 12-month trend */}
+      <section id="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & other" : META[metric].label} · {monthName(month)}</h2>
+          {metric === "strength" && <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting records →</Link>}
         </div>
-        {splits.length === 0 ? (
-          <p className="text-sm text-gray-500">No strength workouts in {monthName(month)}.</p>
+
+        <dl className="grid grid-cols-4 gap-2 text-center">
+          <div><dt className="text-[11px] text-gray-500">Time</dt><dd className="tabular font-semibold">{mSeconds ? formatMinutes(mSeconds) : "—"}</dd></div>
+          <div><dt className="text-[11px] text-gray-500">Avg HR</dt><dd className="tabular font-semibold">{mHr ?? "—"}</dd></div>
+          <div><dt className="text-[11px] text-gray-500">Peak HR</dt><dd className="tabular font-semibold">{mMaxHr ?? "—"}</dd></div>
+          <div><dt className="text-[11px] text-gray-500">Active kcal</dt><dd className="tabular font-semibold">{mKcal != null ? mKcal.toLocaleString("en-US") : "—"}</dd></div>
+        </dl>
+        {mKcalH != null && (
+          <p className="-mt-2 text-center text-[11px] text-gray-500">
+            {mKcalH} kcal/h on average{kcalActs.length < monthActs.length && <> · calories recorded on {kcalActs.length} of {monthActs.length}</>}
+          </p>
+        )}
+
+        {monthActs.length === 0 ? (
+          <p className="text-sm text-gray-500">No {metric === "other" ? "sessions" : `${META[metric].noun}s`} in {monthName(month)}.</p>
         ) : (
-          <ul className="space-y-2.5">
-            {splits.map((k) => (
-              <li key={k} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 text-sm">
-                <span className="text-gray-300">{SPLIT_LABEL[k]}</span>
-                <span className="h-2 rounded-full bg-gray-800">
-                  <span className="block h-2 rounded-full bg-strength-500" style={{ width: `${(cur.split[k] / maxSplit) * 100}%` }} />
-                </span>
-                <span className="tabular text-right font-semibold">{cur.split[k]}</span>
-              </li>
-            ))}
+          <ul className="-mx-1 divide-y divide-gray-800">
+            {monthActs.map((a) => {
+              const d = actDist(a);
+              const kh = a.energy_kcal != null && a.duration_s ? Math.round(a.energy_kcal / (a.duration_s / 3600)) : null;
+              return (
+                <li key={a.id}>
+                  <Link href={`/train/activity/${a.id}`} className="flex items-center justify-between gap-3 rounded-lg px-1 py-2.5 hover:bg-gray-800/60">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">
+                        {a.title ?? (metric === "other" ? OTHER_LABEL[a.type] ?? "Session" : META[metric].label)}
+                        {a.environment === "indoor" && <span className="ml-1.5 text-[11px] font-normal text-gray-500">indoor</span>}
+                      </p>
+                      <p className="text-[11px] text-gray-500">
+                        {dayLabel(a.started_at)} · {a.duration_s ? formatDuration(a.duration_s) : "—"}{d && <> · {d}</>}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right text-[11px] leading-4 text-gray-400 tabular">
+                      <p>{a.avg_hr != null ? <><span className="text-red-400">♥</span> {a.avg_hr}{a.max_hr != null && <span className="text-gray-500"> / {a.max_hr}</span>}</> : <span className="text-gray-600">no HR</span>}</p>
+                      <p>{a.energy_kcal != null ? <>{a.energy_kcal} kcal{kh != null && <span className="text-gray-500"> · {kh}/h</span>}</> : <span className="text-gray-600">no kcal</span>}</p>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
-      </section>
 
-      {/* 12-month trend */}
-      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">Last 12 months</h2>
-          <nav className="flex gap-1 rounded-full bg-gray-950 p-1 text-xs font-semibold">
-            {METRICS.map((m) => (
-              <Link key={m} href={href(month, m)} className={`flex items-center rounded-full px-2.5 ${metric === m ? "bg-gray-800 text-white" : "text-gray-500 hover:text-gray-300"}`} style={{ minHeight: 28 }}>
-                {META[m].label}
+        {metric === "strength" && splits.length > 0 && (
+          <div className="border-t border-gray-800 pt-3">
+            <p className="mb-2 text-xs font-semibold text-gray-400">Split</p>
+            <ul className="space-y-2.5">
+              {splits.map((k) => (
+                <li key={k} className="grid grid-cols-[4.5rem_1fr_2rem] items-center gap-3 text-sm">
+                  <span className="text-gray-300">{SPLIT_LABEL[k]}</span>
+                  <span className="h-2 rounded-full bg-gray-800">
+                    <span className="block h-2 rounded-full bg-strength-500" style={{ width: `${(cur.split[k] / maxSplit) * 100}%` }} />
+                  </span>
+                  <span className="tabular text-right font-semibold">{cur.split[k]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="border-t border-gray-800 pt-3">
+          <p className="mb-3 text-xs text-gray-500">
+            Last 12 months · <span className={`tabular text-base font-semibold ${META[metric].text}`}>{fmtTrend(trend[11].v)}</span> {trendUnit} in {monthName(month, "short")}
+          </p>
+          <div className="flex h-28 items-end gap-1.5">
+            {trend.map(({ m, v }) => (
+              <Link key={m} href={href(m)} scroll={false} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" style={{ minHeight: 0 }} title={`${monthName(m, "short", true)}: ${fmtTrend(v)} ${trendUnit}`}>
+                <span className={`w-full rounded-md ${v ? META[metric].bar : "bg-gray-800"} ${m === month ? "" : "opacity-45 group-hover:opacity-80"}`}
+                  style={{ height: `${v ? Math.max(4, (v / maxTrend) * 100) : 3}%` }} />
+                <span className={`text-[10px] ${m === month ? "font-semibold text-white" : "text-gray-600"}`}>{monthName(m, "narrow")}</span>
               </Link>
             ))}
-          </nav>
-        </div>
-        <p className="mb-3 text-xs text-gray-500">
-          <span className={`tabular text-lg font-semibold ${META[metric].text}`}>{fmtTrend(trend[11].v)}</span> {trendUnit} in {monthName(month, "short")}
-        </p>
-        <div className="flex h-32 items-end gap-1.5">
-          {trend.map(({ m, v }) => (
-            <Link key={m} href={href(m)} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" style={{ minHeight: 0 }} title={`${monthName(m, "short", true)}: ${fmtTrend(v)} ${trendUnit}`}>
-              <span className={`w-full rounded-md ${v ? META[metric].bar : "bg-gray-800"} ${m === month ? "" : "opacity-45 group-hover:opacity-80"}`}
-                style={{ height: `${v ? Math.max(4, (v / maxTrend) * 100) : 3}%` }} />
-              <span className={`text-[10px] ${m === month ? "font-semibold text-white" : "text-gray-600"}`}>{monthName(m, "narrow")}</span>
-            </Link>
-          ))}
+          </div>
         </div>
       </section>
 

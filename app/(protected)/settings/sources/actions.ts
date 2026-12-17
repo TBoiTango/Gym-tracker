@@ -77,6 +77,8 @@ export async function deleteImported(fd: FormData) {
       }
     }
   }
+  const { error: e6 } = await supabase.from("activity_details").delete().eq("user_id", user.id).eq("source", src);
+  if (e6) throw new Error(e6.message);
   const { error: e5 } = await supabase.from("activity_merges").delete().eq("user_id", user.id).eq("source", src);
   if (e5) throw new Error(e5.message);
 

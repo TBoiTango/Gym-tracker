@@ -11,6 +11,8 @@
 
 export const APPLE_SOURCE = "import:apple_health";
 export const MAX_BATCH = 200;
+/** Workouts per request from the phone (each may carry a heart-rate trace). */
+export const PHONE_BATCH = 25;
 
 export type ActivityType =
   | "swim" | "bike" | "run" | "strength" | "brick" | "walk" | "hike"
@@ -31,6 +33,8 @@ export type AppleWorkout = {
   indoor?: boolean | null;  // HKIndoorWorkout
   swim_location?: "pool" | "open_water" | null; // HKSwimmingLocationType
   source_name?: string | null; // e.g. "Apple Watch", "Zwift"
+  hr?: unknown;             // [[seconds from start, bpm], ...] (lib/health/details)
+  laps?: unknown;           // [{ start_s, duration_s, distance_m }, ...]
 };
 
 export type ActivityRow = {
@@ -166,7 +170,8 @@ export function parseBatch(body: unknown): ParsedBatch {
       optNum(w.distance_m) && optNum(w.energy_kcal) && optNum(w.avg_hr) && optNum(w.max_hr) &&
       (w.indoor == null || typeof w.indoor === "boolean") &&
       (w.swim_location == null || w.swim_location === "pool" || w.swim_location === "open_water") &&
-      (w.source_name == null || typeof w.source_name === "string");
+      (w.source_name == null || typeof w.source_name === "string") &&
+      (w.hr == null || Array.isArray(w.hr)) && (w.laps == null || Array.isArray(w.laps));
     if (!ok) { rejected++; continue; }
     seen.add(w.id as string);
     workouts.push(w as unknown as AppleWorkout);

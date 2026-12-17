@@ -220,5 +220,24 @@ export async function undoMerge(id: string, formData: FormData) {
   const { error: e2 } = await supabase.from("activity_merges").delete()
     .eq("user_id", user.id).eq("activity_id", id).eq("source", source).eq("external_id", externalId);
   if (e2) throw new Error(e2.message);
+  await supabase.from("activity_details").delete()
+    .eq("user_id", user.id).eq("activity_id", id).eq("source", source).eq("external_id", externalId);
   refreshActivity(id, "undone");
+}
+
+/** Max heart rate for zones, entered by the athlete (never estimated). Blank clears it. */
+export async function saveHrMax(activityId: string | null, formData: FormData) {
+  const supabase = createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const raw = str(formData, "hr_max");
+  const n = raw === "" ? null : Math.round(Number(raw));
+  if (n != null && !(Number.isFinite(n) && n >= 120 && n <= 230)) {
+    redirect(activityId ? `/train/activity/${activityId}?hrmax=bad#zones` : "/stats?hrmax=bad");
+  }
+  const { error } = await supabase.from("profiles").update({ hr_max: n }).eq("user_id", user.id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/train", "layout");
+  revalidatePath("/stats");
+  redirect(activityId ? `/train/activity/${activityId}#zones` : "/stats");
 }
