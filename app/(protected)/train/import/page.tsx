@@ -15,7 +15,7 @@ export default async function ImportFilesPage() {
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Import workout files</h1>
         <p className="mt-1 text-sm text-gray-400">
           Add workouts from any watch, bike computer or app that exports FIT, GPX or TCX files. You'll review them before
-          anything is saved, and workouts already in your log are skipped.
+          anything is saved. A workout already in your log isn't added twice; the file fills in what it's missing (heart rate, power and the like), and a new one marks that day's planned workout done.
         </p>
       </div>
 

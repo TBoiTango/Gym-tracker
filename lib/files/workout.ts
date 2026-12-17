@@ -53,8 +53,9 @@ export type FileActivityRow = {
 };
 
 /** What happened to each workout sent to /api/import/files. */
-export type FileImportStatus = "imported" | "already" | "matched" | "deleted_before" | "rejected";
-export type FileImportResult = { status: FileImportStatus; id?: string; match_id?: string };
+export type FileImportStatus = "imported" | "already" | "merged" | "deleted_before" | "rejected";
+/** id: the workout it is now part of. fields: what a merge added. linked: the planned workout it completed. */
+export type FileImportResult = { status: FileImportStatus; id?: string; fields?: string[]; linked?: string };
 
 export const DEFAULT_TITLES: Record<ActivityType, string> = {
   run: "Run", bike: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", soccer: "Soccer", strength: "Strength",

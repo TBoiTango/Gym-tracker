@@ -12,7 +12,8 @@ type Conn = { last_synced_at: string | null; last_imported: number | null } | nu
 
 function summary(r: SyncResult): string {
   const parts = [`${r.imported} new workout${r.imported === 1 ? "" : "s"} imported`];
-  if (r.matched_manual) parts.push(`${r.matched_manual} skipped because you already logged them`);
+  if (r.merged) parts.push(`${r.merged} added to workout${r.merged === 1 ? "" : "s"} already in your log`);
+  if (r.linked) parts.push(`${r.linked} marked planned workout${r.linked === 1 ? "" : "s"} done`);
   if (r.deleted_before) parts.push(`${r.deleted_before} you deleted earlier stayed deleted`);
   if (r.rejected) parts.push(`${r.rejected} could not be read`);
   return parts.join(" · ");

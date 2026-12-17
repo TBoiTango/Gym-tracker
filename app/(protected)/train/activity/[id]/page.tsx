@@ -3,7 +3,16 @@ import { notFound, redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { disciplineStyle } from "@/lib/disciplines";
 import { formatDistance, formatDuration, formatPace, formatSwimDistance, weightedPace, weightedSwimPace } from "@/lib/units";
-import { deleteActivity } from "../../actions";
+import { deleteActivity, linkPlanned, undoMerge, unlinkPlanned } from "../../actions";
+import { describeMerged, localDate, type MergeValues } from "@/lib/imports/reconcile";
+import { formatDay } from "@/lib/plan/dates";
+
+const DONE: Record<string, string> = {
+  linked: "Marked done on your plan.",
+  unlinked: "Removed from your plan; the planned workout is open again.",
+  undone: "Removed what the import added. It won't be added again.",
+};
+const SOURCE_NAME: Record<string, string> = { "import:apple_health": "Apple Health", "import:file": "a workout file" };
 
 const ENV: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open water" };
 
@@ -16,14 +25,25 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string } }) {
+export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const { supabase, user, units, tz } = ctx;
 
   const { data: a } = await supabase.from("activities").select("*").eq("id", params.id).eq("user_id", user.id).maybeSingle();
   if (!a) notFound();
-  const { data: segs } = await supabase.from("activity_segments").select("seq, type, duration_s, distance_m").eq("activity_id", a.id).order("seq");
+  const day = localDate(a.started_at, tz);
+  const [{ data: segs }, { data: merges }, { data: planned }, { data: open }] = await Promise.all([
+    supabase.from("activity_segments").select("seq, type, duration_s, distance_m").eq("activity_id", a.id).order("seq"),
+    supabase.from("activity_merges").select("source, external_id, fields, note, created_at").eq("activity_id", a.id).eq("user_id", user.id).order("created_at"),
+    a.planned_workout_id
+      ? supabase.from("planned_workouts").select("id, title, scheduled_date").eq("id", a.planned_workout_id).eq("user_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    !a.planned_workout_id && a.source !== "strength_session"
+      ? supabase.from("planned_workouts").select("id, title, discipline").eq("user_id", user.id).eq("scheduled_date", day)
+          .is("completed_activity_id", null).neq("status", "skipped").order("sort")
+      : Promise.resolve({ data: [] as { id: string; title: string; discipline: string }[] }),
+  ]);
 
   const d = disciplineStyle(a.type === "mobility" ? "recovery" : ["walk", "hike", "soccer"].includes(a.type) ? "other" : a.type);
   const one = [{ seconds: a.duration_s, metres: a.distance_m }];
@@ -37,6 +57,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <Link href={a.planned_workout_id ? `/plan/workout/${a.planned_workout_id}` : "/train"} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+      {searchParams.done && DONE[searchParams.done] && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">{DONE[searchParams.done]}</p>}
       {searchParams.saved && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">Saved{a.planned_workout_id ? " and marked on your plan" : ""}.</p>}
 
       <header className={`rounded-2xl border ${d.border} ${d.bgSoft} p-4`}>
@@ -72,6 +93,58 @@ export default async function ActivityPage({ params, searchParams }: { params: {
 
       {a.notes && <p className="whitespace-pre-line rounded-2xl bg-gray-900 p-4 text-sm text-gray-300">{a.notes}</p>}
 
+      {/* Plan */}
+      {planned && (
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-gray-800 bg-gray-900 p-4 text-sm">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">On your plan</p>
+            <Link href={`/plan/workout/${planned.id}`} className="font-semibold hover:underline">{planned.title}</Link>
+            <p className="text-xs text-gray-500">{formatDay(planned.scheduled_date)}</p>
+          </div>
+          {a.source !== "strength_session" && (
+            <form action={unlinkPlanned.bind(null, a.id)}>
+              <button className="rounded-xl border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">Unlink</button>
+            </form>
+          )}
+        </section>
+      )}
+      {!planned && open && open.length > 0 && (
+        <form action={linkPlanned.bind(null, a.id)} className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Was this a planned workout?</p>
+          <div className="flex gap-2">
+            <select name="planned_workout_id" className="min-w-0 flex-1 rounded-xl border border-gray-700 bg-gray-950 px-3 py-2 text-sm" defaultValue={open.length === 1 ? open[0].id : ""}>
+              {open.length > 1 && <option value="">Choose…</option>}
+              {open.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </select>
+            <button className="rounded-xl bg-accent-500 px-4 py-2 text-sm font-semibold text-on-color">Mark done</button>
+          </div>
+          <p className="text-xs text-gray-500">Attaches this workout to {formatDay(day)}&apos;s plan.</p>
+        </form>
+      )}
+
+      {/* Imports merged into this workout */}
+      {merges && merges.length > 0 && (
+        <section className="space-y-2 rounded-2xl border border-gray-800 bg-gray-900 p-4 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Also recorded</p>
+          {merges.map((m) => {
+            const added = describeMerged((m.fields ?? {}) as MergeValues);
+            return (
+              <div key={m.source + m.external_id} className="flex items-start justify-between gap-3">
+                <p className="text-gray-300">
+                  {m.note ?? `Imported from ${SOURCE_NAME[m.source] ?? "another source"}`}.{" "}
+                  <span className="text-gray-500">{added ? `Added ${added}.` : "Nothing new to add."}</span>
+                </p>
+                <form action={undoMerge.bind(null, a.id)}>
+                  <input type="hidden" name="source" value={m.source} />
+                  <input type="hidden" name="external_id" value={m.external_id} />
+                  <button className="shrink-0 text-xs text-gray-400 underline hover:text-white" title="Not the same workout? Remove what it added.">Undo</button>
+                </form>
+              </div>
+            );
+          })}
+        </section>
+      )}
+
       {a.strength_session_id && (
         <Link href={`/workout/${a.strength_session_id}/summary`} className="block rounded-xl border border-gray-700 py-3 text-center text-sm font-semibold text-gray-200">View full session</Link>
       )}
@@ -83,7 +156,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         <details className="rounded-2xl border border-gray-800">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">Delete activity</summary>
           <form action={deleteActivity.bind(null, a.id)} className="border-t border-gray-800 p-4">
-            <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}</p>
+            <p className="mb-3 text-sm text-gray-400">This permanently deletes the activity{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}{merges && merges.length > 0 ? " The recordings merged into it won't be imported again either." : ""}</p>
             <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, delete it</button>
           </form>
         </details>

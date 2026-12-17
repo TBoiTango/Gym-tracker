@@ -2,7 +2,7 @@
 
 // Inside the iPhone app, once Apple Health is connected, quietly pull new
 // workouts when the dashboard opens (at most every 30 minutes). Renders a
-// one-line note only when something was imported. Does nothing on the web.
+// one-line note only when something was imported or added to a workout. Does nothing on the web.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -23,8 +23,12 @@ export default function HealthAutoSync() {
       if (!data?.last_synced_at || Date.now() - Date.parse(data.last_synced_at) < MIN_GAP_MS) return;
       try {
         const r = await syncAppleHealth(data.last_synced_at);
-        if (!cancelled && r.imported > 0) {
-          setNote(`${r.imported} new workout${r.imported === 1 ? "" : "s"} from Apple Health`);
+        if (!cancelled && (r.imported > 0 || r.merged > 0)) {
+          const parts = [];
+          if (r.imported) parts.push(`${r.imported} new workout${r.imported === 1 ? "" : "s"} from Apple Health`);
+          if (r.merged) parts.push(`${r.merged} added to workout${r.merged === 1 ? "" : "s"} you logged`);
+          if (r.linked) parts.push(`${r.linked} planned workout${r.linked === 1 ? "" : "s"} marked done`);
+          setNote(parts.join(" · "));
           router.refresh();
         }
       } catch {

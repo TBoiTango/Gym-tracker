@@ -4,14 +4,16 @@
 // still decided by each member's own share settings.
 //
 // Each workout is saved once (HealthKit UUID = external_id). Workouts the
-// athlete deleted after an earlier import, and workouts they already logged
-// by hand at the same time, are skipped and counted.
+// athlete deleted after an earlier import are skipped. A workout already in
+// the log at the same time (logged by hand, a strength session, a file or
+// another app writing to Health) is merged into it: missing measurements are
+// filled in, nothing is duplicated. New workouts complete the matching planned
+// workout when that is unambiguous (lib/imports).
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createServerClient } from "@/lib/supabase/server";
-import {
-  APPLE_SOURCE, overlapsExisting, parseBatch, toActivityRow, type ExistingActivity,
-} from "@/lib/health/apple";
+import { parseBatch, toActivityRow } from "@/lib/health/apple";
+import { saveImports, userTimezone } from "@/lib/imports/server";
 
 export const dynamic = "force-dynamic";
 const MAX_BODY_BYTES = 512 * 1024;
@@ -31,47 +33,21 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Bad request" }, { status: 400 });
   }
   const rows = parsed.workouts.map(toActivityRow);
-  const result = { received: rows.length + parsed.rejected, imported: 0, already: 0, matched_manual: 0, deleted_before: 0, rejected: parsed.rejected };
+  const result = { received: rows.length + parsed.rejected, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: parsed.rejected };
 
   if (rows.length) {
-    const ids = rows.map((r) => r.external_id);
-    const [{ data: skips, error: e1 }, { data: known, error: e2 }] = await Promise.all([
-      supabase.from("activity_import_skips").select("external_id").eq("user_id", user.id).eq("source", APPLE_SOURCE).in("external_id", ids),
-      supabase.from("activities").select("external_id").eq("user_id", user.id).eq("source", APPLE_SOURCE).in("external_id", ids),
-    ]);
-    if (e1 || e2) return NextResponse.json({ error: (e1 ?? e2)!.message }, { status: 500 });
-    const skipSet = new Set((skips ?? []).map((s) => s.external_id as string));
-    const knownSet = new Set((known ?? []).map((s) => s.external_id as string));
-
-    const fresh = rows.filter((r) => {
-      if (skipSet.has(r.external_id)) { result.deleted_before++; return false; }
-      if (knownSet.has(r.external_id)) { result.already++; return false; }
-      return true;
-    });
-
-    let toInsert = fresh;
-    if (fresh.length) {
-      const from = new Date(Math.min(...fresh.map((r) => Date.parse(r.started_at))) - 86_400_000).toISOString();
-      const to = new Date(Math.max(...fresh.map((r) => Date.parse(r.ended_at))) + 86_400_000).toISOString();
-      const { data: others, error } = await supabase.from("activities")
-        .select("type, started_at, ended_at, duration_s")
-        .eq("user_id", user.id).neq("source", APPLE_SOURCE)
-        .gte("started_at", from).lte("started_at", to).limit(2000);
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      const existing = (others ?? []) as ExistingActivity[];
-      toInsert = fresh.filter((r) => {
-        if (overlapsExisting(r, existing)) { result.matched_manual++; return false; }
-        return true;
-      });
+    let outcomes;
+    try {
+      outcomes = await saveImports(supabase, user.id, rows, await userTimezone(supabase, user.id));
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : "Could not save" }, { status: 500 });
     }
-
-    if (toInsert.length) {
-      const { data: inserted, error } = await supabase.from("activities")
-        .upsert(toInsert.map((r) => ({ ...r, user_id: user.id })), { onConflict: "user_id,source,external_id", ignoreDuplicates: true })
-        .select("id");
-      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-      result.imported = inserted?.length ?? 0;
-      result.already += toInsert.length - result.imported;
+    for (const o of outcomes) {
+      if (o.status === "imported") result.imported++;
+      else if (o.status === "merged") result.merged++;
+      else if (o.status === "deleted_before") result.deleted_before++;
+      else result.already++;
+      if ((o.status === "imported" || o.status === "merged") && o.linked) result.linked++;
     }
   }
 
@@ -80,7 +56,8 @@ export async function POST(req: NextRequest) {
     { onConflict: "user_id,provider" },
   );
 
-  if (result.imported) {
+  if (result.imported || result.merged) {
+    revalidatePath("/plan", "layout");
     revalidatePath("/train", "layout");
     revalidatePath("/dashboard");
     revalidatePath("/stats");

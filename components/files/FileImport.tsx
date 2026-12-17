@@ -9,6 +9,7 @@ import { ACCEPT, readWorkoutFile } from "@/lib/files";
 import { ACTIVITY_TYPES, DEFAULT_TITLES, type FileImportResult, type FileWorkout } from "@/lib/files/workout";
 import type { ActivityType } from "@/lib/health/apple";
 import { disciplineStyle } from "@/lib/disciplines";
+import { describeMerged } from "@/lib/imports/reconcile";
 import { formatDistance, formatDuration, formatSwimDistance } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
 
@@ -19,7 +20,7 @@ type Failed = { file: string; error: string };
 const STATUS: Record<FileImportResult["status"], string> = {
   imported: "Imported",
   already: "Already imported",
-  matched: "Already in your log",
+  merged: "Already in your log",
   deleted_before: "Skipped: you deleted it before",
   rejected: "Couldn't be imported",
 };
@@ -134,8 +135,9 @@ export default function FileImport({ units, tz }: { units: UnitSystem; tz: strin
                   {it.result && (
                     <p className={`mt-1 text-xs ${it.result.status === "imported" ? "text-run-400" : it.result.status === "rejected" ? "text-danger-400" : "text-gray-400"}`}>
                       {STATUS[it.result.status]}
+                      {it.result.status === "merged" && (() => { const added = describeMerged(Object.fromEntries((it.result.fields ?? []).map((f) => [f, 1]))); return added ? <>: added {added}</> : null; })()}
+                      {it.result.linked && <> · planned workout marked done</>}
                       {it.result.id && <> · <Link href={`/train/activity/${it.result.id}`} className="underline">open</Link></>}
-                      {it.result.match_id && <> · <Link href={`/train/activity/${it.result.match_id}`} className="underline">see it</Link></>}
                     </p>
                   )}
                 </div>

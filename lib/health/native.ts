@@ -6,7 +6,7 @@
 import { heartRateSummary, MAX_BATCH, type AppleWorkout } from "@/lib/health/apple";
 
 export type SyncResult = {
-  received: number; imported: number; already: number; matched_manual: number; deleted_before: number; rejected: number;
+  received: number; imported: number; already: number; merged: number; linked: number; deleted_before: number; rejected: number;
 };
 
 const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
@@ -86,7 +86,7 @@ export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: 
     if (!anchor || res.workouts.length === 0) break;
   }
 
-  const total: SyncResult = { received: 0, imported: 0, already: 0, matched_manual: 0, deleted_before: 0, rejected: 0 };
+  const total: SyncResult = { received: 0, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: 0 };
   const step = Math.min(MAX_BATCH, 50);
   for (let i = 0; i < raw.length || (i === 0 && raw.length === 0); i += step) {
     const slice = raw.slice(i, i + step);
@@ -99,7 +99,7 @@ export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: 
     });
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Sync failed (${res.status})`);
     const r = (await res.json()) as SyncResult;
-    for (const k of Object.keys(total) as (keyof SyncResult)[]) total[k] += r[k];
+    for (const k of Object.keys(total) as (keyof SyncResult)[]) total[k] += r[k] ?? 0;
     if (raw.length === 0) break;
   }
   return total;

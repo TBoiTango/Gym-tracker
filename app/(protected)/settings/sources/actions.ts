@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
+import { MERGE_FIELDS, undoValues, type MergeValues } from "@/lib/imports/reconcile";
 
 const SOURCES = ["import:apple_health", "import:file"] as const;
 type Source = (typeof SOURCES)[number];
@@ -39,7 +40,8 @@ export async function disconnectAppleHealth() {
 }
 
 /**
- * Delete every workout imported from one source. They are not remembered as
+ * Delete every workout imported from one source, and take back what that
+ * source added to workouts logged elsewhere. They are not remembered as
  * "deleted", so importing or syncing again brings them back.
  */
 export async function deleteImported(fd: FormData) {
@@ -58,6 +60,25 @@ export async function deleteImported(fd: FormData) {
       .eq("user_id", user.id).in("completed_activity_id", linked.slice(i, i + 200));
     if (error) throw new Error(error.message);
   }
+
+  // Take back what this source added to workouts logged elsewhere (values changed since stay).
+  const { data: merges, error: e4 } = await supabase.from("activity_merges").select("activity_id, fields").eq("user_id", user.id).eq("source", src);
+  if (e4) throw new Error(e4.message);
+  const targets = Array.from(new Set((merges ?? []).map((m) => m.activity_id as string)));
+  for (let i = 0; i < targets.length; i += 200) {
+    const { data: acts, error } = await supabase.from("activities").select(`id, ${MERGE_FIELDS.join(", ")}`).eq("user_id", user.id).in("id", targets.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+    for (const act of (acts ?? []) as unknown as Record<string, unknown>[]) {
+      let clear = {};
+      for (const m of (merges ?? []).filter((x) => x.activity_id === act.id)) clear = { ...clear, ...undoValues(act, (m.fields ?? {}) as MergeValues) };
+      if (Object.keys(clear).length) {
+        const { error: e } = await supabase.from("activities").update(clear).eq("id", act.id as string).eq("user_id", user.id);
+        if (e) throw new Error(e.message);
+      }
+    }
+  }
+  const { error: e5 } = await supabase.from("activity_merges").delete().eq("user_id", user.id).eq("source", src);
+  if (e5) throw new Error(e5.message);
 
   const { error: e2 } = await supabase.from("activities").delete().eq("user_id", user.id).eq("source", src);
   if (e2) throw new Error(e2.message);
