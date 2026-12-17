@@ -8,7 +8,8 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/lib/templates/la-quinta-2027";
 import { buildPlanRows } from "@/lib/templates/build";
 import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
-import { daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
+import { addDays, daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
+import { adaptWorkout, blockLength, overlaps, parseBlock, snapshot, type Snapshot } from "@/lib/plan/blocks";
 import { milesToMetres } from "@/lib/units";
 import { parseStrengthEdit, parseSwimEdit } from "@/lib/plan/steps-edit";
 import { swimTotal } from "@/lib/plan/swim";
@@ -313,4 +314,92 @@ export async function saveStrengthExercises(id: string, formData: FormData) {
   if (error) return back(error.message);
   await logEvent(supabase, user.id, id, "edited", { fields: ["exercises"] });
   done(`/plan/workout/${id}?saved=sets`);
+}
+
+// ── Blocks (Ramadan, vacation, travel…) ─────────────────────────────────────
+
+/**
+ * Add a block to the plan and adapt the unfinished workouts in it. Each
+ * adapted workout keeps its original values in before_block; workouts a
+ * "time off" block clears are kept on the block, so removing it restores them.
+ */
+export async function addPlanBlock(planId: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const back = (msg: string) => redirect(`/plan/blocks?error=${encodeURIComponent(msg)}`);
+  const { data: plan } = await supabase.from("training_plans").select("id").eq("id", planId).eq("user_id", user.id).maybeSingle();
+  if (!plan) return back("Plan not found.");
+  const r = parseBlock((k) => str(formData, k));
+  if (!r.ok) return back(r.error);
+  const b = r.value;
+
+  const { data: existing } = await supabase.from("plan_blocks").select("name, start_date, end_date").eq("plan_id", planId);
+  const clash = (existing ?? []).find((e) => overlaps(e, b));
+  if (clash) return back(`Those dates overlap “${clash.name}”. Change the dates or remove that block first.`);
+
+  const pushDays = b.kind === "off" && b.push_back ? blockLength(b) : 0;
+  const { data: block, error } = await supabase.from("plan_blocks").insert({
+    plan_id: planId, user_id: user.id, name: b.name, kind: b.kind, start_date: b.start_date, end_date: b.end_date,
+    volume_pct: b.kind === "off" ? 100 : b.volume_pct, easy_only: b.kind !== "off" && b.easy_only,
+    has_pool: b.kind !== "modified" || b.has_pool, has_bike: b.kind !== "modified" || b.has_bike, has_gym: b.kind !== "modified" || b.has_gym,
+    push_days: pushDays, note: b.note,
+  }).select("id").single();
+  if (error || !block) return back(error?.message ?? "Could not save the block.");
+
+  if (b.kind === "off") {
+    if (pushDays) {
+      const { error: e } = await supabase.rpc("plan_shift_from", { p_plan: planId, p_from: b.start_date, p_days: pushDays });
+      if (e) return back(e.message);
+    } else {
+      const { data: rows } = await supabase.from("planned_workouts").select("*")
+        .eq("plan_id", planId).eq("user_id", user.id).eq("status", "planned")
+        .gte("scheduled_date", b.start_date).lte("scheduled_date", b.end_date);
+      const list = rows ?? [];
+      if (list.length) {
+        await supabase.from("plan_blocks").update({ removed: list }).eq("id", block.id);
+        await supabase.from("planned_workouts").delete().in("id", list.map((w) => w.id));
+      }
+    }
+  } else {
+    const { data: rows } = await supabase.from("planned_workouts")
+      .select("id, title, discipline, duration_s, distance_m, intensity, instructions, environment, steps")
+      .eq("plan_id", planId).eq("user_id", user.id).eq("status", "planned").is("block_id", null)
+      .gte("scheduled_date", b.start_date).lte("scheduled_date", b.end_date);
+    for (const w of rows ?? []) {
+      const before = snapshot(w as Snapshot);
+      const after = adaptWorkout(before, b);
+      await supabase.from("planned_workouts")
+        .update({ ...after, block_id: block.id, before_block: before, updated_at: new Date().toISOString() })
+        .eq("id", w.id).eq("user_id", user.id);
+      await logEvent(supabase, user.id, w.id, "edited", { block: b.name });
+    }
+  }
+  done(`/plan/blocks?saved=added`);
+}
+
+/** Remove a block and put its workouts back the way they were. */
+export async function removePlanBlock(blockId: string) {
+  const { supabase, user } = await auth();
+  const { data: b } = await supabase.from("plan_blocks").select("*").eq("id", blockId).eq("user_id", user.id).maybeSingle();
+  if (!b) redirect("/plan/blocks");
+
+  if (b.kind === "off") {
+    if (b.push_days > 0) {
+      await supabase.rpc("plan_shift_from", { p_plan: b.plan_id, p_from: addDays(b.start_date, b.push_days), p_days: -b.push_days });
+    } else if (Array.isArray(b.removed) && b.removed.length) {
+      const rows = (b.removed as Record<string, unknown>[]).map((w) => ({ ...w, block_id: null, before_block: null }));
+      await supabase.from("planned_workouts").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    }
+  } else {
+    const { data: rows } = await supabase.from("planned_workouts").select("id, status, before_block")
+      .eq("block_id", blockId).eq("user_id", user.id);
+    for (const w of rows ?? []) {
+      // Finished workouts keep what was actually prescribed that day.
+      const restore = w.status === "planned" && w.before_block ? (w.before_block as Snapshot) : {};
+      await supabase.from("planned_workouts")
+        .update({ ...restore, block_id: null, before_block: null, updated_at: new Date().toISOString() })
+        .eq("id", w.id).eq("user_id", user.id);
+    }
+  }
+  await supabase.from("plan_blocks").delete().eq("id", blockId).eq("user_id", user.id);
+  done(`/plan/blocks?saved=removed`);
 }

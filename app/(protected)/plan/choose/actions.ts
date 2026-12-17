@@ -29,12 +29,18 @@ export async function createPlanFromCatalog(fd: FormData) {
 
   if (await hasActivePlan(ctx.supabase, ctx.user.id)) return back("You already have an active plan. Archive it in Plan settings first.");
 
+  const raceStart = s(fd, "race_start_date");
+  if (mode === "race" && raceStart && (!isValidISODate(raceStart) || raceStart >= date)) return back("Pick a start date before the race.");
+  const taper = Number(s(fd, "taper")) || undefined;
   const g = generate(plan, {
     level,
     strength: fd.get("strength") === "on",
     units: ctx.units,
     today: ctx.today,
-    ...(mode === "race" ? { raceDate: date, raceName: s(fd, "race_name").slice(0, 80) } : { startDate: date }),
+    taper,
+    ...(mode === "race"
+      ? { raceDate: date, raceName: s(fd, "race_name").slice(0, 80), ...(raceStart ? { startDate: raceStart } : {}) }
+      : { startDate: date }),
   });
   if ("error" in g) return back(g.error);
 

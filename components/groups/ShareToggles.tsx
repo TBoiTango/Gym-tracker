@@ -24,9 +24,8 @@ export default function ShareToggles({ value }: { value: ShareSettings }) {
         </label>
       ))}
       <p className="pt-1 text-xs text-gray-500">
-        Group owners and admins see exactly what everyone else sees, nothing more. Weight, steps and GPS routes will
-        get their own switches once those can be synced from Apple Health. Workouts imported from Strava are never shown to
-        others, because Strava's terms don't allow it.
+        Group owners and admins see exactly what everyone else sees, nothing more. Weight and heart-rate traces are never
+        shared. Workouts imported from Strava are never shown to others, because Strava's terms don't allow it.
       </p>
     </fieldset>
   );

@@ -54,6 +54,7 @@ describe("shareFromForm", () => {
     fd.set("share_plan", "on");
     expect(shareFromForm(fd)).toEqual({
       share_workouts: true, share_distance: false, share_duration: false, share_heart: false, share_plan: true,
+      share_routine: false, share_steps: false,
     });
   });
 });
@@ -77,5 +78,14 @@ describe("next paths", () => {
   it("only invite links survive sign-up", () => {
     expect(isInvitePath("/groups/join/" + "a".repeat(64))).toBe(true);
     expect(isInvitePath("/settings")).toBe(false);
+  });
+});
+
+describe("default sharing", () => {
+  it("steps start off, routine starts on", async () => {
+    const { DEFAULT_SHARE, shareArgs } = await import("@/lib/groups");
+    expect(DEFAULT_SHARE.share_steps).toBe(false);
+    expect(DEFAULT_SHARE.share_routine).toBe(true);
+    expect(shareArgs(DEFAULT_SHARE)).toMatchObject({ p_share_steps: false, p_share_routine: true });
   });
 });

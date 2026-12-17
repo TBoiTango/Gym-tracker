@@ -1,4 +1,6 @@
-// A group: feed, consistency leaderboard, calendar and members.
+// A group: today (each member's day and week), feed, consistency leaderboard,
+// calendar and members. Groups aren't tied to a plan: everyone follows their
+// own plan and race.
 // All shared data comes from the group_* database functions, which return only
 // what each member has chosen to share with this group.
 import Link from "next/link";
@@ -15,20 +17,22 @@ import {
 } from "@/lib/groups";
 import FeedCard, { type CommentRow, type FeedRow } from "@/components/groups/FeedCard";
 import CopyLink from "@/components/groups/CopyLink";
+import MemberToday, { type MemberTodayRow, type WeekTotals } from "@/components/groups/MemberToday";
 import {
   createEvent, createInvite, deleteEvent, deleteGroup, leaveGroup, removeMember,
   revokeInvite, rsvp, setRole, updateGroupDetails,
 } from "../actions";
 
-type Tab = "feed" | "board" | "events" | "members";
+type Tab = "today" | "feed" | "board" | "events" | "members";
 const TABS: { key: Tab; label: string }[] = [
-  { key: "feed", label: "Feed" }, { key: "board", label: "Leaderboard" },
+  { key: "today", label: "Today" }, { key: "feed", label: "Feed" }, { key: "board", label: "Board" },
   { key: "events", label: "Calendar" }, { key: "members", label: "Members" },
 ];
 
 type Member = {
   user_id: string; name: string; role: GroupRole; joined_at: string; is_me: boolean;
   share_workouts: boolean; share_distance: boolean; share_duration: boolean; share_heart: boolean; share_plan: boolean;
+  share_routine: boolean; share_steps: boolean;
   plan_name: string | null; race_name: string | null; race_date: string | null;
 };
 
@@ -47,18 +51,22 @@ export default async function GroupPage({
   const { supabase, user, today, tz, units } = ctx;
   const groupId = params.id;
 
-  const [{ data: group }, { data: memberData }] = await Promise.all([
+  const [{ data: group }, { data: memberData }, { data: flagData }] = await Promise.all([
     supabase.from("groups").select("id, name, description, race_name, race_date").eq("id", groupId).maybeSingle(),
     supabase.rpc("group_member_list", { p_group: groupId }),
+    supabase.from("group_members").select("user_id, share_routine, share_steps").eq("group_id", groupId),
   ]);
   if (!group) notFound(); // not a member (RLS) or no such group
-  const members = (memberData ?? []) as Member[];
+  const flags = new Map((flagData ?? []).map((f) => [f.user_id as string, f]));
+  const members = ((memberData ?? []) as Member[]).map((m) => ({
+    ...m, share_routine: !!flags.get(m.user_id)?.share_routine, share_steps: !!flags.get(m.user_id)?.share_steps,
+  }));
   const me = members.find((m) => m.is_me);
   const myRole: GroupRole = me?.role ?? "member";
   const isAdmin = myRole === "owner" || myRole === "admin";
   const names = new Map(members.map((m) => [m.user_id, m.name]));
 
-  const tab: Tab = TABS.some((t) => t.key === searchParams.tab) ? (searchParams.tab as Tab) : "feed";
+  const tab: Tab = TABS.some((t) => t.key === searchParams.tab) ? (searchParams.tab as Tab) : "today";
   const daysToRace = group.race_date && group.race_date >= today ? daysBetween(today, group.race_date) : null;
   const error = groupErrorMessage(searchParams.error);
 
@@ -83,13 +91,13 @@ export default async function GroupPage({
         </div>
       </div>
 
-      <nav aria-label="Group sections" className="grid grid-cols-4 gap-1 rounded-2xl border border-gray-800 bg-gray-900 p-1">
+      <nav aria-label="Group sections" className="grid grid-cols-5 gap-1 rounded-2xl border border-gray-800 bg-gray-900 p-1">
         {TABS.map((t) => (
           <Link
             key={t.key}
-            href={`/groups/${groupId}${t.key === "feed" ? "" : `?tab=${t.key}`}`}
+            href={`/groups/${groupId}${t.key === "today" ? "" : `?tab=${t.key}`}`}
             aria-current={tab === t.key ? "page" : undefined}
-            className={`rounded-xl py-2 text-center text-sm font-medium ${
+            className={`rounded-xl py-2 text-center text-xs font-medium sm:text-sm ${
               tab === t.key ? "bg-gray-800 text-white" : "text-gray-400 hover:text-white"
             }`}
           >
@@ -100,6 +108,7 @@ export default async function GroupPage({
 
       {error && <p className="rounded-xl border border-danger-500/40 bg-danger-500/10 p-3 text-sm text-danger-300">{error}</p>}
 
+      {tab === "today" && <TodayTab groupId={groupId} today={today} tz={tz} units={units} me={me} />}
       {tab === "feed" && <FeedTab groupId={groupId} userId={user.id} isAdmin={isAdmin} names={names} units={units} tz={tz} me={me} />}
       {tab === "board" && <BoardTab groupId={groupId} period={searchParams.period === "month" ? "month" : "week"} today={today} tz={tz} units={units} />}
       {tab === "events" && <EventsTab groupId={groupId} userId={user.id} isAdmin={isAdmin} names={names} tz={tz} today={today} />}
@@ -154,6 +163,33 @@ async function FeedTab({ groupId, userId, isAdmin, names, units, tz, me }: {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+// ── Today ───────────────────────────────────────────────────────────────────
+async function TodayTab({ groupId, today, tz, units, me }: {
+  groupId: string; today: string; tz: string; units: "imperial" | "metric"; me: Member | undefined;
+}) {
+  const ctx = await getContext();
+  if (!ctx) return null;
+  const { from, to } = boardRange("week", today);
+  const [{ data: rows }, { data: board }] = await Promise.all([
+    ctx.supabase.rpc("group_today", { p_group: groupId, p_tz: tz }),
+    ctx.supabase.rpc("group_leaderboard", { p_group: groupId, p_from: from, p_to: to, p_tz: tz }),
+  ]);
+  const totals = new Map(((board ?? []) as (BoardRow & WeekTotals)[]).map((r) => [r.user_id, r]));
+  const list = (rows ?? []) as MemberTodayRow[];
+  return (
+    <section className="space-y-3">
+      <ul className="space-y-3">
+        {list.map((m) => <MemberToday key={m.user_id} m={m} totals={totals.get(m.user_id)} units={units} />)}
+      </ul>
+      <p className="text-xs text-gray-500">
+        Everyone follows their own plan and race. Each person&apos;s day and week are in their own time zone; totals count
+        Monday to today. {me && !me.share_steps && <>Your steps aren&apos;t shared here. </>}
+        <Link href={`/groups/${groupId}/sharing`} className="underline">Change what you share</Link>
+      </p>
     </section>
   );
 }
@@ -522,7 +558,8 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
 
 function ShareChips({ m }: { m: Member | undefined }) {
   if (!m) return null;
-  const shared = SHARE_CATEGORIES.filter((c) => m[c.key] && (c.key === "share_workouts" || m.share_workouts));
+  // Routine and steps don't depend on sharing workouts; the other categories do.
+  const shared = SHARE_CATEGORIES.filter((c) => m[c.key] && (["share_workouts", "share_routine", "share_steps"].includes(c.key) || m.share_workouts));
   return (
     <p className="mt-1 flex flex-wrap gap-1">
       {shared.length === 0 ? (

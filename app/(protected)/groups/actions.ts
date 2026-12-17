@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getContext } from "@/lib/plan/server";
 import { isValidISODate, zonedTimeToUtc } from "@/lib/plan/dates";
-import { isReaction, shareFromForm } from "@/lib/groups";
+import { isReaction, shareArgs, shareFromForm } from "@/lib/groups";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = /^[0-9a-f]{64}$/;
@@ -45,13 +45,12 @@ export async function createGroup(fd: FormData) {
   const raceDate = str(fd, "race_date", 10);
   if (!name) redirect("/groups?error=name");
   const s = shareFromForm(fd);
-  const { data, error } = await supabase.rpc("create_group", {
+  const { data, error } = await supabase.rpc("create_group_v2", {
     p_name: name,
     p_description: str(fd, "description", 300),
     p_race_name: str(fd, "race_name", 80),
     p_race_date: isValidISODate(raceDate) ? raceDate : null,
-    p_share_workouts: s.share_workouts, p_share_distance: s.share_distance, p_share_duration: s.share_duration,
-    p_share_heart: s.share_heart, p_share_plan: s.share_plan,
+    ...shareArgs(s),
   });
   if (error || !data) redirect(`/groups?error=${code(error?.message)}`);
   revalidatePath("/groups");
@@ -114,11 +113,7 @@ export async function joinGroup(token: string, fd: FormData) {
   if (!TOKEN.test(token)) redirect("/groups?error=invite");
   const { supabase } = await client();
   const s = shareFromForm(fd);
-  const { data, error } = await supabase.rpc("join_group", {
-    p_token: token,
-    p_share_workouts: s.share_workouts, p_share_distance: s.share_distance, p_share_duration: s.share_duration,
-    p_share_heart: s.share_heart, p_share_plan: s.share_plan,
-  });
+  const { data, error } = await supabase.rpc("join_group_v2", { p_token: token, ...shareArgs(s) });
   if (error || !data) redirect(`/groups/join/${token}?error=${code(error?.message)}`);
   revalidatePath("/groups");
   redirect(groupUrl(String(data)));
@@ -129,11 +124,7 @@ export async function updateSharing(groupId: string, fd: FormData) {
   if (!UUID.test(groupId)) redirect("/groups");
   const { supabase } = await client();
   const s = shareFromForm(fd);
-  const { error } = await supabase.rpc("update_group_sharing", {
-    p_group: groupId,
-    p_share_workouts: s.share_workouts, p_share_distance: s.share_distance, p_share_duration: s.share_duration,
-    p_share_heart: s.share_heart, p_share_plan: s.share_plan,
-  });
+  const { error } = await supabase.rpc("update_group_sharing_v2", { p_group: groupId, ...shareArgs(s) });
   if (error) redirect(`/groups/${groupId}/sharing?error=${code(error.message)}`);
   revalidatePath(`/groups/${groupId}`);
   redirect(`/groups/${groupId}/sharing?saved=1`);
@@ -186,11 +177,11 @@ export async function addComment(groupId: string, activityId: string, fd: FormDa
   if (!UUID.test(groupId) || !UUID.test(activityId)) redirect("/groups");
   const { supabase, user } = await client();
   const body = str(fd, "body", 500);
-  if (!body) redirect(groupUrl(groupId, undefined, `error=comment#a-${activityId}`));
+  if (!body) redirect(groupUrl(groupId, "feed", `&error=comment#a-${activityId}`));
   const { error } = await supabase.from("group_comments").insert({ group_id: groupId, activity_id: activityId, user_id: user.id, body });
-  if (error) redirect(groupUrl(groupId, undefined, `error=${code(error.message)}`));
+  if (error) redirect(groupUrl(groupId, "feed", `&error=${code(error.message)}`));
   revalidatePath(`/groups/${groupId}`);
-  redirect(`${groupUrl(groupId)}#a-${activityId}`);
+  redirect(`${groupUrl(groupId, "feed")}#a-${activityId}`);
 }
 
 export async function deleteComment(groupId: string, commentId: string) {

@@ -18,7 +18,7 @@ export default async function GroupSharingPage({ params, searchParams }: {
   const [{ data: group }, { data: mine }] = await Promise.all([
     ctx.supabase.from("groups").select("id, name").eq("id", params.id).maybeSingle(),
     ctx.supabase.from("group_members")
-      .select("share_workouts, share_distance, share_duration, share_heart, share_plan")
+      .select("share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps")
       .eq("group_id", params.id).eq("user_id", ctx.user.id).maybeSingle(),
   ]);
   if (!group || !mine) notFound();
@@ -31,6 +31,7 @@ export default async function GroupSharingPage({ params, searchParams }: {
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">What you share</h1>
         <p className="mt-1 text-sm text-gray-400">
           Only with members of {group.name}. Each group has its own settings, and changes take effect straight away.
+          Group owners and admins see exactly what everyone else sees.
         </p>
       </div>
       {searchParams.saved && <p className="rounded-xl border border-run-500/40 bg-run-500/10 p-3 text-sm text-run-300">Saved.</p>}

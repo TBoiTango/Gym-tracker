@@ -74,6 +74,14 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
         <p className="text-xs text-gray-500">To repeat a different week, open it in the calendar and follow the Plan settings link there.</p>
       </section>
 
+      <section className={card}>
+        <div>
+          <p className="font-semibold">Ramadan, vacation or travel</p>
+          <p className="text-sm text-gray-400">Add a block for those dates and choose a lighter week, a modified routine (no pool, bike or gym) or time off. Removing the block puts everything back.</p>
+        </div>
+        <Link href="/plan/blocks" className={secondary + " block text-center"}>Manage blocks</Link>
+      </section>
+
       <form action={shiftPlan.bind(null, plan.id)} className={card}>
         <div>
           <p className="font-semibold">Shift the plan</p>

@@ -9,7 +9,7 @@ import { disciplineStyle } from "@/lib/disciplines";
 import { formatDistance, formatSwimDistance } from "@/lib/units";
 import { swimTotal } from "@/lib/plan/swim";
 import {
-  getCatalogPlan, LEVEL_LABEL, LEVELS, planWeeks, summary, weekMinutes, type Level,
+  getCatalogPlan, LEVEL_LABEL, LEVELS, planWeeks, summary, TAPER_CHOICES, weekMinutes, type Level,
 } from "@/lib/templates/catalog";
 import type { TemplateWeek } from "@/lib/templates/types";
 import type { UnitSystem } from "@/lib/preferences";
@@ -93,6 +93,11 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
               <span className="block text-xs text-gray-500">
                 The plan starts {plan.weeks} weeks before. If the race is sooner, the earliest weeks are left out and you start today.
               </span>
+              <span className="block pt-1 text-xs font-medium text-gray-300">Start on a different date (optional)</span>
+              <input type="date" name="race_start_date" min={ctx.today} className={input} aria-label="Start date for race plan" />
+              <span className="block text-xs text-gray-500">
+                Starting later leaves out the earliest weeks; starting earlier adds extra easy base weeks in front. You still peak for race day.
+              </span>
             </label>
             <label className="block space-y-2 rounded-xl border border-gray-800 p-3">
               <span className="flex items-center gap-2 text-sm">
@@ -103,6 +108,16 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
               <span className="block text-xs text-gray-500">The last day becomes a goal event: a time trial or any race you find.</span>
             </label>
           </fieldset>
+
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-gray-300">Taper</span>
+            <select name="taper" defaultValue={String(plan.taper)} className={input}>
+              {TAPER_CHOICES.filter((t) => t <= plan.weeks - 3).map((t) => (
+                <option key={t} value={t}>{t === 1 ? "Race week only" : `${t} weeks, race week included`}{t === plan.taper ? " (recommended)" : ""}</option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-gray-500">How long training eases off before the race.</span>
+          </label>
 
           {plan.strengthOptional ? (
             <label className="flex items-start gap-3 text-sm">

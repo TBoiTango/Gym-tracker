@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { daysBetween } from "@/lib/plan/dates";
-import { ALL_SHARED, groupErrorMessage } from "@/lib/groups";
+import { DEFAULT_SHARE, groupErrorMessage } from "@/lib/groups";
 import ShareToggles from "@/components/groups/ShareToggles";
 import { joinGroup } from "../../actions";
 
@@ -66,7 +66,7 @@ export default async function JoinGroupPage({ params, searchParams }: { params: 
             Switch off anything you'd rather keep to yourself. You can change this any time from the group.
           </p>
         </div>
-        <ShareToggles value={ALL_SHARED} />
+        <ShareToggles value={DEFAULT_SHARE} />
         <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">
           Join and share
         </button>

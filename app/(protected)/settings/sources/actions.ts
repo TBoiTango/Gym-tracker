@@ -87,6 +87,7 @@ export async function deleteImported(fd: FormData) {
   const { error: e3 } = await supabase.from("activity_import_skips").delete().eq("user_id", user.id).eq("source", src);
   if (e3) throw new Error(e3.message);
   if (src === "import:apple_health") {
+    await supabase.from("daily_steps").delete().eq("user_id", user.id).eq("source", src);
     await supabase.from("health_connections").update({ last_imported: 0 }).eq("user_id", user.id).eq("provider", "apple_health");
   }
   refresh("deleted");

@@ -24,8 +24,14 @@ export type Choice = {
   /** Race mode: the race date (the plan counts back from it). */
   raceDate?: ISODate;
   raceName?: string;
-  /** No race: week 1 starts on the Monday of this date; the goal event is the last Sunday. */
+  /**
+   * No race: week 1 starts on the Monday of this date; the goal event is the last Sunday.
+   * With a race: start on this date instead of the full plan length before the race
+   * (later drops the earliest weeks; earlier adds extra base weeks).
+   */
   startDate?: ISODate;
+  /** Taper weeks, race week included (1–3). Defaults to the plan's own. */
+  taper?: number;
   today: ISODate;
 };
 
@@ -33,12 +39,20 @@ export type Generated = {
   template: PlanTemplate;
   start: ISODate;        // first day with workouts
   weeks: number;         // weeks actually in the plan
-  skipped: number;       // early weeks left out because the race is sooner than the full plan
+  skipped: number;       // early weeks left out because the race is sooner than the full plan (or you start later)
+  extra: number;         // base weeks added in front because you start earlier than the plan needs
 };
 
 /** The weeks of a plan, before dates. Race week only has sessions before race day. */
-export function planWeeks(p: CatalogPlan, c: Pick<Choice, "level" | "strength" | "units">, raceDay = 6, raceName = p.raceName): TemplateWeek[] {
-  const curve = loadCurve(p.weeks, p.taper, p.start[c.level]);
+export const TAPER_CHOICES = [1, 2, 3] as const;
+export const taperOf = (p: CatalogPlan, c: Pick<Choice, "taper">) =>
+  c.taper && (TAPER_CHOICES as readonly number[]).includes(c.taper) ? Math.min(c.taper, p.weeks - 3) : p.taper;
+
+/** Most extra base weeks added in front when you start earlier than the plan needs. */
+export const MAX_EXTRA_WEEKS = 30;
+
+export function planWeeks(p: CatalogPlan, c: Pick<Choice, "level" | "strength" | "units" | "taper">, raceDay = 6, raceName = p.raceName): TemplateWeek[] {
+  const curve = loadCurve(p.weeks, taperOf(p, c), p.start[c.level]);
   return curve.map((pt, i) => {
     const ctx: WeekCtx = {
       week: i + 1, weeks: p.weeks, level: c.level, phase: pt.phase, f: pt.f, recovery: pt.recovery,
@@ -92,20 +106,36 @@ export function generate(p: CatalogPlan, c: Choice): Generated | { error: string
   }
 
   // Race sooner than the full plan: leave out the earliest weeks and start now.
+  const taper = taperOf(p, c);
   let start: ISODate = c.startDate ?? weekOne;
   let skipped = 0;
+  let extra = 0;
   const thisMonday = mondayOf(c.today);
-  if (weekOne < thisMonday) {
-    skipped = daysBetween(weekOne, thisMonday) / 7;
-    if (p.weeks - skipped < p.taper + 3) {
-      return { error: `That race is only ${p.weeks - skipped} weeks away. This plan needs at least ${p.taper + 3}; pick a later race or a shorter plan.` };
+  // With a race, the first Monday you can train: your chosen start, never before this week.
+  const firstMonday = race && c.startDate && mondayOf(c.startDate) > thisMonday ? mondayOf(c.startDate) : thisMonday;
+  if (race && c.startDate && weekOne > firstMonday) {
+    // Starting earlier than the plan needs: repeat its opening base block in front.
+    extra = daysBetween(firstMonday, weekOne) / 7;
+    if (extra > MAX_EXTRA_WEEKS) {
+      return { error: `That start date is ${extra} weeks earlier than this plan needs. Pick a start within ${MAX_EXTRA_WEEKS} weeks of ${weekOne}.` };
+    }
+    const block = weeks.slice(0, Math.max(1, Math.min(4, weeks.length - taper)));
+    const lead = Array.from({ length: extra }, (_, i) => {
+      const w = block[i % block.length];
+      return { ...w, label: w.is_recovery ? "Lighter week" : "Base" };
+    });
+    weeks = [...lead, ...weeks].map((w, i) => ({ ...w, week: i + 1 }));
+    weekOne = firstMonday;
+  } else if (weekOne < firstMonday) {
+    skipped = daysBetween(weekOne, firstMonday) / 7;
+    if (p.weeks - skipped < taper + 3) {
+      return { error: `That leaves only ${p.weeks - skipped} weeks before the race. This plan needs at least ${taper + 3}; pick an earlier start, a later race or a shorter plan.` };
     }
     weeks = weeks.slice(skipped).map((w, i) => ({ ...w, week: i + 1 }));
-    weekOne = thisMonday;
-    start = c.today;
-  } else if (start < c.today) {
-    start = c.today;
+    weekOne = firstMonday;
   }
+  if (race) start = c.startDate && c.startDate > weekOne ? c.startDate : weekOne;
+  if (start < c.today) start = c.today;
 
   const template: PlanTemplate = {
     key: `catalog:${p.key}:${c.level}`,
@@ -117,7 +147,7 @@ export function generate(p: CatalogPlan, c: Choice): Generated | { error: string
     phases: phases(weeks, weekOne),
     milestones: [],
   };
-  return { template, start, weeks: weeks.length, skipped };
+  return { template, start, weeks: weeks.length, skipped, extra };
 }
 
 /** Consecutive weeks with the same label family become a phase, with their hour range. */

@@ -116,7 +116,7 @@ export default async function SourcesPage({ searchParams }: { searchParams: { do
                 <input type="hidden" name="source" value={s.key} />
                 <p className="text-xs text-gray-400">
                   This permanently removes the {s.count} workout{s.count === 1 ? "" : "s"} imported from it ({s.key === "import:file" ? "your files are not touched" : "they stay in Apple Health"}).
-                  Planned workouts they completed go back to &ldquo;planned&rdquo;.{s.merged > 0 && <> What {s.name} filled in on {s.merged} workout{s.merged === 1 ? "" : "s"} you logged is removed; the workouts themselves stay.</>} You can import them again later.
+                  Planned workouts they completed go back to &ldquo;planned&rdquo;.{s.merged > 0 && <> What {s.name} filled in on {s.merged} workout{s.merged === 1 ? "" : "s"} you logged is removed; the workouts themselves stay.</>} {s.key === "import:apple_health" && <> Synced daily steps are removed too.</>} You can import them again later.
                 </p>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" name="confirm" className="h-4 w-4" /> {s.count > 0 ? <>Yes, delete {s.count} workout{s.count === 1 ? "" : "s"}</> : <>Yes, remove what it filled in</>}

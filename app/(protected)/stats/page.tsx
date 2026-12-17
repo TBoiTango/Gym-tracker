@@ -76,6 +76,13 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const month = isValidMonth(searchParams.m) && searchParams.m <= thisMonth ? searchParams.m : thisMonth;
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11)); // oldest → selected
 
+  // Daily steps for the month (only days Apple Health had data for).
+  const { data: stepRows } = await supabase.from("daily_steps").select("day, steps")
+    .eq("user_id", user.id).gte("day", `${month}-01`).lte("day", `${month}-31`);
+  const stepDays = (stepRows ?? []) as { day: string; steps: number }[];
+  const stepAvg = stepDays.length ? Math.round(stepDays.reduce((t, r) => t + r.steps, 0) / stepDays.length) : null;
+  const stepToday = month === thisMonth ? stepDays.find((r) => r.day === today)?.steps ?? null : null;
+
   // Fetch a day either side of the window so every time zone is covered.
   const from = new Date(`${months[0]}-01T00:00:00Z`); from.setUTCDate(from.getUTCDate() - 1);
   const to = new Date(`${shiftMonth(month, 1)}-01T00:00:00Z`); to.setUTCDate(to.getUTCDate() + 1);
@@ -193,12 +200,21 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.other}</p>
         </Link>
 
-        {/* Steps aren't imported yet. */}
-        <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
-          <p className="text-xs font-semibold text-gray-400">Daily steps</p>
-          <p className="tabular text-3xl font-semibold text-gray-600">—</p>
-          <p className="text-[11px] text-gray-500">Not imported from Apple Health yet.</p>
-        </div>
+        {stepAvg != null ? (
+          <div className="flex flex-col justify-between rounded-2xl border border-gray-800 bg-gray-900 p-4">
+            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+            <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{stepAvg.toLocaleString("en-US")}<span className="ml-1 text-sm font-medium text-gray-400">avg</span></p>
+            <p className="mt-1 text-xs text-gray-500">
+              {stepToday != null ? <>Today {stepToday.toLocaleString("en-US")} · </> : null}{plural(stepDays.length, "day")} from Apple Health
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
+            <p className="text-xs font-semibold text-gray-400">Daily steps</p>
+            <p className="tabular text-3xl font-semibold text-gray-600">—</p>
+            <p className="text-[11px] text-gray-500">No steps from Apple Health for this month. They sync with your workouts in the iPhone app.</p>
+          </div>
+        )}
       </section>
 
       {/* The selected tile: its workouts this month, then its 12-month trend */}

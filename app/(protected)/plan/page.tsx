@@ -50,9 +50,14 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
             {currentPhase && <> · {currentPhase.name}</>}
           </p>
         </div>
-        <Link href="/plan/settings" className="shrink-0 rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">
-          Plan settings
-        </Link>
+        <div className="flex shrink-0 gap-2">
+          <Link href="/plan/blocks" className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">
+            Blocks
+          </Link>
+          <Link href="/plan/settings" className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">
+            Plan settings
+          </Link>
+        </div>
       </div>
 
       {plan.status === "paused" && (
@@ -112,11 +117,13 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
   const monday = mondayOf(anchor);
   const sunday = addDays(monday, 6);
 
-  const [{ data: rows }, { data: weekMeta }] = await Promise.all([
+  const [{ data: rows }, { data: weekMeta }, { data: weekBlocks }] = await Promise.all([
     supabase.from("planned_workouts").select(WORKOUT_COLUMNS)
       .eq("user_id", userId).or(`plan_id.eq.${planId},plan_id.is.null`).gte("scheduled_date", monday).lte("scheduled_date", sunday)
       .order("scheduled_date").order("sort"),
     supabase.from("plan_weeks").select("week_number, label, is_recovery, notes").eq("plan_id", planId),
+    supabase.from("plan_blocks").select("id, name, kind, start_date, end_date, note")
+      .eq("plan_id", planId).lte("start_date", sunday).gte("end_date", monday).order("start_date"),
   ]);
   const workouts = (rows ?? []) as PlannedWorkout[];
   const contentWeek = workouts.find((w) => w.plan_week != null)?.plan_week ?? null;
@@ -155,6 +162,13 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
         </div>
       )}
       {meta?.notes && <p className="rounded-xl bg-gray-900 px-3 py-2 text-xs text-gray-400">{meta.notes}</p>}
+      {(weekBlocks ?? []).map((b) => (
+        <Link key={b.id} href="/plan/blocks" className="block rounded-xl border border-recovery-500/40 bg-recovery-500/10 px-3 py-2 text-sm text-recovery-400 hover:border-recovery-500">
+          <span className="font-semibold">{b.name}</span>
+          <span className="text-xs"> · {formatDay(b.start_date, { month: "short", day: "numeric" })} – {formatDay(b.end_date, { month: "short", day: "numeric" })} · {b.kind === "off" ? "Time off" : b.kind === "modified" ? "Modified routine" : "Lighter"}</span>
+          {b.note && <span className="mt-0.5 block text-xs text-gray-400">{b.note}</span>}
+        </Link>
+      ))}
 
       <ol className="space-y-3">
         {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {

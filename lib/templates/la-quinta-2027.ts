@@ -106,11 +106,11 @@ const weeks: TemplateWeek[] = TABLE.map(([week, monBike, tueSwim, wedRun, thuSwi
     week,
     workouts,
     is_recovery: recovery,
-    label: recovery ? "Recovery week" : week === 8 ? "Ramadan adjustment (provisional)" : undefined,
+    label: recovery ? "Recovery week" : week === 8 ? "Lighter week" : undefined,
     notes: recovery
       ? "Planned recovery week: shorter sessions, lighter lifting, Thursday off."
       : week === 8
-        ? "Provisional Ramadan adjustment. Shift rides and lifting after iftar if fasting."
+        ? "A lighter week before the maintenance block. Fasting, travel or time off? Add a block in Plan → Blocks."
         : undefined,
   };
 });
@@ -125,7 +125,7 @@ export const LA_QUINTA_2027: PlanTemplate = {
   weeks,
   phases: [
     { name: "Foundation", start_date: "2026-12-21", end_date: "2027-01-31", hours_min: 3, hours_max: 5 },
-    { name: "Ramadan / Maintenance", start_date: "2027-02-01", end_date: "2027-03-14", hours_min: 3, hours_max: 5, notes: "Maintain fitness; don't force progression." },
+    { name: "Maintenance", start_date: "2027-02-01", end_date: "2027-03-14", hours_min: 3, hours_max: 5, notes: "Maintain fitness; don't force progression." },
     { name: "Aerobic Base", start_date: "2027-03-15", end_date: "2027-04-30", hours_min: 5, hours_max: 7 },
     { name: "Endurance Build", start_date: "2027-05-01", end_date: "2027-06-30", hours_min: 6, hours_max: 8 },
     { name: "Structured Triathlon Build", start_date: "2027-07-01", end_date: "2027-08-31", hours_min: 8, hours_max: 10, notes: "Short brick runs begin." },

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { daysBetween } from "@/lib/plan/dates";
-import { ALL_SHARED, ROLE_LABEL, groupErrorMessage, type GroupRole } from "@/lib/groups";
+import { DEFAULT_SHARE, ROLE_LABEL, groupErrorMessage, type GroupRole } from "@/lib/groups";
 import ShareToggles from "@/components/groups/ShareToggles";
 import { createGroup } from "./actions";
 
@@ -105,7 +105,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { err
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">What you share with this group</p>
-            <ShareToggles value={ALL_SHARED} />
+            <ShareToggles value={DEFAULT_SHARE} />
           </div>
           <button className="w-full rounded-xl bg-accent-500 px-5 py-3 font-semibold text-on-color hover:bg-accent-400">
             Create group

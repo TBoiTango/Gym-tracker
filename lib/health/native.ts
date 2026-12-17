@@ -5,9 +5,12 @@
 
 import { heartRateSummary, PHONE_BATCH, type AppleWorkout } from "@/lib/health/apple";
 import { bucketHeartRate, type Lap } from "@/lib/health/details";
+import { STEPS_FIRST_DAYS, toDaySteps } from "@/lib/health/steps";
 
 export type SyncResult = {
   received: number; imported: number; already: number; detailed?: number; merged: number; linked: number; deleted_before: number; rejected: number;
+  /** Days of step counts sent; null when steps couldn't be read (no permission or an error). */
+  stepDays?: number | null;
 };
 
 const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
@@ -53,7 +56,7 @@ export async function appleHealthAvailable(): Promise<boolean> {
 
 /** Shows Apple's permission sheet (only the first time; iOS remembers the answer). */
 export async function requestAppleHealth(): Promise<void> {
-  await (await plugin()).Health.requestAuthorization({ read: ["workouts", "heartRate"] });
+  await (await plugin()).Health.requestAuthorization({ read: ["workouts", "heartRate", "steps"] });
 }
 
 type PluginWorkout = {
@@ -129,8 +132,40 @@ export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: 
     });
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Sync failed (${res.status})`);
     const r = (await res.json()) as SyncResult;
-    for (const k of Object.keys(total) as (keyof SyncResult)[]) total[k] += r[k] ?? 0;
+    for (const k of ["received", "imported", "already", "detailed", "merged", "linked", "deleted_before", "rejected"] as const) {
+      total[k] = (total[k] ?? 0) + (r[k] ?? 0);
+    }
     if (raw.length === 0) break;
   }
+  onProgress?.("Reading steps…");
+  total.stepDays = await syncSteps(Health, lastSyncedAt);
   return total;
+}
+
+/**
+ * Daily step totals since the last sync (a few days of overlap, since a watch
+ * can sync late). HealthKit merges iPhone and Watch so steps aren't counted
+ * twice. Days without data are left out, so they show as unavailable, not 0.
+ * Never throws: a steps problem must not fail the workout sync.
+ */
+async function syncSteps(Health: HealthPlugin, lastSyncedAt: string | null): Promise<number | null> {
+  try {
+    // Asks only the first time (iOS remembers); people who connected before steps existed see it once.
+    await Health.requestAuthorization({ read: ["steps"] });
+    const from = lastSyncedAt
+      ? new Date(Date.parse(lastSyncedAt) - OVERLAP_DAYS * 86_400_000)
+      : new Date(Date.now() - STEPS_FIRST_DAYS * 86_400_000);
+    from.setHours(0, 0, 0, 0); // whole local days
+    const { samples } = await Health.queryAggregated({
+      dataType: "steps", startDate: from.toISOString(), endDate: new Date().toISOString(), bucket: "day", aggregation: "sum",
+    });
+    const days = toDaySteps(samples);
+    if (!days.length) return 0;
+    const res = await fetch("/api/sync/steps", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days }),
+    });
+    return res.ok ? days.length : null;
+  } catch {
+    return null;
+  }
 }

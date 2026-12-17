@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CATALOG, LEVELS, generate, planWeeks, summary, weekMinutes } from "@/lib/templates/catalog";
 import { buildPlanRows } from "@/lib/templates/build";
 import { swimTotal } from "@/lib/plan/swim";
-import { addDays, weekdayIndex } from "@/lib/plan/dates";
+import { addDays, mondayOf, weekdayIndex } from "@/lib/plan/dates";
 
 const TODAY = "2026-12-16"; // a Wednesday
 
@@ -105,5 +105,40 @@ describe("plan catalog", () => {
       // eslint-disable-next-line no-console
       console.log(`${p.key.padEnd(13)} ${l.padEnd(12)} ${s.weeks}w ${s.sessions}/wk ${s.hoursStart}→${s.hoursPeak}h bike ${s.longestBikeMin}m run ${s.longestRunMin}m/${s.longestRunMiles}mi`);
     }
+  });
+});
+
+describe("your own start date and taper", () => {
+  const p = CATALOG.find((x) => x.key === "tri-703")!;
+  const raceDate = addDays(mondayOf(TODAY), 7 * (p.weeks + 10) + 6); // plan would begin 11 weeks from this Monday
+
+  it("a friend starting later skips the earliest weeks but races on the same day", () => {
+    const start = addDays(mondayOf(TODAY), 7 * 14); // 3 weeks after the plan would begin
+    const g = generate(p, { level: "beginner", strength: true, units: "imperial", raceDate, startDate: start, today: TODAY });
+    if ("error" in g) throw new Error(g.error);
+    expect(g.skipped).toBe(3);
+    expect(g.start).toBe(start);
+    const rows = buildPlanRows(g.template, g.start);
+    expect(rows.workouts.every((w) => w.scheduled_date >= start)).toBe(true);
+    expect(rows.workouts.at(-1)!.scheduled_date).toBe(raceDate);
+  });
+
+  it("starting earlier adds base weeks in front", () => {
+    const start = addDays(mondayOf(TODAY), 7);
+    const g = generate(p, { level: "beginner", strength: true, units: "imperial", raceDate, startDate: start, today: TODAY });
+    if ("error" in g) throw new Error(g.error);
+    expect(g.extra).toBe(10);
+    expect(g.weeks).toBe(p.weeks + 10);
+    const rows = buildPlanRows(g.template, g.start);
+    expect(rows.workouts[0].scheduled_date >= start).toBe(true);
+    expect(rows.workouts.at(-1)!.scheduled_date).toBe(raceDate);
+    expect(rows.weeks.map((w) => w.week_number)).toEqual(Array.from({ length: g.weeks }, (_, i) => i + 1));
+  });
+
+  it("taper length changes the last weeks", () => {
+    const one = planWeeks(p, { level: "beginner", strength: true, units: "imperial", taper: 1 });
+    const three = planWeeks(p, { level: "beginner", strength: true, units: "imperial", taper: 3 });
+    expect(one.filter((w) => w.label === "Taper").length).toBe(0);
+    expect(three.filter((w) => w.label === "Taper").length).toBe(2);
   });
 });
