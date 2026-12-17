@@ -12,10 +12,11 @@ export type SyncResult = {
 const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
 const OVERLAP_DAYS = 3;       // later syncs re-read a few days, in case a watch synced late
 
+/** True inside the iPhone app. Reads the bridge Capacitor injects into the page, so it can't hang. */
 export async function isNativeIos(): Promise<boolean> {
   if (typeof window === "undefined") return false;
-  const { Capacitor } = await import("@capacitor/core");
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string } }).Capacitor;
+  return !!cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios";
 }
 
 async function plugin() {
@@ -23,13 +24,26 @@ async function plugin() {
   return Health;
 }
 
-export async function appleHealthAvailable(): Promise<boolean> {
-  if (!(await isNativeIos())) return false;
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} didn't answer within ${ms / 1000} s`)), ms))]);
+}
+
+export type HealthStatus = { state: "web" } | { state: "ready" } | { state: "unavailable"; reason: string };
+
+/** Whether Apple Health can be used here, and if not, why. Always settles. */
+export async function appleHealthStatus(): Promise<HealthStatus> {
   try {
-    return (await (await plugin()).isAvailable()).available;
-  } catch {
-    return false;
+    if (!(await isNativeIos())) return { state: "web" };
+    const Health = await withTimeout(plugin(), 8000, "Loading the Health plugin");
+    const r = await withTimeout(Health.isAvailable(), 8000, "Apple Health");
+    return r.available ? { state: "ready" } : { state: "unavailable", reason: "Apple Health isn't available on this device." };
+  } catch (e) {
+    return { state: "unavailable", reason: e instanceof Error ? e.message : String(e) };
   }
+}
+
+export async function appleHealthAvailable(): Promise<boolean> {
+  return (await appleHealthStatus()).state === "ready";
 }
 
 /** Shows Apple's permission sheet (only the first time; iOS remembers the answer). */

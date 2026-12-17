@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { appleHealthAvailable, requestAppleHealth, syncAppleHealth, type SyncResult } from "@/lib/health/native";
+import { appleHealthStatus, requestAppleHealth, syncAppleHealth, type HealthStatus, type SyncResult } from "@/lib/health/native";
 import { timeAgo } from "@/lib/groups";
 
 type Conn = { last_synced_at: string | null; last_imported: number | null } | null;
@@ -20,14 +20,14 @@ function summary(r: SyncResult): string {
 }
 
 export default function AppleHealthConnect() {
-  const [native, setNative] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<HealthStatus | null>(null);
   const [conn, setConn] = useState<Conn>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
-    appleHealthAvailable().then(setNative);
+    appleHealthStatus().then(setStatus);
     createClient().from("health_connections").select("last_synced_at, last_imported").eq("provider", "apple_health").maybeSingle()
       .then(({ data }) => setConn(data ?? null));
   }, []);
@@ -57,7 +57,15 @@ export default function AppleHealthConnect() {
         </p>
       </div>
 
-      {native === null ? null : !native ? (
+      {status === null ? (
+        <p className="text-sm text-gray-500">Checking…</p>
+      ) : status.state === "unavailable" ? (
+        <div className="space-y-2">
+          <p className="text-sm text-red-400" role="alert">Apple Health couldn&apos;t be reached: {status.reason}</p>
+          <button type="button" onClick={() => { setStatus(null); appleHealthStatus().then(setStatus); }}
+            className="w-full rounded-xl border border-gray-700 py-2.5 text-sm font-semibold hover:bg-gray-800">Try again</button>
+        </div>
+      ) : status.state === "web" ? (
         <p className="text-sm text-gray-400">
           {conn?.last_synced_at
             ? <>Last synced from your iPhone {timeAgo(conn.last_synced_at)}. Open the iPhone app to sync again.</>
