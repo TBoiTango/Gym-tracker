@@ -30,11 +30,11 @@ export type MetricInfo = {
 };
 
 export const METRIC_INFO: Record<MetricKey, MetricInfo> = {
-  resting_hr:       { label: "Resting heart rate", unit: "bpm", decimals: 0, better: "down", range: [25, 150], about: "Your heart rate at rest, measured by your watch or ring. It tends to drop as fitness improves and rise with fatigue, illness or poor sleep." },
-  hrv:              { label: "Heart-rate variability", unit: "ms", decimals: 0, better: "up", range: [1, 300], about: "Variation between heartbeats (SDNN), mostly measured overnight. Compare it with your own normal, not other people's." },
-  vo2max:           { label: "VO₂ max", unit: "mL/kg/min", decimals: 1, better: "up", range: [10, 95], about: "Apple's estimate of your aerobic fitness, from outdoor walks and runs with heart rate." },
+  resting_hr:       { label: "Resting heart rate", unit: "bpm", decimals: 0, better: "down", range: [25, 150], about: "Your heart rate at rest. From an Apple Watch when you wear one; with a ring such as Oura, it's your lowest 5-minute average heart rate while asleep, worked out from the heart rate the ring shares with Apple Health (the same way Oura calculates it). It tends to drop as fitness improves and rise with fatigue, illness or poor sleep." },
+  hrv:              { label: "Heart-rate variability", unit: "ms", decimals: 0, better: "up", range: [1, 300], about: "Variation between heartbeats (SDNN), mostly measured overnight. Compare it with your own normal, not other people's. An Apple Watch shares it with Apple Health; Oura doesn't." },
+  vo2max:           { label: "VO₂ max", unit: "mL/kg/min", decimals: 1, better: "up", range: [10, 95], about: "Apple's estimate of your aerobic fitness, from outdoor walks and runs with an Apple Watch. Oura doesn't share one with Apple Health." },
   respiratory_rate: { label: "Respiratory rate", unit: "breaths/min", decimals: 1, better: null, range: [4, 60], about: "Breaths per minute while you sleep." },
-  spo2:             { label: "Blood oxygen", unit: "%", decimals: 0, better: null, range: [50, 100], about: "Blood oxygen saturation, where your device measures it." },
+  spo2:             { label: "Blood oxygen", unit: "%", decimals: 0, better: null, range: [50, 100], about: "Blood oxygen saturation, from devices that share it with Apple Health (such as some Apple Watch models). Oura doesn't." },
   active_kcal:      { label: "Active energy", unit: "kcal", decimals: 0, better: null, range: [0, 15000], about: "Calories burned through movement and exercise in the day (not food)." },
   exercise_min:     { label: "Exercise minutes", unit: "min", decimals: 0, better: null, range: [0, 1440], about: "Minutes of brisk activity, as Apple counts them." },
   sleep_min:        { label: "Sleep", unit: "h", decimals: 1, better: "up", range: [0, 1440], about: "Time asleep, from the one source that recorded the most sleep that night, so a watch and a ring aren't added together." },
@@ -239,4 +239,60 @@ export function weeklyTraining(
     const r = rows.get(w)!;
     return { ...r, hours: Math.round(r.hours * 10) / 10 };
   });
+}
+
+// ── Resting heart rate from overnight heart rate ───────────────────────────
+// Rings such as Oura write sleep and minute-by-minute heart rate to Apple
+// Health, but not a resting heart rate. Where Apple Health has none for a day,
+// it's worked out the way Oura does: the lowest 5-minute average heart rate
+// while asleep.
+
+export type SleepWindow = { day: ISODate; start: string; end: string };
+const ASLEEP = new Set(["asleep", "light", "deep", "rem"]);
+
+/** Each night's time asleep (first to last asleep segment), from the source that recorded the most sleep. */
+export function sleepWindows(samples: Sample[]): SleepWindow[] {
+  const nights = new Map<ISODate, Map<string, { mins: number; start: string; end: string }>>();
+  for (const x of samples) {
+    if (!ASLEEP.has(x.sleepState ?? "")) continue;
+    const mins = (Date.parse(x.endDate) - Date.parse(x.startDate)) / 60000;
+    if (!Number.isFinite(mins) || mins <= 0 || mins > 1440) continue;
+    const day = sleepDay(x.endDate);
+    const src = x.sourceName ?? "unknown";
+    const bySrc = nights.get(day) ?? new Map();
+    const t = bySrc.get(src);
+    bySrc.set(src, t
+      ? { mins: t.mins + mins, start: x.startDate < t.start ? x.startDate : t.start, end: x.endDate > t.end ? x.endDate : t.end }
+      : { mins, start: x.startDate, end: x.endDate });
+    nights.set(day, bySrc);
+  }
+  return Array.from(nights, ([day, bySrc]) => {
+    const best = Array.from(bySrc.values()).sort((a, b) => b.mins - a.mins)[0];
+    return { day, start: best.start, end: best.end };
+  }).sort((a, b) => a.day.localeCompare(b.day));
+}
+
+/**
+ * Lowest 5-minute average heart rate within a sleep window. Needs at least an
+ * hour of readings, and at least 3 readings in the 5 minutes, otherwise null.
+ */
+export function lowestFiveMinuteHr(hr: Sample[], window: { start: string; end: string }): number | null {
+  const s = Date.parse(window.start), e = Date.parse(window.end);
+  const pts = hr
+    .map((x) => ({ t: Date.parse(x.startDate), v: x.value }))
+    .filter((p) => Number.isFinite(p.t) && p.t >= s && p.t <= e && Number.isFinite(p.v) && p.v >= 25 && p.v <= 220)
+    .sort((a, b) => a.t - b.t);
+  if (pts.length < 2 || pts.at(-1)!.t - pts[0].t < 60 * 60_000) return null;
+  let best: number | null = null;
+  let j = 0, sum = 0;
+  for (let i = 0; i < pts.length; i++) {
+    while (j < pts.length && pts[j].t < pts[i].t + 5 * 60_000) { sum += pts[j].v; j++; }
+    const n = j - i;
+    if (n >= 3) {
+      const m = sum / n;
+      if (best == null || m < best) best = m;
+    }
+    sum -= pts[i].v;
+  }
+  return best == null ? null : Math.round(best);
 }

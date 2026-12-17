@@ -211,6 +211,12 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
                           </p>
                         </div>
                       )}
+                      {info.about && (
+                        <details className="mt-1 text-[11px] text-gray-500">
+                          <summary className="cursor-pointer">About this</summary>
+                          <p className="mt-1">{info.about}</p>
+                        </details>
+                      )}
                     </>
                   ) : (
                     <p className="mt-1 text-sm text-gray-500">

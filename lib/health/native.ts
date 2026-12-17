@@ -6,7 +6,7 @@
 import { heartRateSummary, PHONE_BATCH, type AppleWorkout } from "@/lib/health/apple";
 import { bucketHeartRate, type Lap } from "@/lib/health/details";
 import { STEPS_FIRST_DAYS, localDay, toDaySteps } from "@/lib/health/steps";
-import { dailyLatest, dailyMean, dailySum, sleepNights, type MetricKey, type MetricRow, type Sample } from "@/lib/health/metrics";
+import { dailyLatest, dailyMean, dailySum, lowestFiveMinuteHr, sleepNights, sleepWindows, type MetricKey, type MetricRow, type Sample } from "@/lib/health/metrics";
 
 export type SyncResult = {
   received: number; imported: number; already: number; detailed?: number; merged: number; linked: number; deleted_before: number; rejected: number;
@@ -185,13 +185,28 @@ async function syncHealthMetrics(Health: HealthPlugin): Promise<number | null> {
     };
     const rows: MetricRow[] = [];
     const add = (list: MetricRow[]) => rows.push(...list);
-    add(dailyMean(await read("restingHeartRate"), "resting_hr"));
+    const restingDays = dailyMean(await read("restingHeartRate"), "resting_hr");
+    add(restingDays);
     add(dailyMean(await read("heartRateVariability"), "hrv"));
     add(dailyLatest(await read("vo2Max"), "vo2max"));
     add(dailyMean(await read("respiratoryRate"), "respiratory_rate"));
     add(dailyMean(await read("oxygenSaturation"), "spo2"));
     add(dailySum(await read("exerciseTime", 50000), "exercise_min"));
-    add(sleepNights(await read("sleep")).filter((r) => r.day > localDay(startDate)));
+    const sleep = await read("sleep");
+    add(sleepNights(sleep).filter((r) => r.day > localDay(startDate)));
+
+    // No resting heart rate from a watch (e.g. an Oura ring): work it out from
+    // that night's heart rate, the lowest 5-minute average while asleep.
+    const haveResting = new Set(restingDays.map((r) => r.day));
+    for (const w of sleepWindows(sleep).filter((w) => w.day > localDay(startDate) && !haveResting.has(w.day)).slice(-120)) {
+      try {
+        const r = await Health.readSamples({ dataType: "heartRate", startDate: w.start, endDate: w.end, limit: 5000, ascending: true });
+        const v = lowestFiveMinuteHr(r.samples as unknown as Sample[], w);
+        if (v != null) rows.push({ day: w.day, metric: "resting_hr", value: v });
+      } catch {
+        // No heart-rate permission: leave resting heart rate unavailable.
+      }
+    }
     if (trackWeight) {
       add(dailyLatest(await read("weight"), "weight_kg"));
       add(dailyLatest(await read("bodyFat"), "body_fat_pct"));

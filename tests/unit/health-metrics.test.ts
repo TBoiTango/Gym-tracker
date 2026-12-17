@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyLatest, dailyMean, dailySum, display, parseMetrics, sleepNights, summarize, trailingAverage, weeklyTraining } from "@/lib/health/metrics";
+import { dailyLatest, dailyMean, dailySum, display, parseMetrics, sleepNights, summarize, trailingAverage, weeklyTraining, sleepWindows, lowestFiveMinuteHr } from "@/lib/health/metrics";
 
 // Local-time ISO strings, so day grouping works in any test time zone.
 const at = (y: number, mo: number, d: number, h: number, mi = 0) => new Date(y, mo - 1, d, h, mi).toISOString();
@@ -102,5 +102,30 @@ describe("weeklyTraining", () => {
     );
     expect(rows[0]).toMatchObject({ week: "2026-12-07", hours: 2.5, sessions: 2, restingHr: 52, hrv: null, sleepMin: null });
     expect(rows[1]).toMatchObject({ hours: 0, sessions: 1, restingHr: null, sleepMin: 420 });
+  });
+});
+
+describe("resting heart rate from overnight heart rate", () => {
+  it("finds the sleep window from the source with the most sleep", () => {
+    const w = sleepWindows([
+      seg(at(2026, 12, 16, 23), at(2026, 12, 17, 2), "light", "Oura"),
+      seg(at(2026, 12, 17, 2), at(2026, 12, 17, 2, 20), "awake", "Oura"),
+      seg(at(2026, 12, 17, 2, 20), at(2026, 12, 17, 6, 30), "deep", "Oura"),
+      seg(at(2026, 12, 17, 1), at(2026, 12, 17, 3), "asleep", "iPhone"),
+    ]);
+    expect(w).toEqual([{ day: "2026-12-17", start: at(2026, 12, 16, 23), end: at(2026, 12, 17, 6, 30) }]);
+  });
+  it("takes the lowest 5-minute average while asleep", () => {
+    const start = Date.parse(at(2026, 12, 17, 0));
+    const hr = Array.from({ length: 300 }, (_, i) => {
+      const v = i >= 200 && i < 205 ? 48 : i === 100 ? 40 : 60; // one stray low reading doesn't count on its own
+      return { startDate: new Date(start + i * 60_000).toISOString(), endDate: new Date(start + i * 60_000).toISOString(), value: v };
+    });
+    hr.push({ startDate: at(2026, 12, 17, 12), endDate: at(2026, 12, 17, 12), value: 30 }); // outside the window
+    expect(lowestFiveMinuteHr(hr, { start: at(2026, 12, 17, 0), end: at(2026, 12, 17, 5) })).toBe(48);
+  });
+  it("needs at least an hour of readings", () => {
+    const hr = [0, 10, 20].map((m) => ({ startDate: at(2026, 12, 17, 1, m), endDate: at(2026, 12, 17, 1, m), value: 50 }));
+    expect(lowestFiveMinuteHr(hr, { start: at(2026, 12, 17, 0), end: at(2026, 12, 17, 6) })).toBeNull();
   });
 });
