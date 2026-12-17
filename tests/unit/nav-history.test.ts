@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backTarget, pushLeaving } from "@/lib/nav-history";
+import { backTarget, pushLeaving, safeReturnTo } from "@/lib/nav-history";
 
 const walk = (...steps: string[]) => steps.slice(1).reduce<string[]>((st, to, i) => pushLeaving(st, steps[i], to), []);
 
@@ -25,5 +25,19 @@ describe("in-app back", () => {
   });
   it("has nothing to go back to on a page opened directly", () => {
     expect(backTarget([], "/plan/settings").target).toBeNull();
+  });
+});
+
+describe("safeReturnTo", () => {
+  it("keeps in-app paths and refuses anything else", () => {
+    expect(safeReturnTo("/stats?m=2026-12", "/train")).toBe("/stats?m=2026-12");
+    expect(safeReturnTo("https://evil.example", "/train")).toBe("/train");
+    expect(safeReturnTo("//evil.example", "/train")).toBe("/train");
+    expect(safeReturnTo("", "/train")).toBe("/train");
+    expect(safeReturnTo(null, "/train")).toBe("/train");
+  });
+  it("never returns to the page that was removed", () => {
+    expect(safeReturnTo("/train/activity/abc/edit", "/train", "/train/activity/abc")).toBe("/train");
+    expect(safeReturnTo("/plan?d=2027-01-04", "/train", "/train/activity/abc")).toBe("/plan?d=2027-01-04");
   });
 });

@@ -37,3 +37,14 @@ export function backTarget(stack: string[], current: string): { target: string |
   }
   return { target: null, rest: [] };
 }
+
+/**
+ * A return address sent with a form: only a path inside this app, and not
+ * the page that was just removed. Anything else gives `fallback`.
+ */
+export function safeReturnTo(raw: unknown, fallback: string, removed?: string): string {
+  if (typeof raw !== "string" || raw.length > 500) return fallback;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return fallback;
+  if (removed && (pathOf(raw) === removed || pathOf(raw).startsWith(removed + "/"))) return fallback;
+  return raw;
+}

@@ -10,6 +10,7 @@ import { describeMerged, localDate, type MergeValues } from "@/lib/imports/recon
 import { formatDay } from "@/lib/plan/dates";
 import WorkoutContext from "@/components/health/WorkoutContext";
 import BackLink from "@/components/shell/BackLink";
+import ReturnToInput from "@/components/shell/ReturnToInput";
 
 const DONE: Record<string, string> = {
   linked: "Marked done on your plan.",
@@ -205,6 +206,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       <details id="delete" open={searchParams.delete === "1"} className="scroll-mt-20 rounded-2xl border border-gray-800">
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-gray-400">{a.source === "strength_session" ? "Delete Workout" : "Delete Activity"}</summary>
           <form action={deleteActivity.bind(null, a.id)} className="border-t border-gray-800 p-4">
+            <ReturnToInput />
             <p className="mb-3 text-sm text-gray-400">This permanently deletes the {a.source === "strength_session" ? "workout and all its sets" : "activity"}{a.planned_workout_id ? " and returns the planned workout to “planned”" : ""}.{a.source.startsWith("import:") ? " It will not be imported again." : ""}{merges && merges.length > 0 ? " The recordings merged into it won't be imported again either." : ""}</p>
             <button className="w-full rounded-xl border border-red-500/40 py-2.5 text-sm font-semibold text-red-400 hover:bg-red-500/10">Yes, Delete It</button>
           </form>

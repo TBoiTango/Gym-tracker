@@ -7,6 +7,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { isValidISODate, todayIn, zonedTimeToUtc } from "@/lib/plan/dates";
 import { M_PER_MILE, M_PER_YARD } from "@/lib/units";
 import { undoValues, type MergeValues } from "@/lib/imports/reconcile";
+import { safeReturnTo } from "@/lib/nav-history";
 
 const TYPES = ["swim", "bike", "run", "brick", "walk", "hike", "soccer", "mobility", "recovery", "other"] as const;
 const ENVS = ["indoor", "outdoor", "pool", "open_water"] as const;
@@ -118,7 +119,7 @@ export async function logActivity(formData: FormData) {
   redirect(`/train/activity/${activity.id}?saved=1`);
 }
 
-export async function deleteActivity(id: string) {
+export async function deleteActivity(id: string, fd?: FormData) {
   const supabase = createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
@@ -153,7 +154,8 @@ export async function deleteActivity(id: string) {
   revalidatePath("/train", "layout");
   revalidatePath("/dashboard");
   revalidatePath("/stats", "layout");
-  redirect("/train");
+  // Back to the page you were on before opening the workout.
+  redirect(safeReturnTo(fd?.get("return_to"), "/train", `/train/activity/${id}`));
 }
 
 async function ownActivity(id: string) {
