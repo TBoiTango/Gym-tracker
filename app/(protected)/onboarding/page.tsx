@@ -1,24 +1,15 @@
-// New-athlete onboarding: a few short steps, then into the app.
+// New-athlete onboarding: who you are, whether you're training for an event
+// (or what you enjoy), a couple of details, and when you can train.
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { disciplineStyle } from "@/lib/disciplines";
 import { completeOnboarding, type OnboardingInput } from "./actions";
+import { EVENTS, INTERESTS, sportsFor, type Interest } from "./options";
 
-type Sport = "swim" | "bike" | "run" | "strength";
-type Level = "new" | "some" | "experienced";
-
-const SPORTS: { key: Sport; label: string; cls: string }[] = [
-  { key: "swim", label: "Swim", cls: "border-swim-500/50 bg-swim-500/10" },
-  { key: "bike", label: "Bike", cls: "border-bike-500/50 bg-bike-500/10" },
-  { key: "run", label: "Run", cls: "border-run-500/50 bg-run-500/10" },
-  { key: "strength", label: "Strength", cls: "border-strength-500/50 bg-strength-500/10" },
-];
-const LEVELS: { key: Level; label: string }[] = [
-  { key: "new", label: "New to It" }, { key: "some", label: "Some Experience" }, { key: "experienced", label: "Experienced" },
-];
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const STEPS = ["You", "Sports", "Experience", "Schedule", "Start"];
+const STEPS = ["You", "Goal", "Details", "Schedule"];
 
 const chip = (on: boolean) =>
   `rounded-xl border px-3 py-2.5 text-sm font-semibold transition-colors ${on ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-800 text-gray-400 hover:border-gray-600"}`;
@@ -28,9 +19,11 @@ export default function OnboardingPage() {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [f, setF] = useState<OnboardingInput>({
-    name: "", units: "imperial", timezone: null, sports: [], experience: {}, poolLength: null,
-    strengthGoal: "hypertrophy", strengthPerWeek: 2, availableDays: [0, 1, 2, 3, 4, 5], sessionMinutes: 60, next: "home",
+    name: "", units: "imperial", timezone: null, goal: "event", event: null, eventDate: null, interests: [],
+    poolLength: null, strengthGoal: "hypertrophy", strengthPerWeek: 2, availableDays: [0, 1, 2, 3, 4, 5], sessionMinutes: 60,
   });
+  const [goalChosen, setGoalChosen] = useState(false);
+
   // Coming back from Settings: start from what's already saved.
   useEffect(() => {
     (async () => {
@@ -38,15 +31,15 @@ export default function OnboardingPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
       const { data: p } = await supabase.from("profiles")
-        .select("name, unit_system, sports, experience_by_sport, pool_length, goal, strength_per_week, available_days, workout_duration")
+        .select("name, unit_system, sports, pool_length, goal, strength_per_week, available_days, workout_duration")
         .eq("user_id", user.id).maybeSingle();
       if (!p) return;
+      const saved = ((p.sports as string[] | null) ?? []).filter((s): s is Interest => INTERESTS.some((i) => i.key === s));
       setF((cur) => ({
         ...cur,
         name: p.name ?? cur.name,
         units: p.unit_system === "metric" ? "metric" : "imperial",
-        sports: (p.sports as OnboardingInput["sports"] | null) ?? cur.sports,
-        experience: (p.experience_by_sport as OnboardingInput["experience"] | null) ?? cur.experience,
+        interests: saved.length ? saved : cur.interests,
         poolLength: (p.pool_length as OnboardingInput["poolLength"]) ?? cur.poolLength,
         strengthGoal: (["strength", "hypertrophy", "endurance"].includes(p.goal) ? p.goal : cur.strengthGoal) as OnboardingInput["strengthGoal"],
         strengthPerWeek: p.strength_per_week ?? cur.strengthPerWeek,
@@ -55,22 +48,34 @@ export default function OnboardingPage() {
       }));
     })();
   }, []);
+
   const set = <K extends keyof OnboardingInput>(k: K, v: OnboardingInput[K]) => setF((p) => ({ ...p, [k]: v }));
-  const toggleSport = (s: Sport) => set("sports", f.sports.includes(s) ? f.sports.filter((x) => x !== s) : [...f.sports, s]);
+  const toggleInterest = (s: Interest) => set("interests", f.interests.includes(s) ? f.interests.filter((x) => x !== s) : [...f.interests, s]);
   const toggleDay = (d: number) => set("availableDays", f.availableDays.includes(d) ? f.availableDays.filter((x) => x !== d) : [...f.availableDays, d]);
 
-  const canNext = step === 0 ? f.name.trim().length > 0 : step === 1 ? f.sports.length > 0 : true;
-  const endurance = f.sports.some((s) => s !== "strength");
+  const sports = sportsFor(f.goal === "event" ? f.event : null, f.interests);
+  const swims = sports.includes("swim");
+  const lifts = sports.includes("strength");
+  const hasDetails = swims || lifts;
+  const goalReady = goalChosen && (f.goal === "event" ? f.event != null : f.interests.length > 0);
+  const canNext = step === 0 ? f.name.trim().length > 0 : step === 1 ? goalReady : true;
+  const isLast = step === STEPS.length - 1;
 
-  function finish(next: OnboardingInput["next"]) {
+  // Details only appear when something needs asking.
+  const nextStep = () => setStep(step === 1 && !hasDetails ? 3 : step + 1);
+  const prevStep = () => setStep(step === 3 && !hasDetails ? 1 : step - 1);
+
+  function finish() {
     setError("");
     let timezone: string | null = null;
     try { timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
     start(async () => {
-      const res = await completeOnboarding({ ...f, timezone, next });
+      const res = await completeOnboarding({ ...f, timezone, interests: f.goal === "event" ? f.interests.filter((i) => !EVENTS.find((e) => e.key === f.event)?.sports.includes(i)) : f.interests });
       if (res?.error) setError(res.error);
     });
   }
+
+  const event = EVENTS.find((e) => e.key === f.event);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col px-5 py-8">
@@ -104,38 +109,73 @@ export default function OnboardingPage() {
         {step === 1 && (
           <>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">What do you train?</h1>
-              <p className="mt-1 text-gray-400">Pick everything that applies.</p>
+              <h1 className="text-2xl font-semibold tracking-tight">Are you training for something?</h1>
+              <p className="mt-1 text-gray-400">A race, a competition or a big ride. It&apos;s fine if not.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {SPORTS.map((s) => {
-                const on = f.sports.includes(s.key);
-                return (
-                  <button key={s.key} type="button" onClick={() => toggleSport(s.key)} aria-pressed={on}
-                    className={`rounded-2xl border px-4 py-6 text-left text-lg font-semibold transition-colors ${on ? s.cls + " text-white" : "border-gray-800 text-gray-400 hover:border-gray-600"}`}>
-                    {s.label}{on && <span className="float-right">✓</span>}
-                  </button>
-                );
-              })}
+              <button type="button" aria-pressed={goalChosen && f.goal === "event"} onClick={() => { set("goal", "event"); setGoalChosen(true); }}
+                className={`rounded-2xl border px-4 py-5 text-left font-semibold ${goalChosen && f.goal === "event" ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-800 text-gray-300 hover:border-gray-600"}`}>
+                Yes, an Event
+                <span className="mt-0.5 block text-xs font-normal text-gray-400">Get a plan built back from race day</span>
+              </button>
+              <button type="button" aria-pressed={goalChosen && f.goal === "general"} onClick={() => { set("goal", "general"); setGoalChosen(true); }}
+                className={`rounded-2xl border px-4 py-5 text-left font-semibold ${goalChosen && f.goal === "general" ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-800 text-gray-300 hover:border-gray-600"}`}>
+                Not Right Now
+                <span className="mt-0.5 block text-xs font-normal text-gray-400">Train, log and track what you enjoy</span>
+              </button>
             </div>
+
+            {goalChosen && f.goal === "event" && (
+              <div className="space-y-4">
+                <div>
+                  <p className="mb-1.5 text-sm font-medium text-gray-300">What Kind of Event?</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {EVENTS.map((e) => (
+                      <button key={e.key} type="button" onClick={() => set("event", e.key)} aria-pressed={f.event === e.key}
+                        className={`rounded-xl border px-3 py-3 text-left ${f.event === e.key ? "border-accent-500 bg-accent-500/10" : "border-gray-800 hover:border-gray-600"}`}>
+                        <span className="block text-sm font-semibold text-white">{e.label}</span>
+                        <span className="block text-xs text-gray-500">{e.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {f.event && f.event !== "other" && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-medium text-gray-300">Event Date (Optional)</span>
+                    <input type="date" value={f.eventDate ?? ""} onChange={(e) => set("eventDate", e.target.value || null)}
+                      className="w-full rounded-xl border border-gray-700 bg-gray-950 px-4 py-3 text-white" />
+                    <span className="mt-1 block text-xs text-gray-500">Not booked yet? Leave it blank and pick a date when you choose your plan.</span>
+                  </label>
+                )}
+              </div>
+            )}
+
+            {goalChosen && (f.goal === "general" || f.event) && (
+              <div>
+                <p className="mb-1.5 text-sm font-medium text-gray-300">
+                  {f.goal === "event" ? "Anything Else You Do? (Optional)" : "What Do You Enjoy?"}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {INTERESTS.filter((i) => !(f.goal === "event" && event?.sports.includes(i.key))).map((i) => {
+                    const on = f.interests.includes(i.key);
+                    const d = disciplineStyle(i.key);
+                    return (
+                      <button key={i.key} type="button" onClick={() => toggleInterest(i.key)} aria-pressed={on}
+                        className={`rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors ${on ? `${d.border} ${d.bgSoft} text-white` : "border-gray-800 text-gray-400 hover:border-gray-600"}`}>
+                        {i.label}{on && " ✓"}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </>
         )}
 
         {step === 2 && (
           <>
-            <h1 className="text-2xl font-semibold tracking-tight">How experienced are you?</h1>
-            {f.sports.map((s) => (
-              <div key={s}>
-                <p className="mb-1.5 text-sm font-medium capitalize text-gray-300">{s}</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {LEVELS.map((l) => (
-                    <button key={l.key} type="button" onClick={() => set("experience", { ...f.experience, [s]: l.key })}
-                      className={chip((f.experience[s] ?? "some") === l.key)}>{l.label}</button>
-                  ))}
-                </div>
-              </div>
-            ))}
-            {f.sports.includes("swim") && (
+            <h1 className="text-2xl font-semibold tracking-tight">A Couple of Details</h1>
+            {swims && (
               <div>
                 <p className="mb-1.5 text-sm font-medium text-gray-300">Your Usual Pool</p>
                 <div className="grid grid-cols-3 gap-2">
@@ -147,13 +187,13 @@ export default function OnboardingPage() {
                 </div>
               </div>
             )}
-            {f.sports.includes("strength") && (
+            {lifts && (
               <div>
                 <p className="mb-1.5 text-sm font-medium text-gray-300">Main Strength Goal</p>
                 <div className="grid grid-cols-3 gap-2">
                   {(["strength", "hypertrophy", "endurance"] as const).map((g) => (
                     <button key={g} type="button" onClick={() => set("strengthGoal", g)} className={chip(f.strengthGoal === g)}>
-                      {g === "strength" ? "Stronger" : g === "hypertrophy" ? "Build Muscle" : "Endurance"}
+                      {g === "strength" ? "Get Stronger" : g === "hypertrophy" ? "Build Muscle" : "Endurance"}
                     </button>
                   ))}
                 </div>
@@ -180,7 +220,7 @@ export default function OnboardingPage() {
                 {[30, 45, 60, 90].map((m) => <button key={m} type="button" onClick={() => set("sessionMinutes", m)} className={chip(f.sessionMinutes === m)}>{m} min</button>)}
               </div>
             </div>
-            {f.sports.includes("strength") && (
+            {lifts && (
               <div>
                 <p className="mb-1.5 text-sm font-medium text-gray-300">Strength Sessions per Week</p>
                 <div className="grid grid-cols-6 gap-2">
@@ -188,36 +228,13 @@ export default function OnboardingPage() {
                 </div>
               </div>
             )}
-          </>
-        )}
-
-        {step === 4 && (
-          <>
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight">How do you want to start?</h1>
-              <p className="mt-1 text-gray-400">You can always add a plan later from the Plan tab.</p>
-            </div>
-            <div className="space-y-3">
-              {endurance && (
-                <button type="button" disabled={pending} onClick={() => finish("plan")}
-                  className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                  <span className="block font-semibold">Follow a Race Plan</span>
-                  <span className="block text-sm text-gray-400">Pick a training plan and see each day&apos;s workouts on a calendar.</span>
-                </button>
-              )}
-              {f.sports.includes("strength") && (
-                <button type="button" disabled={pending} onClick={() => finish("gym")}
-                  className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                  <span className="block font-semibold">Set Up My Gym</span>
-                  <span className="block text-sm text-gray-400">Tell the AI what equipment you have so it can build strength workouts.</span>
-                </button>
-              )}
-              <button type="button" disabled={pending} onClick={() => finish("home")}
-                className="w-full rounded-2xl border border-gray-800 bg-gray-900 p-4 text-left hover:border-gray-600 disabled:opacity-50">
-                <span className="block font-semibold">Just Log and Track</span>
-                <span className="block text-sm text-gray-400">Go straight to Home and log workouts as you do them.</span>
-              </button>
-            </div>
+            <p className="text-sm text-gray-400">
+              {f.goal === "event" && event?.group
+                ? `Next: pick your ${event.label.toLowerCase()} plan. Each comes in Foundation, Intermediate and Advanced.`
+                : f.goal === "event"
+                  ? "Next: your Plan page, where you can import a plan or add workouts to your calendar."
+                  : "Next: Home, where you can log workouts and see your week."}
+            </p>
           </>
         )}
 
@@ -226,13 +243,17 @@ export default function OnboardingPage() {
 
       <div className="flex gap-3">
         {step > 0 && (
-          <button type="button" onClick={() => setStep(step - 1)} className="rounded-xl border border-gray-700 px-5 py-3 font-semibold text-gray-300">Back</button>
+          <button type="button" onClick={prevStep} className="rounded-xl border border-gray-700 px-5 py-3 font-semibold text-gray-300">Back</button>
         )}
-        {step < STEPS.length - 1 && (
-          <button type="button" disabled={!canNext} onClick={() => setStep(step + 1)}
+        {!isLast ? (
+          <button type="button" disabled={!canNext} onClick={nextStep}
             className="flex-1 rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600 disabled:opacity-40">Continue</button>
+        ) : (
+          <button type="button" disabled={pending} onClick={finish}
+            className="flex-1 rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600 disabled:opacity-40">
+            {pending ? "Saving…" : f.goal === "event" && event?.group ? "Choose My Plan" : "Finish"}
+          </button>
         )}
-        {pending && <p className="flex-1 py-3 text-center text-sm text-gray-400">Saving…</p>}
       </div>
     </main>
   );

@@ -1,5 +1,5 @@
 // Manual entry for any endurance or other activity. Works with no watch.
-//   ?type=swim|bike|run|brick|other   ?planned=<planned workout id>
+//   ?type=<any loggable type>   ?planned=<planned workout id>
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
@@ -10,10 +10,9 @@ import { logActivity } from "../actions";
 import { Distance, Duration, input, label } from "@/components/activity/ActivityFields";
 import BackLink from "@/components/shell/BackLink";
 
-const TYPES = [
-  ["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["brick", "Brick"],
-  ["walk", "Walk"], ["hike", "Hike"], ["soccer", "Soccer"], ["mobility", "Mobility"], ["other", "Other"],
-] as const;
+import { ACTIVITY, LOGGABLE, hasDistance, isActivityType } from "@/lib/activity-types";
+
+const TYPES = LOGGABLE.map((t) => [t, ACTIVITY[t].label] as const);
 
 export default async function LogActivityPage({ searchParams }: { searchParams: { type?: string; planned?: string } }) {
   const ctx = await getContext();
@@ -25,7 +24,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
     const { data } = await supabase.from("planned_workouts").select(WORKOUT_COLUMNS).eq("id", searchParams.planned).eq("user_id", user.id).maybeSingle();
     planned = (data as PlannedWorkout | null) ?? null;
   }
-  const fromPlan = planned && planned.discipline !== "strength" && planned.discipline !== "recovery" ? planned.discipline : null;
+  const fromPlan = planned && planned.discipline !== "strength" && isActivityType(planned.discipline) && LOGGABLE.includes(planned.discipline) ? planned.discipline : null;
   const requested = TYPES.find(([t]) => t === searchParams.type)?.[0];
   const type: string = fromPlan ?? requested ?? "";
 
@@ -46,7 +45,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
         </Link>
         <div className="grid grid-cols-2 gap-3">
           {TYPES.map(([t, l]) => {
-            const d = disciplineStyle(t === "walk" || t === "hike" || t === "soccer" ? "other" : t === "mobility" ? "recovery" : t);
+            const d = disciplineStyle(t);
             return (
               <Link key={t} href={`/train/log?type=${t}`} className={`rounded-2xl border ${d.border} ${d.bgSoft} px-4 py-4 font-semibold`}>
                 {l}
@@ -58,7 +57,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
     );
   }
 
-  const d = disciplineStyle(type === "mobility" ? "recovery" : ["walk", "hike", "soccer"].includes(type) ? "other" : type);
+  const d = disciplineStyle(type);
   const date = planned?.scheduled_date && planned.scheduled_date <= today ? planned.scheduled_date : today;
   const swim = type === "swim";
   const envOptions = swim ? [["pool", "Pool"], ["open_water", "Open water"]] : [["outdoor", "Outdoor"], ["indoor", "Indoor"]];
@@ -68,7 +67,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
         <BackLink fallback={planned ? `/plan/workout/${planned.id}` : "/train/log"} className="text-sm text-gray-400 hover:text-white" />
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Log {TYPES.find(([t]) => t === type)?.[1].toLowerCase()}</h1>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight">Log {TYPES.find(([t]) => t === type)?.[1] ?? "Activity"}</h1>
       </div>
 
       {planned && (
@@ -93,7 +92,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
               <input type="time" name="time" defaultValue="07:00" className={input} />
             </label>
           </div>
-          {type !== "brick" && ["swim", "bike", "run"].includes(type) && (
+          {type !== "brick" && ["swim", "bike", "run", "row"].includes(type) && (
             <fieldset>
               <legend className={label}>Where</legend>
               <div className="grid grid-cols-2 gap-2">
@@ -130,7 +129,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
         ) : (
           <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
             <Duration prefix="dur" title="Duration (moving time)" />
-            <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} />
+            {hasDistance(type) && <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} />}
           </section>
         )}
 

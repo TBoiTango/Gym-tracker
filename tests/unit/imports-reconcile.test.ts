@@ -67,7 +67,10 @@ describe("planDiscipline", () => {
     expect(planDiscipline("run")).toBe("run");
     expect(planDiscipline("brick")).toBe("brick");
     expect(planDiscipline("mobility")).toBe("recovery");
-    expect(planDiscipline("walk")).toBeNull();
+    expect(planDiscipline("walk")).toBe("walk");
+    expect(planDiscipline("hyrox")).toBe("hyrox");
+    expect(planDiscipline("soccer")).toBe("sports");
+    expect(planDiscipline("recovery")).toBe("recovery");
     expect(planDiscipline("other")).toBeNull();
   });
 });

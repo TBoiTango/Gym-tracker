@@ -4,14 +4,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   addDays, addMonths, currentTrainingWeek, daysBetween, firstOfMonth, formatDay,
-  isValidISODate, mondayOf, parseISODate, weekdayIndex, type ISODate,
+  isValidISODate, mondayOf, parseISODate, type ISODate,
 } from "@/lib/plan/dates";
 import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatMinutes } from "@/lib/plan/format";
 import { disciplineStyle } from "@/lib/disciplines";
-import { TEMPLATES } from "@/lib/templates/la-quinta-2027";
 import WorkoutRow from "@/components/plan/WorkoutRow";
-import { createPlanFromTemplate } from "./actions";
 
 type Supa = NonNullable<Awaited<ReturnType<typeof getContext>>>["supabase"];
 type View = "week" | "month" | "phases";
@@ -22,7 +20,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
   const { supabase, user, today, units } = ctx;
 
   const plan = await getActivePlan(supabase, user.id);
-  if (!plan) return <NoPlan today={today} />;
+  if (!plan) return <NoPlan />;
 
   const view: View = searchParams.view === "month" || searchParams.view === "phases" ? searchParams.view : "week";
   // Before the plan starts, open on week 1 instead of an empty current week.
@@ -351,10 +349,7 @@ async function PhasesView({ supabase, planId, phases, today }: {
 }
 
 // ── No plan yet ─────────────────────────────────────────────────────────────
-function NoPlan({ today }: { today: ISODate }) {
-  const t = TEMPLATES[0];
-  const nextMonday = weekdayIndex(today) === 0 ? today : addDays(mondayOf(today), 7);
-  const defaultStart = t.default_start_date >= today ? t.default_start_date : nextMonday;
+function NoPlan() {
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
       <div>
@@ -365,27 +360,10 @@ function NoPlan({ today }: { today: ISODate }) {
       <Link href="/plan/choose" className="block rounded-2xl border border-accent-500/50 bg-accent-500/10 p-4 hover:border-accent-500">
         <span className="font-semibold">Choose a Training Plan</span>
         <span className="mt-0.5 block text-sm text-gray-400">
-          Sprint, Olympic, 70.3 and Ironman triathlon · 5K, 10K, half marathon and marathon · Hyrox. Beginner or intermediate, built back from your race date.
+          Triathlon from sprint to Ironman · 5K to marathon · century ride · HYROX · CrossFit competition. Foundation, Intermediate or Advanced, built back from your race date.
         </span>
       </Link>
 
-      <form action={createPlanFromTemplate} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
-        <input type="hidden" name="template_key" value={t.key} />
-        <div>
-          <p className="font-semibold">{t.name}</p>
-          <p className="mt-1 text-sm text-gray-400">{t.description}</p>
-          <p className="mt-2 text-xs text-gray-500">
-            8-week foundation block, annual phase roadmap and monthly milestones. Everything is editable after it's created.
-          </p>
-        </div>
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium text-gray-300">Start Date (Week 1 Begins That Monday)</span>
-          <input type="date" name="start_date" defaultValue={defaultStart} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
-        </label>
-        <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
-          Create Plan
-        </button>
-      </form>
 
       <Link href="/plan/import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Import a Plan File</span>

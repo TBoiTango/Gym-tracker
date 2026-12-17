@@ -6,13 +6,13 @@
 //
 // Same rules as the rest of the app: metres and seconds; a figure the file
 // did not record stays null, never 0.
-import type { ActivityType, Environment } from "@/lib/health/apple";
+import type { Environment } from "@/lib/health/apple";
+import { LOGGABLE, hasDistance, type ActivityType } from "@/lib/activity-types";
 
 export const FILE_SOURCE = "import:file";
 export const MAX_FILE_BATCH = 50;
-export const ACTIVITY_TYPES: ActivityType[] = [
-  "swim", "bike", "run", "strength", "brick", "walk", "hike", "soccer", "mobility", "recovery", "other",
-];
+/** Types a file workout can be saved as. */
+export const ACTIVITY_TYPES: ActivityType[] = ["strength", ...LOGGABLE, "soccer"];
 const ENVIRONMENTS: Environment[] = ["indoor", "outdoor", "pool", "open_water"];
 export type FileFormat = "fit" | "gpx" | "tcx";
 
@@ -60,8 +60,9 @@ export type FileImportStatus = "imported" | "already" | "merged" | "deleted_befo
 export type FileImportResult = { status: FileImportStatus; id?: string; fields?: string[]; linked?: string };
 
 export const DEFAULT_TITLES: Record<ActivityType, string> = {
-  run: "Run", bike: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", soccer: "Soccer", strength: "Strength",
-  brick: "Brick", mobility: "Mobility", recovery: "Recovery", other: "Workout",
+  run: "Run", bike: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", soccer: "Team Sports", strength: "Strength",
+  brick: "Brick", mobility: "Yoga & Mobility", recovery: "Recovery", other: "Workout",
+  hyrox: "HYROX", crossfit: "CrossFit & HIIT", row: "Row", climb: "Climb", sports: "Team Sports", pilates: "Pilates",
 };
 
 /** Positive finite number no larger than max, else null. */
@@ -80,7 +81,7 @@ export function fileExternalId(type: ActivityType, start: string): string {
 }
 
 export function toFileActivityRow(w: FileWorkout & { type: ActivityType }): FileActivityRow {
-  const keepDistance = ["run", "bike", "swim", "walk", "hike", "other", "soccer", "brick"].includes(w.type);
+  const keepDistance = hasDistance(w.type);
   const environment = w.type === "swim"
     ? (w.environment === "pool" || w.environment === "open_water" ? w.environment : null)
     : (w.environment === "indoor" || w.environment === "outdoor" ? w.environment : null);

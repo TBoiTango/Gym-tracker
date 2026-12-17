@@ -9,7 +9,8 @@ const TODAY = "2026-12-16"; // a Wednesday
 describe("plan catalog", () => {
   it("has the expected plans", () => {
     expect(CATALOG.map((p) => p.key)).toEqual([
-      "tri-sprint", "tri-olympic", "tri-703", "tri-ironman", "run-5k", "run-10k", "run-half", "run-marathon", "hyrox",
+      "tri-sprint", "tri-olympic", "tri-703", "tri-ironman", "run-5k", "run-10k", "run-half", "run-marathon",
+      "bike-century", "hyrox", "crossfit-comp",
     ]);
   });
 
@@ -44,6 +45,13 @@ describe("plan catalog", () => {
   it("intermediate is more work than beginner", () => {
     for (const p of CATALOG) {
       expect(summary(p, "intermediate").hoursPeak).toBeGreaterThan(summary(p, "beginner").hoursPeak);
+    }
+  });
+
+  it("advanced is more work than intermediate, with at least as many sessions", () => {
+    for (const p of CATALOG) {
+      expect(summary(p, "advanced").hoursPeak).toBeGreaterThan(summary(p, "intermediate").hoursPeak);
+      expect(summary(p, "advanced").sessions).toBeGreaterThanOrEqual(summary(p, "intermediate").sessions);
     }
   });
 

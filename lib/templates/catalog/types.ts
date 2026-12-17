@@ -4,7 +4,7 @@ import type { Level, WeekCtx } from "./common";
 /** One preloaded plan. Workouts are generated per week from its rules. */
 export type CatalogPlan = {
   key: string;
-  group: "Triathlon" | "Running" | "Hybrid";
+  group: "Triathlon" | "Running" | "Hybrid" | "Cycling";
   name: string;
   raceName: string;              // default name for the race on the calendar
   distance: string;              // "1.5 km swim · 40 km bike · 10 km run"

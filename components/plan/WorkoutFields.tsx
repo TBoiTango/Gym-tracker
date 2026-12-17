@@ -2,11 +2,9 @@
 // they work with server actions and without client JavaScript.
 import type { UnitSystem } from "@/lib/preferences";
 import { metresToMiles } from "@/lib/units";
+import { ACTIVITY, PLANNABLE } from "@/lib/activity-types";
 
-const OPTIONS = [
-  ["swim", "Swim"], ["bike", "Bike"], ["run", "Run"], ["strength", "Strength"],
-  ["brick", "Brick (bike → run)"], ["recovery", "Recovery / mobility"], ["other", "Other"],
-] as const;
+const OPTIONS = PLANNABLE.map((t) => [t, t === "brick" ? "Brick (Bike → Run)" : ACTIVITY[t].label] as const);
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 

@@ -3,13 +3,23 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { CATALOG, summary } from "@/lib/templates/catalog";
+import { isValidISODate } from "@/lib/plan/dates";
 import BackLink from "@/components/shell/BackLink";
 
-const GROUPS = ["Triathlon", "Running", "Hybrid"] as const;
+const GROUPS = ["Triathlon", "Running", "Cycling", "Hybrid"] as const;
+type Group = (typeof GROUPS)[number];
 
-export default async function ChoosePlanPage() {
+/**
+ * ?group=Running shows one group first (from onboarding);
+ * ?race_date=YYYY-MM-DD is carried into the plan you pick.
+ */
+export default async function ChoosePlanPage({ searchParams }: { searchParams: { group?: string; race_date?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
+  const focus = GROUPS.find((g) => g === searchParams.group);
+  const groups: Group[] = focus ? [focus, ...GROUPS.filter((g) => g !== focus)] : [...GROUPS];
+  const race = isValidISODate(searchParams.race_date ?? "") ? searchParams.race_date! : null;
+  const q = race ? `?race_date=${race}` : "";
 
   return (
     <main className="mx-auto max-w-lg space-y-6 px-4 py-6">
@@ -17,19 +27,19 @@ export default async function ChoosePlanPage() {
         <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Choose a Training Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
-          Each plan comes in a beginner and an intermediate version and counts back from your race date.
+          Each plan comes in three levels (Foundation, Intermediate and Advanced) and counts back from your race date.
           Everything is editable once it&apos;s on your calendar.
         </p>
       </div>
 
-      {GROUPS.map((g) => (
+      {groups.map((g) => (
         <section key={g} className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{g}</h2>
           {CATALOG.filter((p) => p.group === g).map((p) => {
             const b = summary(p, "beginner");
-            const i = summary(p, "intermediate");
+            const a = summary(p, "advanced");
             return (
-              <Link key={p.key} href={`/plan/choose/${p.key}`}
+              <Link key={p.key} href={`/plan/choose/${p.key}${q}`}
                 className="block rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="font-semibold">{p.name}</span>
@@ -37,7 +47,7 @@ export default async function ChoosePlanPage() {
                 </div>
                 <p className="mt-0.5 text-sm text-gray-400">{p.distance}</p>
                 <p className="mt-1 text-xs text-gray-500">
-                  Peak week about {b.hoursPeak} h (beginner) to {i.hoursPeak} h (intermediate)
+                  Biggest week about {b.hoursPeak} h (Foundation) to {a.hoursPeak} h (Advanced)
                 </p>
               </Link>
             );

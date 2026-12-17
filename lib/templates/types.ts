@@ -4,7 +4,10 @@
 import type { Exercise } from "@/types";
 import type { SwimSegment } from "@/lib/plan/swim";
 
-export type PlanDiscipline = "swim" | "bike" | "run" | "strength" | "brick" | "recovery" | "other";
+import type { ActivityType } from "@/lib/activity-types";
+
+/** Any plannable type (see PLANNABLE in lib/activity-types). */
+export type PlanDiscipline = Exclude<ActivityType, "soccer">;
 
 export type WorkoutSteps =
   | { kind: "swim"; pool_length_m?: number; unit?: "m" | "yd"; segments: SwimSegment[] }

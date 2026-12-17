@@ -4,7 +4,8 @@
 // and, if a file has no session message, its raw records.
 //
 // Format reference: the FIT SDK's protocol description (public).
-import type { ActivityType, Environment } from "@/lib/health/apple";
+import type { Environment } from "@/lib/health/apple";
+import type { ActivityType } from "@/lib/activity-types";
 import { average, maxOf, minOf, type FileWorkout } from "./workout";
 
 const FIT_EPOCH_S = 631_065_600; // 1989-12-31T00:00:00Z
@@ -126,13 +127,18 @@ export function mapFitSport(sport: number | null, sub: number | null): { type: A
     case 3: return null; // transition
     case 5: // swimming
       return { type: "swim", environment: sub === 17 ? "pool" : sub === 18 ? "open_water" : null };
-    case 7: return { type: "soccer", environment: null };
+    case 6: case 7: case 9: return { type: "sports", environment: null }; // basketball, soccer, American football
+    case 15: return { type: "row", environment: sub === 14 ? "indoor" : null };
+    case 31: return { type: "climb", environment: null };
     case 11: return { type: "walk", environment: sub === 27 ? "indoor" : null };
     case 17: return { type: "hike", environment: "outdoor" };
     case 4: // fitness equipment
     case 10: // training
       if (sub === 20) return { type: "strength", environment: null };
-      if (sub === 19 || sub === 43 || sub === 44) return { type: "mobility", environment: null };
+      if (sub === 14) return { type: "row", environment: "indoor" };
+      if (sub === 44) return { type: "pilates", environment: null };
+      if (sub === 19 || sub === 43) return { type: "mobility", environment: null };
+      if (sub === 62) return { type: "crossfit", environment: null }; // HIIT
       return { type: "other", environment: sport === 4 ? "indoor" : null };
     default:
       return { type: "other", environment: null };

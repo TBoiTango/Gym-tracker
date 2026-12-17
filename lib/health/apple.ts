@@ -14,9 +14,8 @@ export const MAX_BATCH = 200;
 /** Workouts per request from the phone (each may carry a heart-rate trace). */
 export const PHONE_BATCH = 25;
 
-export type ActivityType =
-  | "swim" | "bike" | "run" | "strength" | "brick" | "walk" | "hike"
-  | "soccer" | "mobility" | "recovery" | "other";
+import { hasDistance, type ActivityType } from "@/lib/activity-types";
+export type { ActivityType } from "@/lib/activity-types";
 export type Environment = "indoor" | "outdoor" | "pool" | "open_water";
 
 /** One workout as the iPhone app sends it. */
@@ -65,7 +64,15 @@ const STRENGTH = new Set([
   "dumbbellLateralRaise", "dumbbellTricepsExtensionLeftArm", "dumbbellTricepsExtensionRightArm",
   "dumbbellTricepsExtensionTwoArm", "latPullDown", "lunge", "plank",
 ]);
-const MOBILITY = new Set(["yoga", "pilates", "flexibility", "stretching", "mindAndBody", "taiChi", "barre"]);
+const MOBILITY = new Set(["yoga", "flexibility", "stretching", "mindAndBody", "taiChi"]);
+const PILATES = new Set(["pilates", "barre"]);
+const HIIT = new Set(["highIntensityIntervalTraining", "crossTraining", "mixedCardio", "mixedMetabolicCardioTraining", "jumpRope", "kickboxing", "stepTraining"]);
+const ROW = new Set(["rowing", "paddleSports"]);
+const CLIMB = new Set(["climbing"]);
+const SPORTS = new Set([
+  "soccer", "basketball", "americanFootball", "australianFootball", "baseball", "softball", "volleyball",
+  "handball", "hockey", "lacrosse", "rugby", "cricket", "discSports", "waterPolo",
+]);
 const RECOVERY = new Set(["cooldown", "preparationAndRecovery", "guidedBreathing", "meditation"]);
 const INDOOR_BY_TYPE = new Set(["runningTreadmill", "bikingStationary"]);
 
@@ -81,15 +88,20 @@ export function mapType(type: string): ActivityType {
   if (SWIM.has(type)) return "swim";
   if (WALK.has(type)) return "walk";
   if (HIKE.has(type)) return "hike";
-  if (type === "soccer") return "soccer";
+  if (SPORTS.has(type)) return "sports";
   if (STRENGTH.has(type)) return "strength";
+  if (HIIT.has(type)) return "crossfit";
+  if (ROW.has(type)) return "row";
+  if (CLIMB.has(type)) return "climb";
+  if (PILATES.has(type)) return "pilates";
   if (MOBILITY.has(type)) return "mobility";
   if (RECOVERY.has(type)) return "recovery";
   return "other";
 }
 
 const TITLES: Partial<Record<ActivityType, string>> = {
-  run: "Run", bike: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", soccer: "Soccer", strength: "Strength",
+  run: "Run", bike: "Ride", swim: "Swim", walk: "Walk", hike: "Hike", strength: "Strength",
+  row: "Row", climb: "Climb", pilates: "Pilates", mobility: "Yoga",
 };
 
 export function mapEnvironment(w: Pick<AppleWorkout, "type" | "indoor" | "swim_location">, type: ActivityType): Environment | null {
@@ -100,7 +112,7 @@ export function mapEnvironment(w: Pick<AppleWorkout, "type" | "indoor" | "swim_l
   }
   if (INDOOR_BY_TYPE.has(w.type)) return "indoor";
   if (w.indoor === true) return "indoor";
-  if (w.indoor === false && (type === "run" || type === "bike" || type === "walk" || type === "hike")) return "outdoor";
+  if (w.indoor === false && (type === "run" || type === "bike" || type === "walk" || type === "hike" || type === "row")) return "outdoor";
   return null;
 }
 
@@ -114,7 +126,7 @@ export function toActivityRow(w: AppleWorkout): ActivityRow {
   const title = TITLES[type] && w.type !== "transition" ? TITLES[type]! : humanize(w.type);
   const distance = pos(w.distance_m, 1_000_000);
   // Distance means nothing for strength, mobility and the like.
-  const keepDistance = ["run", "bike", "swim", "walk", "hike", "other", "soccer"].includes(type);
+  const keepDistance = type !== "brick" && hasDistance(type);
   return {
     type,
     environment: mapEnvironment(w, type),

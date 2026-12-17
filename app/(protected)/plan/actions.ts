@@ -6,8 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/lib/templates/la-quinta-2027";
-import { buildPlanRows, extendPlanRows } from "@/lib/templates/build";
-import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
+import { extendPlanRows } from "@/lib/templates/build";
 import { templateWeeksStatus } from "@/lib/plan/server";
 import { addDays, daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
 import { adaptWorkout, blockLength, overlaps, parseBlock, snapshot, type BlockSettings, type Snapshot } from "@/lib/plan/blocks";
@@ -15,7 +14,8 @@ import { milesToMetres } from "@/lib/units";
 import { parseStrengthEdit, parseSwimEdit } from "@/lib/plan/steps-edit";
 import { swimTotal } from "@/lib/plan/swim";
 
-const DISCIPLINES = ["swim", "bike", "run", "strength", "brick", "recovery", "other"] as const;
+import { PLANNABLE } from "@/lib/activity-types";
+const DISCIPLINES = PLANNABLE;
 const STATUSES = ["planned", "completed", "partial", "skipped"] as const;
 
 async function auth() {
@@ -51,17 +51,9 @@ async function logEvent(
 
 // ── Plan lifecycle ──────────────────────────────────────────────────────────
 
-export async function createPlanFromTemplate(formData: FormData) {
-  const { supabase, user } = await auth();
-  const template = getTemplate(str(formData, "template_key"));
-  const start = str(formData, "start_date");
-  if (!template || !isValidISODate(start)) throw new Error("Choose a template and a valid start date.");
-
-  if (await hasActivePlan(supabase, user.id)) throw new Error("You already have an active plan. Archive it first.");
-  const result = await insertPlanRows(supabase, user.id, buildPlanRows(template, start));
-  if ("error" in result) throw new Error(result.error);
-  done("/plan");
-}
+// Personal templates (like La Quinta) are not offered to everyone. Plans that
+// already came from one still extend from it (see extendPlan below); new plans
+// come from the catalog (/plan/choose) or a plan file (/plan/import).
 
 export async function updatePlanSettings(planId: string, formData: FormData) {
   const { supabase, user } = await auth();

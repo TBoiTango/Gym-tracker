@@ -179,7 +179,7 @@ export function bodyweightFor(focus: string): Exercise[] {
   return BODYWEIGHT.full;
 }
 
-const ENDURANCE = new Set(["swim", "bike", "run", "brick"]);
+const ENDURANCE = new Set(["swim", "bike", "run", "brick", "row", "hyrox", "crossfit"]);
 
 /**
  * The new values for one unfinished workout inside a lighter or modified block.
@@ -220,6 +220,13 @@ export function adaptWorkout(w: Snapshot, b: BlockSettings): Snapshot {
         title: `${w.title.replace(/\s*\(bodyweight\)$/i, "")} (Bodyweight)`,
         steps: { kind: "strength", muscle_focus: focus, exercises: bodyweightFor(focus).map((e) => ({ ...e, sets: Math.max(2, avgSets) })) },
         instructions: "Bodyweight version for when there's no gym. Hotel room or park is fine.",
+      });
+      swapped = true;
+    } else if ((w.discipline === "hyrox" || w.discipline === "crossfit" || w.discipline === "row") && !b.has_gym) {
+      Object.assign(out, {
+        title: `${w.title.replace(/\s*\(no gym\)$/i, "")} (No Gym)`,
+        steps: null,
+        instructions: "No-gym version: run instead of SkiErg, row or sled; burpees, lunges, squats, push-ups and a loaded backpack for carries. Same time, same effort.",
       });
       swapped = true;
     }

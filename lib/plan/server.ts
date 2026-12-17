@@ -16,7 +16,7 @@ export type PlanRow = {
 
 export type PlannedWorkout = {
   id: string; plan_id: string | null; plan_week: number | null; scheduled_date: ISODate; original_date: ISODate;
-  discipline: "swim" | "bike" | "run" | "strength" | "brick" | "recovery" | "other";
+  discipline: import("@/lib/templates/types").PlanDiscipline;
   title: string; instructions: string | null; duration_s: number | null; distance_m: number | null;
   intensity: string | null; environment: string | null; required: boolean; steps: unknown;
   status: "planned" | "completed" | "partial" | "skipped"; completed_activity_id: string | null; sort: number;

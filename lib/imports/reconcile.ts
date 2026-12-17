@@ -12,7 +12,8 @@
 //  • Link. A newly imported workout completes the planned workout of the same
 //    discipline on the same local day, but only when exactly one such planned
 //    workout is still open. Anything less certain is left for the athlete.
-import { overlapsExisting, type ActivityType } from "@/lib/health/apple";
+import { overlapsExisting } from "@/lib/health/apple";
+import { hasDistance, type ActivityType } from "@/lib/activity-types";
 import { todayIn, type ISODate } from "@/lib/plan/dates";
 
 /** Measurements an import may add to an existing workout. */
@@ -51,8 +52,9 @@ export type LoggedActivity = {
   planned_workout_id: string | null;
 } & { [K in MergeField]?: number | string | null };
 
-const DISTANCE_TYPES = new Set(["run", "bike", "swim", "walk", "hike", "soccer", "other"]);
-const HR_ONLY_TYPES = new Set(["strength", "mobility", "recovery"]);
+// Distance only where it means something; heart rate and calories only for the rest.
+const takesDistance = (t: string) => t !== "brick" && hasDistance(t);
+const hrOnly = (t: string) => !hasDistance(t);
 
 function window(a: { started_at: string; ended_at: string | null; duration_s: number | null }): [number, number] | null {
   const s = Date.parse(a.started_at);
@@ -90,8 +92,8 @@ export function mergeValues(target: LoggedActivity, row: ImportRow): MergeValues
     const incoming = (row as Record<string, unknown>)[f];
     if (incoming == null || incoming === "") continue;
     if (target[f] != null) continue;
-    if (HR_ONLY_TYPES.has(target.type) && f !== "avg_hr" && f !== "max_hr" && f !== "energy_kcal") continue;
-    if (f === "distance_m" && !DISTANCE_TYPES.has(target.type)) continue;
+    if (hrOnly(target.type) && f !== "avg_hr" && f !== "max_hr" && f !== "energy_kcal") continue;
+    if (f === "distance_m" && !takesDistance(target.type)) continue;
     // Environment only when it fits the workout: pool/open water for swims, indoor/outdoor otherwise.
     if (f === "environment") {
       const swimEnv = incoming === "pool" || incoming === "open_water";
@@ -102,11 +104,16 @@ export function mergeValues(target: LoggedActivity, row: ImportRow): MergeValues
   return out;
 }
 
-/** Which planned discipline an activity type can complete, if any. */
+/**
+ * The family an activity type or planned discipline belongs to for linking:
+ * an activity completes a planned workout of the same family. Yoga and
+ * recovery count as one; "other" never links automatically.
+ */
 export function planDiscipline(type: string): string | null {
-  if (["swim", "bike", "run", "strength", "brick"].includes(type)) return type;
+  if (type === "other") return null;
   if (type === "mobility" || type === "recovery") return "recovery";
-  return null;
+  if (type === "soccer") return "sports";
+  return type || null;
 }
 
 /** The athlete's calendar day for an instant. */
@@ -133,7 +140,7 @@ export function pickLinks(
     const discipline = planDiscipline(a.type);
     if (!discipline) continue;
     const day = localDate(a.started_at, tz);
-    const candidates = planned.filter((p) => p.scheduled_date === day && p.discipline === discipline);
+    const candidates = planned.filter((p) => p.scheduled_date === day && planDiscipline(p.discipline) === discipline);
     if (candidates.length !== 1 || used.has(candidates[0].id)) continue;
     // Two imports of that discipline the same day: neither is certain, so link neither.
     const rivals = sorted.filter((b) => b.id !== a.id && planDiscipline(b.type) === discipline && localDate(b.started_at, tz) === day);

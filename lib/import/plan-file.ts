@@ -9,6 +9,7 @@
 import { addDays, addMonths, firstOfMonth, isValidISODate, mondayOf, type ISODate } from "@/lib/plan/dates";
 import { swimTotal, type SwimSegment } from "@/lib/plan/swim";
 import type { PlanDiscipline, PlanTemplate, TemplateWeek, TemplateWorkout, WorkoutSteps } from "@/lib/templates/types";
+import { PLANNABLE } from "@/lib/activity-types";
 import type { Exercise } from "@/types";
 
 export const PLAN_FORMAT = "workout-buddy.plan";
@@ -46,7 +47,7 @@ export type ParseResult =
   | { ok: true; plan: PlanFile; warnings: Issue[] }
   | { ok: false; errors: Issue[]; warnings: Issue[] };
 
-const DISCIPLINES: PlanDiscipline[] = ["swim", "bike", "run", "strength", "brick", "recovery", "other"];
+const DISCIPLINES = PLANNABLE as PlanDiscipline[];
 const ENVIRONMENTS = ["indoor", "outdoor", "pool", "open_water"] as const;
 const DAY_NAMES: Record<string, number> = {
   mon: 0, monday: 0, tue: 1, tues: 1, tuesday: 1, wed: 2, wednesday: 2, thu: 3, thur: 3, thurs: 3, thursday: 3,

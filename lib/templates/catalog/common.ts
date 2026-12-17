@@ -8,7 +8,8 @@ import { buildSwimSets } from "@/lib/plan/swim";
 import { M_PER_MILE } from "@/lib/units";
 import type { TemplateWorkout } from "../types";
 
-export type Level = "beginner" | "intermediate";
+// "beginner" is the stored key for the Foundation tier (kept so saved plan keys still resolve).
+export type Level = "beginner" | "intermediate" | "advanced";
 export type Phase = "base" | "build" | "peak" | "taper" | "race";
 export type Units = "imperial" | "metric";
 
@@ -98,6 +99,15 @@ export function brick(day: number, bikeMin: number, runMin: number, o: Opt = {})
     instructions: o.instructions ?? `Ride ${bikeMin} min, change quickly, run ${runMin} min. Practise your transition and race nutrition.`,
     steps: { kind: "brick", legs: [{ type: "bike", duration_s: bikeMin * 60 }, { type: "run", duration_s: runMin * 60 }] },
   };
+}
+
+/** A HYROX session (stations, compromised running, race day). */
+export function hyrox(day: number, minutes: number | null, title: string, o: Opt = {}): TemplateWorkout {
+  return { ...other(day, minutes, title, o), discipline: "hyrox" };
+}
+/** A CrossFit-style session: strength, a metcon, gymnastics skill. */
+export function crossfit(day: number, minutes: number | null, title: string, o: Opt = {}): TemplateWorkout {
+  return { ...other(day, minutes, title, o), discipline: "crossfit" };
 }
 
 export function other(day: number, minutes: number | null, title: string, o: Opt = {}): TemplateWorkout {

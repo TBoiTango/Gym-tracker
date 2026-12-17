@@ -9,7 +9,10 @@ import { M_PER_MILE, M_PER_YARD } from "@/lib/units";
 import { undoValues, type MergeValues } from "@/lib/imports/reconcile";
 import { safeReturnTo } from "@/lib/nav-history";
 
-const TYPES = ["swim", "bike", "run", "brick", "walk", "hike", "soccer", "mobility", "recovery", "other"] as const;
+import { LOGGABLE, hasDistance } from "@/lib/activity-types";
+
+// Any type that can be logged by hand, plus "soccer" so older entries can still be edited.
+const TYPES = [...LOGGABLE, "soccer"] as const;
 const ENVS = ["indoor", "outdoor", "pool", "open_water"] as const;
 const UNIT_M: Record<string, number> = { mi: M_PER_MILE, km: 1000, m: 1, yd: M_PER_YARD };
 
@@ -65,7 +68,7 @@ export async function logActivity(formData: FormData) {
     distance_m = null; // never sum bike + run miles into one figure
   } else {
     duration_s = duration(formData, "dur");
-    distance_m = distance(formData, "dist");
+    distance_m = hasDistance(type) ? distance(formData, "dist") : null;
   }
   if (duration_s == null && distance_m == null && segments.length === 0) {
     throw new Error("Enter at least a duration or a distance.");
@@ -329,7 +332,7 @@ export async function updateActivity(id: string, formData: FormData) {
       started_at: started.toISOString(),
       ended_at: duration_s != null ? new Date(started.getTime() + duration_s * 1000).toISOString() : null,
       duration_s,
-      distance_m: ["strength", "mobility", "recovery"].includes(type) ? null : distance_m,
+      distance_m: hasDistance(type) ? distance_m : null,
     });
   }
 

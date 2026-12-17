@@ -57,7 +57,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
   const hrMax = (prof?.hr_max as number | null) ?? null;
   const kcalPerHour = a.energy_kcal != null && a.duration_s ? Math.round(a.energy_kcal / (a.duration_s / 3600)) : null;
 
-  const d = disciplineStyle(a.type === "mobility" ? "recovery" : ["walk", "hike", "soccer"].includes(a.type) ? "other" : a.type);
+  const d = disciplineStyle(a.type);
   const one = [{ seconds: a.duration_s, metres: a.distance_m }];
   const pace =
     a.type === "swim" ? (() => { const p = weightedSwimPace(one, units); return p == null ? "—" : `${formatDuration(p)} /100${units === "imperial" ? "yd" : "m"}`; })()
@@ -84,7 +84,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Time" value={formatDuration(a.duration_s)} />
         {a.type !== "brick" && <Stat label="Distance" value={dist(a.type, a.distance_m)} />}
-        {["run", "swim", "bike", "walk", "hike"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg Speed" : "Pace"} value={pace} />}
+        {["run", "swim", "bike", "walk", "hike", "row"].includes(a.type) && <Stat label={a.type === "bike" ? "Avg Speed" : "Pace"} value={pace} />}
         <Stat label="RPE" value={a.rpe != null ? String(a.rpe) : "—"} />
         {(a.avg_hr != null || a.max_hr != null) && <Stat label="Avg / Max HR" value={`${a.avg_hr ?? "—"} / ${a.max_hr ?? "—"}`} />}
         {a.energy_kcal != null && <Stat label="Active Calories" value={`${a.energy_kcal} kcal`} />}

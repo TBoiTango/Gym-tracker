@@ -1,5 +1,6 @@
-// Running plans: 5K, 10K, half marathon and marathon, each for a beginner
-// (finish strong) and an intermediate runner (race faster).
+// Running plans: 5K, 10K, half marathon and marathon, each in three tiers:
+// Foundation (finish strong), Intermediate (race faster) and Advanced (six
+// runs a week with more volume, for experienced runners).
 import { mins, other, reps, run, runDist, strength, type Level, type WeekCtx } from "./common";
 import type { CatalogPlan } from "./types";
 import type { TemplateWorkout } from "../types";
@@ -40,8 +41,8 @@ function quality(day: number, kind: Kind, ctx: WeekCtx, minutes: number): Templa
 }
 
 function longRun(day: number, kind: Kind, p: Peaks, ctx: WeekCtx): TemplateWorkout {
-  const mp = ctx.level === "intermediate" && kind === "marathon" && ctx.phase === "peak" && !ctx.recovery;
-  const hmp = ctx.level === "intermediate" && kind === "half" && ctx.phase === "peak" && !ctx.recovery;
+  const mp = ctx.level !== "beginner" && kind === "marathon" && ctx.phase === "peak" && !ctx.recovery;
+  const hmp = ctx.level !== "beginner" && kind === "half" && ctx.phase === "peak" && !ctx.recovery;
   const instructions = mp
     ? "Easy for most of it; run the last 4–6 miles (6–10 km) at goal marathon pace. Practise race-day fuel."
     : hmp
@@ -72,7 +73,10 @@ function runWeek(kind: Kind, p: Peaks, ctx: WeekCtx): TemplateWorkout[] {
       : run(2, mins(p.easy, f, 25), null, { title: "Easy run" }),
     ...(ctx.strength ? [strength(2, "B", ctx)] : []),
     quality(3, kind, { ...ctx, phase: ctx.phase === "base" ? "base" : "build" }, mins(p.quality * 0.85, f, 30)),
-    run(4, mins(p.easy * 0.8, f, 20), null, { title: "Easy run (optional)", required: false, instructions: "Short and easy, or rest." }),
+    ctx.level === "advanced"
+      ? run(4, mins(p.easy * 0.8, f, 25), null, { title: "Easy run", instructions: "Easy, with 6 × 20 s strides at the end." })
+      : run(4, mins(p.easy * 0.8, f, 20), null, { title: "Easy run (optional)", required: false, instructions: "Short and easy, or rest." }),
+    ...(ctx.level === "advanced" ? [run(0, mins(p.easy * 0.6, f, 20), null, { title: "Recovery run", intensity: "Very easy, RPE 2–3", instructions: "Slower than feels necessary. It's there to add easy miles, not fitness." })] : []),
     longRun(6, kind, p, ctx),
   ];
 }
@@ -102,33 +106,41 @@ function plan(key: string, kind: Kind, name: string, dist: string, weeks: number
 }
 
 export const RUNNING: CatalogPlan[] = [
-  plan("run-5k", "5k", "5K", "5 km", 8, 1, { beginner: 0.5, intermediate: 0.6 }, {
+  plan("run-5k", "5k", "5K", "5 km", 8, 1, { beginner: 0.5, intermediate: 0.6, advanced: 0.65 }, {
     beginner: { easy: 30, quality: 30, long: { min: 45 } },
     intermediate: { easy: 45, quality: 50, long: { min: 70 } },
+    advanced: { easy: 50, quality: 60, long: { min: 80 } },
   }, {
     beginner: "Running or run-walking a 5K. Start if you can move for 20 minutes, walk breaks included.",
     intermediate: "You run 3–4 times a week and want a faster 5K.",
+    advanced: "You run 5–6 days a week, have raced plenty of 5Ks and want a personal best.",
   }),
-  plan("run-10k", "10k", "10K", "10 km", 10, 1, { beginner: 0.5, intermediate: 0.55 }, {
+  plan("run-10k", "10k", "10K", "10 km", 10, 1, { beginner: 0.5, intermediate: 0.55, advanced: 0.6 }, {
     beginner: { easy: 35, quality: 35, long: { min: 65 } },
     intermediate: { easy: 50, quality: 55, long: { min: 85 } },
+    advanced: { easy: 55, quality: 65, long: { min: 100 } },
   }, {
     beginner: "Your first 10K. Start if you can run 30 minutes or a 5K.",
     intermediate: "You've run a 10K before and want to race it faster.",
+    advanced: "You run 5–6 days a week, around 30+ miles (50 km), and want a 10K personal best.",
   }),
-  plan("run-half", "half", "Half marathon", `21.1 km · 13.1 mi`, 12, 2, { beginner: 0.45, intermediate: 0.5 }, {
+  plan("run-half", "half", "Half marathon", `21.1 km · 13.1 mi`, 12, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { easy: 40, quality: 40, long: { miles: 11 }, extraEasy: true },
     intermediate: { easy: 50, quality: 60, long: { miles: 13 } },
+    advanced: { easy: 55, quality: 70, long: { miles: 15 }, midLong: 75 },
   }, {
     beginner: "Your first half marathon. Start if you can run 3–4 miles (5–6 km) comfortably.",
     intermediate: "You've run a half and run 4–5 times a week.",
+    advanced: "You've raced several halves, run 6 days a week and want a personal best.",
   }),
-  plan("run-marathon", "marathon", "Marathon", `42.2 km · 26.2 mi`, 18, 3, { beginner: 0.4, intermediate: 0.5 }, {
+  plan("run-marathon", "marathon", "Marathon", `42.2 km · 26.2 mi`, 18, 3, { beginner: 0.4, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { easy: 45, quality: 45, long: { miles: 20 }, extraEasy: true },
     intermediate: { easy: 60, quality: 70, long: { miles: 20 }, midLong: 90 },
+    advanced: { easy: 65, quality: 80, long: { miles: 22 }, midLong: 105 },
   }, {
     beginner: "Your first marathon. Start if you can run 6–8 miles (10–13 km) and run 3–4 times a week.",
     intermediate: "You've run a marathon or several halves and want a faster time.",
+    advanced: "You've run several marathons, run 6 days a week at 40+ miles (65 km) and want a personal best.",
   }),
 ];
 

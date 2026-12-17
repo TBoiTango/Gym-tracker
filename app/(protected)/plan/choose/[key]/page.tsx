@@ -9,7 +9,7 @@ import { disciplineStyle } from "@/lib/disciplines";
 import { formatDistance, formatSwimDistance } from "@/lib/units";
 import { swimTotal } from "@/lib/plan/swim";
 import {
-  getCatalogPlan, LEVEL_LABEL, LEVELS, planWeeks, summary, TAPER_CHOICES, weekMinutes, type Level,
+  getCatalogPlan, LEVEL_BLURB, LEVEL_LABEL, LEVELS, planWeeks, summary, TAPER_CHOICES, weekMinutes, type Level,
 } from "@/lib/templates/catalog";
 import type { TemplateWeek } from "@/lib/templates/types";
 import type { UnitSystem } from "@/lib/preferences";
@@ -21,7 +21,7 @@ const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 
 const hours = (m: number) => `${Math.round(m / 30) / 2} h`;
 
 export default async function ChoosePlanDetail({ params, searchParams }: {
-  params: { key: string }; searchParams: { level?: string; error?: string };
+  params: { key: string }; searchParams: { level?: string; error?: string; race_date?: string };
 }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
@@ -36,8 +36,11 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
   const train = weeks.filter((w) => w.label !== "Race week");
   const peakIdx = train.map(weekMinutes).reduce((best, m, i, all) => (m > all[best] ? i : best), 0);
   // Default: a full plan starting next Monday, racing on the Sunday of its last week.
-  const defaultRace = addDays(mondayOf(ctx.today), plan.weeks * 7 + 6);
   const earliest = addDays(ctx.today, 7);
+  // A race date chosen in onboarding comes through; otherwise a full plan from next Monday.
+  const asked = searchParams.race_date && /^\d{4}-\d{2}-\d{2}$/.test(searchParams.race_date) && searchParams.race_date >= earliest ? searchParams.race_date : null;
+  const defaultRace = asked ?? addDays(mondayOf(ctx.today), plan.weeks * 7 + 6);
+  const keep = asked ? `&race_date=${asked}` : "";
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
@@ -47,9 +50,9 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
         <p className="mt-0.5 text-sm text-gray-400">{plan.distance} · {plan.weeks} weeks</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Level">
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Level">
         {LEVELS.map((l) => (
-          <Link key={l} href={`/plan/choose/${plan.key}?level=${l}`} role="tab" aria-selected={l === level}
+          <Link key={l} href={`/plan/choose/${plan.key}?level=${l}${keep}`} role="tab" aria-selected={l === level}
             className={`rounded-xl border px-3 py-2 text-center text-sm font-semibold ${l === level ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-700 text-gray-400 hover:border-gray-500"}`}>
             {LEVEL_LABEL[l]}
           </Link>
@@ -57,6 +60,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
       </div>
 
       <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{LEVEL_BLURB[level]}</p>
         <p className="text-sm text-gray-300">{plan.who[level]}</p>
         <dl className="grid grid-cols-3 gap-2 text-center">
           <Stat label="Sessions / Week" value={`${s.sessions}`} />
@@ -148,7 +152,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
           )}
 
           <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
-            Create {LEVEL_LABEL[level].toLowerCase()} plan
+            Create {LEVEL_LABEL[level]} Plan
           </button>
         </form>
       )}

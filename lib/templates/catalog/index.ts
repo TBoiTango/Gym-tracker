@@ -7,15 +7,23 @@ import { loadCurve, type Level, type Units, type WeekCtx } from "./common";
 import { TRIATHLON } from "./triathlon";
 import { RUNNING } from "./running";
 import { HYROX } from "./hyrox";
+import { CROSSFIT } from "./crossfit";
+import { CYCLING } from "./cycling";
 import type { CatalogPlan } from "./types";
 
 export type { CatalogPlan } from "./types";
 export type { Level } from "./common";
 
-export const CATALOG: CatalogPlan[] = [...TRIATHLON, ...RUNNING, HYROX];
+export const CATALOG: CatalogPlan[] = [...TRIATHLON, ...RUNNING, ...CYCLING, HYROX, CROSSFIT];
 export const getCatalogPlan = (key: string) => CATALOG.find((p) => p.key === key);
-export const LEVELS: Level[] = ["beginner", "intermediate"];
-export const LEVEL_LABEL: Record<Level, string> = { beginner: "Beginner", intermediate: "Intermediate" };
+export const LEVELS: Level[] = ["beginner", "intermediate", "advanced"];
+/** Tier names. The "beginner" key shows as Foundation: build the base and finish strong. */
+export const LEVEL_LABEL: Record<Level, string> = { beginner: "Foundation", intermediate: "Intermediate", advanced: "Advanced" };
+export const LEVEL_BLURB: Record<Level, string> = {
+  beginner: "Build a solid base and finish strong",
+  intermediate: "More structure and speed work",
+  advanced: "Higher volume, more sessions, race to your best",
+};
 
 export type Choice = {
   level: Level;

@@ -9,7 +9,8 @@ import plugin from "tailwindcss/plugin";
 //
 //   gray-*      neutrals (950 = page, 900 = card, 800 = border)
 //   accent-*    primary actions; also answers to the legacy `orange-*` classes
-//   swim / bike / run / strength / recovery   discipline colours (lib/disciplines.ts)
+//   swim / bike / run / strength / recovery / hybrid / flow / outdoor / sports
+//               discipline colours (lib/disciplines.ts)
 //   green / red / yellow / blue …   status colours, toned to match
 //   on-color    text that sits on any filled accent/discipline/status colour
 const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
@@ -30,6 +31,10 @@ const HUES = {
   run: [152, 38],
   strength: [252, 24],
   recovery: [36, 60],
+  hybrid: [18, 62],    // HYROX, CrossFit & HIIT
+  flow: [292, 24],     // yoga & mobility, Pilates
+  outdoor: [84, 30],   // walking, hiking, climbing
+  sports: [336, 36],   // team sports
   danger: [4, 60],
   warning: [42, 66],
 } as const;
@@ -70,6 +75,7 @@ const palette = {
   run: scale("run"), green: scale("run"), emerald: scale("run"), lime: scale("run"),
   strength: scale("strength"), violet: scale("strength"), purple: scale("strength"), fuchsia: scale("strength"),
   recovery: scale("recovery"), amber: scale("recovery"),
+  hybrid: scale("hybrid"), flow: scale("flow"), outdoor: scale("outdoor"), sports: scale("sports"),
   yellow: scale("warning"),
   red: scale("danger"), rose: scale("danger"), pink: scale("danger"),
 };

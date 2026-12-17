@@ -21,7 +21,7 @@ export async function createPlanFromCatalog(fd: FormData) {
   const plan = getCatalogPlan(key);
   if (!plan) redirect("/plan/choose");
   const level = (LEVELS as string[]).includes(s(fd, "level")) ? (s(fd, "level") as Level) : "beginner";
-  const back = (error: string) => redirect(`/plan/choose/${key}?level=${level}&error=${encodeURIComponent(error)}`);
+  const back = (error: string) => redirect(`/plan/choose/${key}?level=${level}&error=${encodeURIComponent(error)}${/^\d{4}-\d{2}-\d{2}$/.test(s(fd, "race_date")) ? `&race_date=${s(fd, "race_date")}` : ""}`);
 
   const mode = s(fd, "mode") === "start" ? "start" : "race";
   const date = s(fd, mode === "race" ? "race_date" : "start_date");

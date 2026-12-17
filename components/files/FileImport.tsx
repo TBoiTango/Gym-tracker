@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ACCEPT, readWorkoutFile } from "@/lib/files";
 import { ACTIVITY_TYPES, DEFAULT_TITLES, type FileImportResult, type FileWorkout } from "@/lib/files/workout";
-import type { ActivityType } from "@/lib/health/apple";
+import type { ActivityType } from "@/lib/activity-types";
 import { disciplineStyle } from "@/lib/disciplines";
 import { describeMerged } from "@/lib/imports/reconcile";
 import { formatDistance, formatDuration, formatSwimDistance } from "@/lib/units";
@@ -126,7 +126,7 @@ export default function FileImport({ units, tz }: { units: UnitSystem; tz: strin
                         aria-label="Workout type"
                       >
                         {!w.type && <option value="">Choose Type…</option>}
-                        {ACTIVITY_TYPES.filter((t) => t !== "brick").map((t) => <option key={t} value={t}>{DEFAULT_TITLES[t] === "Workout" ? "Other" : DEFAULT_TITLES[t]}</option>)}
+                        {ACTIVITY_TYPES.filter((t) => t !== "brick" && t !== "soccer").map((t) => <option key={t} value={t}>{DEFAULT_TITLES[t] === "Workout" ? "Other" : DEFAULT_TITLES[t]}</option>)}
                       </select>
                     )}
                   </div>

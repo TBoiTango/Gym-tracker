@@ -4,6 +4,7 @@
 // The selected tile opens that sport's workouts for the month (with heart rate
 // and calories when a device recorded them) and its 12-month trend.
 import { redirect } from "next/navigation";
+import { activityLabel } from "@/lib/activity-types";
 import Link from "next/link";
 import { getContext } from "@/lib/plan/server";
 import {
@@ -18,13 +19,12 @@ import type { UnitSystem } from "@/lib/preferences";
 
 type Metric = Sport | "strength" | "other";
 const METRICS: Metric[] = ["swim", "bike", "run", "strength", "other"];
-const OTHER_LABEL: Record<string, string> = { walk: "Walk", hike: "Hike", soccer: "Soccer", mobility: "Mobility", recovery: "Recovery", other: "Other" };
 const META: Record<Metric, { label: string; noun: string; text: string; bar: string; dot: string }> = {
   swim:     { label: "Swim",     noun: "swim",    text: "text-swim-400",     bar: "bg-swim-500",     dot: "bg-swim-500" },
   bike:     { label: "Bike",     noun: "ride",    text: "text-bike-400",     bar: "bg-bike-500",     dot: "bg-bike-500" },
   run:      { label: "Run",      noun: "run",     text: "text-run-400",      bar: "bg-run-500",      dot: "bg-run-500" },
   strength: { label: "Strength", noun: "workout", text: "text-strength-400", bar: "bg-strength-500", dot: "bg-strength-500" },
-  other:    { label: "Other",    noun: "session", text: "text-recovery-400", bar: "bg-recovery-500", dot: "bg-recovery-500" },
+  other:    { label: "Other Training", noun: "session", text: "text-recovery-400", bar: "bg-recovery-500", dot: "bg-recovery-500" },
 };
 
 type Act = {
@@ -132,6 +132,15 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
     return { metres: known.length ? known.reduce((a, b) => a + b, 0) : null, sessions: ytd.reduce((n, t) => n + t.sports[s].sessions, 0) };
   };
 
+  // "Other Training" this month, by type: "3 HYROX · 2 Yoga & Mobility".
+  const otherByType = new Map<string, number>();
+  for (const a of activities) {
+    if (todayIn(tz, new Date(a.started_at)).slice(0, 7) !== month || !inMetric(a, "other", brickSports)) continue;
+    const l = activityLabel(a.type);
+    otherByType.set(l, (otherByType.get(l) ?? 0) + 1);
+  }
+  const otherBreakdown = Array.from(otherByType).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l, n]) => `${n} ${l}`).join(" · ");
+
   const href = (m: string, mt: Metric = metric) => `/stats?m=${m}&metric=${mt}`;
   const splits = (Object.keys(SPLIT_LABEL) as SplitKey[]).filter((k) => cur.split[k] > 0);
   const maxSplit = Math.max(1, ...splits.map((k) => cur.split[k]));
@@ -194,9 +203,9 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         </Link>
 
         <Link href={href(month, "other")} scroll={false} aria-current={metric === "other" ? "true" : undefined} className={`rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${metric === "other" ? "border-accent-500 ring-1 ring-accent-500" : "border-gray-800"}`}>
-          <p className={`flex items-center gap-1.5 text-xs font-semibold ${META.other.text}`}><span className={`h-1.5 w-1.5 rounded-full ${META.other.dot}`} />Walk &amp; other</p>
+          <p className={`flex items-center gap-1.5 text-xs font-semibold ${META.other.text}`}><span className={`h-1.5 w-1.5 rounded-full ${META.other.dot}`} />Other Training</p>
           <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{cur.other}<span className="ml-1 text-sm font-medium text-gray-400">{cur.other === 1 ? "session" : "sessions"}</span></p>
-          <p className="mt-1 text-xs text-gray-500">Walks, hikes, mobility and the rest</p>
+          <p className="mt-1 text-xs text-gray-500">{otherBreakdown || "HYROX, CrossFit, yoga, walks and the rest"}</p>
           <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.other}</p>
         </Link>
 
@@ -256,7 +265,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
                   <Link href={`/train/activity/${a.id}`} className="flex items-center justify-between gap-3 rounded-lg px-1 py-2.5 hover:bg-gray-800/60">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">
-                        {a.title ?? (metric === "other" ? OTHER_LABEL[a.type] ?? "Session" : META[metric].label)}
+                        {a.title ?? (metric === "other" ? activityLabel(a.type) : META[metric].label)}
                         {a.environment === "indoor" && <span className="ml-1.5 text-[11px] font-normal text-gray-500">indoor</span>}
                       </p>
                       <p className="text-[11px] text-gray-500">

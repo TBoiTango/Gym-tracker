@@ -9,10 +9,9 @@ import { Distance, Duration, input, label } from "@/components/activity/Activity
 import { updateActivity } from "../../../actions";
 import BackLink from "@/components/shell/BackLink";
 
-const TYPES = [
-  ["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["walk", "Walk"], ["hike", "Hike"],
-  ["soccer", "Soccer"], ["mobility", "Mobility"], ["recovery", "Recovery"], ["other", "Other"],
-] as const;
+import { ACTIVITY, LOGGABLE, hasDistance } from "@/lib/activity-types";
+
+const TYPES = LOGGABLE.filter((t) => t !== "brick").map((t) => [t, ACTIVITY[t].label] as const);
 
 function localTime(iso: string, tz: string): string {
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
@@ -33,7 +32,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
   const locked = a.source === "strength_session";
   const isBrick = a.type === "brick";
   const swim = a.type === "swim";
-  const d = disciplineStyle(a.type === "mobility" ? "recovery" : ["walk", "hike", "soccer"].includes(a.type) ? "other" : a.type);
+  const d = disciplineStyle(a.type);
   const envOptions = swim ? [["pool", "Pool"], ["open_water", "Open water"]] : [["outdoor", "Outdoor"], ["indoor", "Indoor"]];
   const imported = a.source.startsWith("import:");
 
@@ -109,7 +108,7 @@ export default async function EditActivityPage({ params, searchParams }: { param
         ) : (
           <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
             <Duration prefix="dur" title="Duration" seconds={a.duration_s} />
-            <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} metres={a.distance_m} />
+            {(hasDistance(a.type) || a.distance_m != null) && <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} metres={a.distance_m} />}
           </section>
         ))}
 
