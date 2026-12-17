@@ -24,7 +24,7 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
 
   const [{ data: activity }, { data: events }] = await Promise.all([
     w.completed_activity_id
-      ? supabase.from("activities").select("id, type, started_at, duration_s, distance_m, rpe, notes, strength_session_id").eq("id", w.completed_activity_id).maybeSingle()
+      ? supabase.from("activities").select("id, type, source, started_at, duration_s, distance_m, avg_hr, rpe, notes, strength_session_id").eq("id", w.completed_activity_id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("planned_workout_events").select("kind, detail, created_at").eq("planned_workout_id", w.id).order("created_at", { ascending: false }).limit(10),
   ]);
@@ -113,6 +113,7 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
           <p>
             {formatDuration(activity.duration_s)}
             {activity.distance_m != null && <> · {activity.type === "swim" ? formatSwimDistance(activity.distance_m, units) : formatDistance(activity.distance_m, units)}</>}
+            {activity.avg_hr != null && <> · {activity.avg_hr} bpm avg</>}
             {activity.rpe != null && <> · RPE {activity.rpe}</>}
           </p>
           {activity.notes && <p className="mt-1 text-gray-400">{activity.notes}</p>}
@@ -185,7 +186,7 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
               const when = new Date(e.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
               const text =
                 e.kind === "moved" ? `Moved ${formatDay(det.from)} → ${formatDay(det.to)}` :
-                e.kind === "status" ? `Marked ${STATUS_LABEL[det.to] ?? det.to}` :
+                e.kind === "status" ? (det.unlinked ? "Workout unlinked" : det.auto ? `Marked ${STATUS_LABEL[det.to] ?? det.to} by an imported workout` : `Marked ${STATUS_LABEL[det.to] ?? det.to}`) :
                 e.kind === "created" ? "Added" : "Edited";
               return <li key={i}>{when} · {text}</li>;
             })}

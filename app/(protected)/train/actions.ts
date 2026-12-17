@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { isValidISODate, zonedTimeToUtc } from "@/lib/plan/dates";
 import { M_PER_MILE, M_PER_YARD } from "@/lib/units";
+import { undoValues, type MergeValues } from "@/lib/imports/reconcile";
 
 const TYPES = ["swim", "bike", "run", "brick", "walk", "hike", "soccer", "mobility", "recovery", "other"] as const;
 const ENVS = ["indoor", "outdoor", "pool", "open_water"] as const;
@@ -121,9 +122,15 @@ export async function deleteActivity(id: string) {
   const supabase = createServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id").eq("id", id).eq("user_id", user.id).single();
+  const { data: a } = await supabase.from("activities").select("id, source, planned_workout_id, external_id").eq("id", id).eq("user_id", user.id).single();
   if (!a) throw new Error("Activity not found");
-  if (a.source !== "manual") throw new Error("Strength sessions are managed from workout history.");
+  if (a.source === "strength_session") throw new Error("Strength sessions are managed from workout history.");
+  // An imported workout stays deleted: remember its id so the next sync skips it.
+  if (a.source.startsWith("import:") && a.external_id) {
+    const { error } = await supabase.from("activity_import_skips")
+      .upsert({ user_id: user.id, source: a.source, external_id: a.external_id }, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+    if (error) throw new Error(error.message);
+  }
   // Un-complete the planned workout it fulfilled.
   if (a.planned_workout_id) {
     await supabase.from("planned_workouts")
@@ -134,4 +141,84 @@ export async function deleteActivity(id: string) {
   revalidatePath("/plan", "layout");
   revalidatePath("/train", "layout");
   redirect("/train");
+}
+
+async function ownActivity(id: string) {
+  const supabase = createServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const { data: a } = await supabase.from("activities").select("*").eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (!a) throw new Error("Activity not found");
+  return { supabase, user, a };
+}
+
+function refreshActivity(id: string, note: string) {
+  revalidatePath("/plan", "layout");
+  revalidatePath("/train", "layout");
+  revalidatePath("/dashboard");
+  revalidatePath("/stats");
+  redirect(`/train/activity/${id}?done=${note}`);
+}
+
+/** Detach a workout from the planned workout it completed; the plan shows it as planned again. */
+export async function unlinkPlanned(id: string) {
+  const { supabase, user, a } = await ownActivity(id);
+  if (a.source === "strength_session") throw new Error("Strength sessions are linked from the session itself.");
+  if (a.planned_workout_id) {
+    const now = new Date().toISOString();
+    const { data: pw } = await supabase.from("planned_workouts")
+      .update({ status: "planned", completed_activity_id: null, status_changed_at: now, updated_at: now })
+      .eq("id", a.planned_workout_id).eq("user_id", user.id).eq("completed_activity_id", id).select("id").maybeSingle();
+    if (pw) {
+      await supabase.from("planned_workout_events").insert({ planned_workout_id: a.planned_workout_id, user_id: user.id, kind: "status", detail: { to: "planned", unlinked: id } });
+    }
+    const { error } = await supabase.from("activities").update({ planned_workout_id: null, updated_at: now }).eq("id", id).eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+  }
+  refreshActivity(id, "unlinked");
+}
+
+/** Attach a workout to an open planned workout the athlete picks. */
+export async function linkPlanned(id: string, formData: FormData) {
+  const { supabase, user, a } = await ownActivity(id);
+  if (a.source === "strength_session") throw new Error("Strength sessions are linked from the session itself.");
+  if (a.planned_workout_id) throw new Error("This workout is already on your plan.");
+  const plannedId = str(formData, "planned_workout_id");
+  if (!plannedId) redirect(`/train/activity/${id}`);
+  const { data: p } = await supabase.from("planned_workouts").select("id, status, completed_activity_id").eq("id", plannedId).eq("user_id", user.id).maybeSingle();
+  if (!p || p.completed_activity_id) throw new Error("That planned workout already has a workout attached.");
+  const status = p.status === "partial" ? "partial" : "completed";
+  const now = new Date().toISOString();
+  const { data: pw, error } = await supabase.from("planned_workouts")
+    .update({ status, completed_activity_id: id, status_changed_at: now, updated_at: now })
+    .eq("id", plannedId).eq("user_id", user.id).is("completed_activity_id", null).select("id").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!pw) throw new Error("That planned workout already has a workout attached.");
+  await supabase.from("activities").update({ planned_workout_id: plannedId, updated_at: now }).eq("id", id).eq("user_id", user.id);
+  await supabase.from("planned_workout_events").insert({ planned_workout_id: plannedId, user_id: user.id, kind: "status", detail: { from: p.status, to: status, activity_id: id } });
+  refreshActivity(id, "linked");
+}
+
+/**
+ * Undo one merge: clear the values it added (unless changed since) and keep
+ * that imported workout from coming back on its own.
+ */
+export async function undoMerge(id: string, formData: FormData) {
+  const { supabase, user, a } = await ownActivity(id);
+  const source = str(formData, "source"), externalId = str(formData, "external_id");
+  const { data: m } = await supabase.from("activity_merges").select("fields")
+    .eq("user_id", user.id).eq("activity_id", id).eq("source", source).eq("external_id", externalId).maybeSingle();
+  if (!m) refreshActivity(id, "undone");
+  const clear = undoValues(a, (m!.fields ?? {}) as MergeValues);
+  if (Object.keys(clear).length) {
+    const { error } = await supabase.from("activities").update({ ...clear, updated_at: new Date().toISOString() }).eq("id", id).eq("user_id", user.id);
+    if (error) throw new Error(error.message);
+  }
+  const { error: e1 } = await supabase.from("activity_import_skips")
+    .upsert({ user_id: user.id, source, external_id: externalId }, { onConflict: "user_id,source,external_id", ignoreDuplicates: true });
+  if (e1) throw new Error(e1.message);
+  const { error: e2 } = await supabase.from("activity_merges").delete()
+    .eq("user_id", user.id).eq("activity_id", id).eq("source", source).eq("external_id", externalId);
+  if (e2) throw new Error(e2.message);
+  refreshActivity(id, "undone");
 }

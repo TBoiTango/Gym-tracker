@@ -1,0 +1,106 @@
+// Browser-side Apple Health sync. Only does anything inside the iPhone app
+// (the Capacitor shell); on the web every function reports "not available".
+// The plugin is loaded on demand so the website bundle stays small.
+"use client";
+
+import { heartRateSummary, MAX_BATCH, type AppleWorkout } from "@/lib/health/apple";
+
+export type SyncResult = {
+  received: number; imported: number; already: number; merged: number; linked: number; deleted_before: number; rejected: number;
+};
+
+const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
+const OVERLAP_DAYS = 3;       // later syncs re-read a few days, in case a watch synced late
+
+export async function isNativeIos(): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  const { Capacitor } = await import("@capacitor/core");
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
+}
+
+async function plugin() {
+  const { Health } = await import("@capgo/capacitor-health");
+  return Health;
+}
+
+export async function appleHealthAvailable(): Promise<boolean> {
+  if (!(await isNativeIos())) return false;
+  try {
+    return (await (await plugin()).isAvailable()).available;
+  } catch {
+    return false;
+  }
+}
+
+/** Shows Apple's permission sheet (only the first time; iOS remembers the answer). */
+export async function requestAppleHealth(): Promise<void> {
+  await (await plugin()).requestAuthorization({ read: ["workouts", "heartRate"] });
+}
+
+type PluginWorkout = {
+  workoutType: string; duration: number; totalDistance?: number; totalEnergyBurned?: number;
+  startDate: string; endDate: string; sourceName?: string; platformId?: string; metadata?: Record<string, string>;
+};
+
+async function toAppleWorkout(Health: Awaited<ReturnType<typeof plugin>>, w: PluginWorkout): Promise<AppleWorkout | null> {
+  if (!w.platformId) return null;
+  let hr: { avg_hr: number | null; max_hr: number | null } = { avg_hr: null, max_hr: null };
+  try {
+    const { samples } = await Health.readSamples({ dataType: "heartRate", startDate: w.startDate, endDate: w.endDate, limit: 20000 });
+    hr = heartRateSummary(samples.map((s) => s.value));
+  } catch {
+    // No heart-rate permission or no samples: leave it unavailable.
+  }
+  const m = w.metadata ?? {};
+  const indoor = m.HKIndoorWorkout === "1" ? true : m.HKIndoorWorkout === "0" ? false : null;
+  const swim = m.HKSwimmingLocationType === "1" ? "pool" : m.HKSwimmingLocationType === "2" ? "open_water" : null;
+  return {
+    id: w.platformId,
+    type: w.workoutType,
+    start: w.startDate,
+    end: w.endDate,
+    duration_s: w.duration,
+    distance_m: w.totalDistance ?? null,
+    energy_kcal: w.totalEnergyBurned ?? null,
+    avg_hr: hr.avg_hr,
+    max_hr: hr.max_hr,
+    indoor,
+    swim_location: swim,
+    source_name: w.sourceName ?? null,
+  };
+}
+
+/** Read workouts since the last sync and send them to the server in batches. */
+export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: (msg: string) => void): Promise<SyncResult> {
+  const Health = await plugin();
+  const since = lastSyncedAt
+    ? new Date(Date.parse(lastSyncedAt) - OVERLAP_DAYS * 86_400_000)
+    : new Date(Date.now() - FIRST_SYNC_DAYS * 86_400_000);
+
+  const raw: PluginWorkout[] = [];
+  let anchor: string | undefined;
+  for (let page = 0; page < 50; page++) {
+    const res = await Health.queryWorkouts({ startDate: since.toISOString(), endDate: new Date().toISOString(), limit: 100, ascending: true, anchor });
+    raw.push(...(res.workouts as PluginWorkout[]));
+    anchor = res.anchor ?? undefined;
+    if (!anchor || res.workouts.length === 0) break;
+  }
+
+  const total: SyncResult = { received: 0, imported: 0, already: 0, merged: 0, linked: 0, deleted_before: 0, rejected: 0 };
+  const step = Math.min(MAX_BATCH, 50);
+  for (let i = 0; i < raw.length || (i === 0 && raw.length === 0); i += step) {
+    const slice = raw.slice(i, i + step);
+    onProgress?.(raw.length ? `Reading workouts ${i + 1}–${i + slice.length} of ${raw.length}…` : "Checking…");
+    const workouts = (await Promise.all(slice.map((w) => toAppleWorkout(Health, w)))).filter((w): w is AppleWorkout => w != null);
+    const res = await fetch("/api/sync/apple-health", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ workouts }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Sync failed (${res.status})`);
+    const r = (await res.json()) as SyncResult;
+    for (const k of Object.keys(total) as (keyof SyncResult)[]) total[k] += r[k] ?? 0;
+    if (raw.length === 0) break;
+  }
+  return total;
+}

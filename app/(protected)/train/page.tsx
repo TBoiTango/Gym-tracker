@@ -42,6 +42,7 @@ export default async function TrainPage() {
     { href: "/workout", title: "Strength workout", body: "Today's day from your split", d: DISCIPLINES.strength },
     { href: "/workout/free", title: "Free strength session", body: "Build it as you go", d: DISCIPLINES.strength },
     { href: "/train/log", title: "Log swim, bike, run or brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
+    { href: "/train/import", title: "Import workout files", body: "FIT, GPX or TCX from Garmin, Strava, Zwift and others", d: DISCIPLINES.other },
     { href: "/workout/cardio", title: "Guided cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
     { href: "/workout/rest", title: "Rest day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
   ];

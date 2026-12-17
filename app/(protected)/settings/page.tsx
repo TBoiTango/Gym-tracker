@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import Link from "next/link";
 import SignOutButton from "@/components/dashboard/SignOutButton";
+import AppleHealthConnect from "@/components/health/AppleHealthConnect";
 import { applyTheme, type Theme, type UnitSystem } from "@/lib/preferences";
 
 type Option<T> = { value: T; label: string; description: string };
@@ -146,6 +147,9 @@ export default function SettingsPage() {
           </Link>
         </div>
 
+        <AppleHealthConnect />
+        <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage imported workouts →</Link>
+
         {/* Your data */}
         <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <div>
@@ -158,6 +162,7 @@ export default function SettingsPage() {
             <a href="/api/export?file=all.json" className="col-span-2 rounded-xl border border-gray-700 px-3 py-2.5 text-center hover:bg-gray-800">Everything (JSON)</a>
           </div>
           <a href="/plan/import" className="block text-sm text-accent-300 hover:underline">Import a plan file →</a>
+          <a href="/train/import" className="block text-sm text-accent-300 hover:underline">Import workout files (FIT, GPX, TCX) →</a>
         </section>
 
         {/* Display preferences */}
@@ -317,6 +322,7 @@ export default function SettingsPage() {
 
         <div className="border-t border-gray-800 pt-6">
           <SignOutButton />
+          <Link href="/settings/delete-account" className="mt-4 block text-center text-sm text-red-400 hover:underline">Delete account</Link>
         </div>
       </div>
     </main>
