@@ -24,6 +24,8 @@
 	<false/>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Workout Buddy reads your workouts and the heart rate recorded during them to add them to your training log. This data is never used for advertising.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Workout Buddy only reads from Apple Health. It never writes to or changes your Health data.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
