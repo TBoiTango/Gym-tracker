@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Exercise, ExerciseLog } from "@/types";
 import Card from "@/components/ui/Card";
 import RestTimer from "@/components/workout/RestTimer";
+import { loadActive, type ActiveRest } from "@/lib/native/rest-alerts";
 import { isCardioExercise, isTreadmillExercise } from "@/lib/exercise-classifier";
 import { findBestMatch, extractKeyTerms } from "@/lib/exercise-matcher";
 
@@ -457,6 +458,15 @@ export default function ExerciseCard(props: Props) {
   const [saveError, setSaveError] = useState("");
   const [showTimer, setShowTimer] = useState(false);
   const [restSeconds, setRestSeconds] = useState(0);
+  const [restRun, setRestRun] = useState(0);              // new rest each logged set
+  const [resumeRest, setResumeRest] = useState<ActiveRest | null>(null);
+  const restKey = `${sessionId}:${exercise.name}`;
+
+  // App reopened mid-rest: bring the running timer back.
+  useEffect(() => {
+    const r = loadActive(restKey);
+    if (r) { setResumeRest(r); setRestSeconds(r.total); setShowTimer(true); }
+  }, [restKey]);
   const [lastSessionNote, setLastSessionNote] = useState<string | null>(null);
 
   // On mount, fetch last logged weight/reps for this exercise from a previous session.
@@ -622,6 +632,8 @@ export default function ExerciseCard(props: Props) {
     if (newSetsLogged < targetSets) {
       const rest = Math.min(exercise.rest_seconds ?? 90, MAX_REST);
       setRestSeconds(rest);
+      setResumeRest(null);
+      setRestRun((n) => n + 1);
       setShowTimer(true);
     }
   };
@@ -657,7 +669,8 @@ export default function ExerciseCard(props: Props) {
       )}
 
       {showTimer && (
-        <RestTimer seconds={restSeconds} onDismiss={() => setShowTimer(false)} />
+        <RestTimer key={restRun} seconds={restSeconds} storageKey={restKey} label={exercise.name} resume={resumeRest}
+          onDismiss={() => { setShowTimer(false); setResumeRest(null); }} />
       )}
 
       {!done && !showTimer && (

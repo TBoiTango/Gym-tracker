@@ -10,6 +10,7 @@ import Input from "@/components/ui/Input";
 import Link from "next/link";
 import SignOutButton from "@/components/dashboard/SignOutButton";
 import AppleHealthConnect from "@/components/health/AppleHealthConnect";
+import RestAlertSettings from "@/components/workout/RestAlertSettings";
 import { applyTheme, type Theme, type UnitSystem } from "@/lib/preferences";
 
 type Option<T> = { value: T; label: string; description: string };
@@ -153,6 +154,8 @@ export default function SettingsPage() {
 
         <div id="apple-health" className="scroll-mt-20"><AppleHealthConnect /></div>
         <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage Imported Workouts →</Link>
+
+        <RestAlertSettings />
 
         {/* Your data */}
         <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
