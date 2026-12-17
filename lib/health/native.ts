@@ -19,10 +19,14 @@ export async function isNativeIos(): Promise<boolean> {
   return !!cap?.isNativePlatform?.() && cap.getPlatform?.() === "ios";
 }
 
+// The plugin object is a Proxy that answers to every property, including
+// `then`. Never resolve a promise with it directly (an async function
+// returning it hangs forever): hand it back wrapped in a plain object.
 async function plugin() {
-  const { Health } = await import("@capgo/capacitor-health");
-  return Health;
+  const mod = await import("@capgo/capacitor-health");
+  return { Health: mod.Health };
 }
+type HealthPlugin = Awaited<ReturnType<typeof plugin>>["Health"];
 
 function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
   return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`${what} didn't answer within ${ms / 1000} s`)), ms))]);
@@ -34,7 +38,7 @@ export type HealthStatus = { state: "web" } | { state: "ready" } | { state: "una
 export async function appleHealthStatus(): Promise<HealthStatus> {
   try {
     if (!(await isNativeIos())) return { state: "web" };
-    const Health = await withTimeout(plugin(), 8000, "Loading the Health plugin");
+    const { Health } = await withTimeout(plugin(), 8000, "Loading the Health plugin");
     const r = await withTimeout(Health.isAvailable(), 8000, "Apple Health");
     return r.available ? { state: "ready" } : { state: "unavailable", reason: "Apple Health isn't available on this device." };
   } catch (e) {
@@ -48,7 +52,7 @@ export async function appleHealthAvailable(): Promise<boolean> {
 
 /** Shows Apple's permission sheet (only the first time; iOS remembers the answer). */
 export async function requestAppleHealth(): Promise<void> {
-  await (await plugin()).requestAuthorization({ read: ["workouts", "heartRate"] });
+  await (await plugin()).Health.requestAuthorization({ read: ["workouts", "heartRate"] });
 }
 
 type PluginWorkout = {
@@ -56,7 +60,7 @@ type PluginWorkout = {
   startDate: string; endDate: string; sourceName?: string; platformId?: string; metadata?: Record<string, string>;
 };
 
-async function toAppleWorkout(Health: Awaited<ReturnType<typeof plugin>>, w: PluginWorkout): Promise<AppleWorkout | null> {
+async function toAppleWorkout(Health: HealthPlugin, w: PluginWorkout): Promise<AppleWorkout | null> {
   if (!w.platformId) return null;
   let hr: { avg_hr: number | null; max_hr: number | null } = { avg_hr: null, max_hr: null };
   try {
@@ -86,7 +90,7 @@ async function toAppleWorkout(Health: Awaited<ReturnType<typeof plugin>>, w: Plu
 
 /** Read workouts since the last sync and send them to the server in batches. */
 export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: (msg: string) => void): Promise<SyncResult> {
-  const Health = await plugin();
+  const { Health } = await plugin();
   const since = lastSyncedAt
     ? new Date(Date.parse(lastSyncedAt) - OVERLAP_DAYS * 86_400_000)
     : new Date(Date.now() - FIRST_SYNC_DAYS * 86_400_000);
