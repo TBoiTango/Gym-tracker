@@ -14,13 +14,23 @@ export default function SignupForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Set once the account exists but the email still needs confirming.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({ email, password });
+    const cleanEmail = email.trim().toLowerCase();
+    // Remember an invite link so the confirmation link can return to it.
+    const invite = new URLSearchParams(window.location.search).get("redirectTo");
+    const next = isInvitePath(invite) ? invite : "/welcome";
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    });
 
     if (error) {
       setError(error.message);
@@ -33,13 +43,38 @@ export default function SignupForm() {
     // Do NOT insert here — it races against the auth commit and causes FK errors.
 
     // Came from a group invite? Remember it so onboarding can return there.
-    const next = new URLSearchParams(window.location.search).get("redirectTo");
-    if (isInvitePath(next)) document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=86400; samesite=lax`;
+    if (isInvitePath(invite)) document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(invite)}; path=/; max-age=86400; samesite=lax`;
+
+    // Email confirmation is on: there's no session until the link is tapped.
+    // (Supabase also lands here, without saying so, if the email is already
+    // registered, so this message never reveals whether an account exists.)
+    if (!data.session) {
+      setSentTo(cleanEmail);
+      setLoading(false);
+      return;
+    }
 
     // After signup, show the welcome/onboarding screen before setup.
     router.push("/welcome");
     router.refresh();
   };
+
+  if (sentTo) {
+    return (
+      <div className="space-y-4 rounded-xl border border-gray-700 bg-gray-900 p-5 text-center" role="status">
+        <p className="text-3xl">📬</p>
+        <p className="font-semibold text-white">Confirm Your Email</p>
+        <p className="text-sm leading-relaxed text-gray-400">
+          We sent a link to <span className="text-orange-400">{sentTo}</span>. Tap it to finish creating your account.
+          If you open it on a different device or app, just sign in afterwards.
+        </p>
+        <p className="text-xs text-gray-500">Not there after a minute? Check your Spam or Updates folder.</p>
+        <a href="/login" className="block w-full rounded-xl border border-gray-700 py-3 text-sm font-semibold text-gray-300 hover:border-gray-500">
+          Go to Sign In
+        </a>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">

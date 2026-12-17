@@ -18,6 +18,19 @@ export default function LoginForm() {
   // Forgot password state
   const [forgotMode, setForgotMode] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resent, setResent] = useState(false);
+
+  const resendConfirmation = async () => {
+    setError("");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) setError(error.message);
+    else setResent(true);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,7 +42,10 @@ export default function LoginForm() {
     if (error) {
       // Supabase returns generic messages — make common ones user-friendly
       const msg = error.message.toLowerCase();
-      if (msg.includes("invalid login") || msg.includes("invalid credentials") || msg.includes("email not confirmed")) {
+      if (msg.includes("email not confirmed")) {
+        setUnconfirmed(true);
+        setError("Please confirm your email first. Tap the link we sent you, then sign in.");
+      } else if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
         setError("Incorrect email or password. Please try again.");
       } else {
         setError(error.message);
@@ -134,6 +150,11 @@ export default function LoginForm() {
         required
       />
       {error && <p className="text-sm text-red-400">{error}</p>}
+      {unconfirmed && (
+        resent
+          ? <p className="text-sm text-gray-300">Sent. Check your inbox (and the Spam or Updates folder).</p>
+          : <button type="button" onClick={resendConfirmation} className="text-sm text-orange-400 hover:underline">Resend Confirmation Email</button>
+      )}
       <Button type="submit" loading={loading} className="w-full">
         Sign In
       </Button>

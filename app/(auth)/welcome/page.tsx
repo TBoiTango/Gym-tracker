@@ -3,15 +3,40 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// Short intro shown once after sign-up, before onboarding questions.
+// Only describe features that exist; nothing here is sample data.
+const FEATURES = [
+  {
+    emoji: "📅",
+    title: "Plans That Fit Your Life",
+    body: "Start a race plan or a training block and see each day's workout. Add time off for travel, Ramadan or a vacation and the plan works around it.",
+  },
+  {
+    emoji: "⌚",
+    title: "Synced from Apple Health",
+    body: "In the iPhone app, workouts, sleep, heart rate and steps from your watch or ring come in on their own. No Sync button to remember.",
+  },
+  {
+    emoji: "📊",
+    title: "See How You're Doing",
+    body: "Weekly swim, bike and run totals, strength sessions and health trends, side by side with the training behind them.",
+  },
+  {
+    emoji: "👥",
+    title: "Train with Friends",
+    body: "Join a group to follow each other's race countdowns, weekly miles and workouts done, whatever plan each of you is on.",
+  },
+];
+
 const SLIDES = [
   {
     id: 1,
     content: (
       <div className="flex flex-col items-center text-center space-y-4">
-        <div className="text-6xl mb-2">💪</div>
+        <div className="text-5xl mb-2 tracking-widest">🏊🚴🏃</div>
         <h1 className="text-3xl font-bold">Welcome to<br />Workout Buddy</h1>
         <p className="text-gray-400 text-base leading-relaxed max-w-xs">
-          Your personal AI-powered training partner. Every workout is built fresh for you — based on your goals, your equipment, and how much time you have today.
+          One place for all your training: race plans, swim, bike, run and strength workouts, your health data, and friends to keep you on track.
         </p>
       </div>
     ),
@@ -20,30 +45,9 @@ const SLIDES = [
     id: 2,
     content: (
       <div className="flex flex-col space-y-6">
-        <h2 className="text-2xl font-bold text-center">Here's What to Expect</h2>
+        <h2 className="text-2xl font-bold text-center">What You Get</h2>
         <div className="space-y-5">
-          {[
-            {
-              emoji: "🏋️",
-              title: "Your Plan, Your Way",
-              body: "Tell us your goal, experience level, and what equipment you have. We'll build a personalised training split.",
-            },
-            {
-              emoji: "⚡",
-              title: "Fresh Workouts Every Time",
-              body: "On the day, pick your duration, cardio, and core preference. Your session is generated just for you.",
-            },
-            {
-              emoji: "📊",
-              title: "Track Everything",
-              body: "Log every set and rep as you go. Rest timers keep you on pace. Analytics show your progress over time.",
-            },
-            {
-              emoji: "🔁",
-              title: "Always in Control",
-              body: "Add exercises on the fly, reorder your session, or squeeze in an extra set whenever you want.",
-            },
-          ].map((item) => (
+          {FEATURES.map((item) => (
             <div key={item.title} className="flex gap-4 items-start">
               <span className="text-2xl shrink-0">{item.emoji}</span>
               <div>
@@ -59,58 +63,25 @@ const SLIDES = [
   {
     id: 3,
     content: (
-      <div className="flex flex-col space-y-5">
-        <div className="text-center">
-          <div className="text-5xl mb-3">📱</div>
-          <h2 className="text-2xl font-bold">Add to Your Home Screen</h2>
-          <p className="text-gray-400 text-sm mt-2 leading-relaxed">
-            Workout Buddy opens full screen like a native app — no browser bar in the way.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {/* iPhone */}
-          <div className="rounded-xl border border-gray-700 bg-gray-900 p-4">
-            <p className="font-semibold text-sm mb-3 flex items-center gap-2">
-              <span>🍎</span> iPhone / iPad (Safari)
+      <div className="flex flex-col items-center text-center space-y-4">
+        <div className="text-5xl mb-2">🔒</div>
+        <h2 className="text-2xl font-bold">Your Data Stays Yours</h2>
+        <div className="space-y-3 text-left max-w-sm">
+          {[
+            "Health, heart rate, weight and location data are private by default.",
+            "In a group, you choose exactly what to share, one category at a time.",
+            "Missing data shows as unavailable, never as a made-up number.",
+            "Download or delete everything at any time from Settings.",
+          ].map((line) => (
+            <p key={line} className="flex gap-3 text-sm text-gray-300 leading-relaxed">
+              <span className="text-orange-400 shrink-0">✓</span>
+              <span>{line}</span>
             </p>
-            <ol className="space-y-2">
-              {[
-                <>Tap the <span className="font-semibold text-orange-400">Share</span> button (□↑) at the bottom of Safari</>,
-                <>Scroll down and tap <span className="font-semibold text-orange-400">Add to Home Screen</span></>,
-                <>Tap <span className="font-semibold text-orange-400">Add</span> in the top right</>,
-              ].map((step, i) => (
-                <li key={i} className="flex gap-3 text-sm text-gray-300">
-                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-on-color">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Android */}
-          <div className="rounded-xl border border-gray-700 bg-gray-900 p-4">
-            <p className="font-semibold text-sm mb-3 flex items-center gap-2">
-              <span>🤖</span> Android (Chrome)
-            </p>
-            <ol className="space-y-2">
-              {[
-                <>Tap the <span className="font-semibold text-orange-400">three dots menu</span> (⋮) in the top right</>,
-                <>Tap <span className="font-semibold text-orange-400">Add to Home Screen</span></>,
-                <>Tap <span className="font-semibold text-orange-400">Add</span> to confirm</>,
-              ].map((step, i) => (
-                <li key={i} className="flex gap-3 text-sm text-gray-300">
-                  <span className="shrink-0 flex h-5 w-5 items-center justify-center rounded-full bg-orange-500 text-xs font-bold text-on-color">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+          ))}
         </div>
+        <p className="text-xs text-gray-500 pt-2">
+          Next, a few quick questions so the app fits how you train.
+        </p>
       </div>
     ),
   },
@@ -173,7 +144,7 @@ export default function WelcomePage() {
           onClick={next}
           className="w-full rounded-xl bg-orange-500 py-4 font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 transition-colors"
         >
-          {isLast ? "Got it, let's set up my profile →" : "Next"}
+          {isLast ? "Let's Get Set Up →" : "Next"}
         </button>
 
         {current > 0 && (
