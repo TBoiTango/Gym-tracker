@@ -148,6 +148,7 @@ export default function SettingsPage() {
         </div>
 
         <AppleHealthConnect />
+        <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage imported workouts →</Link>
 
         {/* Your data */}
         <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
@@ -161,6 +162,7 @@ export default function SettingsPage() {
             <a href="/api/export?file=all.json" className="col-span-2 rounded-xl border border-gray-700 px-3 py-2.5 text-center hover:bg-gray-800">Everything (JSON)</a>
           </div>
           <a href="/plan/import" className="block text-sm text-accent-300 hover:underline">Import a plan file →</a>
+          <a href="/train/import" className="block text-sm text-accent-300 hover:underline">Import workout files (FIT, GPX, TCX) →</a>
         </section>
 
         {/* Display preferences */}

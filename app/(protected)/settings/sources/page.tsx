@@ -1,0 +1,121 @@
+// Settings → Manage imported workouts: where workouts came from, and control over them.
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getContext } from "@/lib/plan/server";
+import { clearSkips, deleteImported, disconnectAppleHealth } from "./actions";
+
+const NOTES: Record<string, string> = {
+  disconnected: "Apple Health disconnected. Your imported workouts are still here.",
+  deleted: "Imported workouts deleted.",
+  cleared: "Done. Those workouts can be imported again.",
+};
+
+export default async function SourcesPage({ searchParams }: { searchParams: { done?: string; error?: string } }) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const { supabase, user, tz } = ctx;
+
+  const count = (source: string, table: "activities" | "activity_import_skips") =>
+    supabase.from(table).select("*", { count: "exact", head: true }).eq("user_id", user.id).eq("source", source);
+  const [conn, appleN, appleSkips, fileN, fileSkips, latestFile] = await Promise.all([
+    supabase.from("health_connections").select("connected_at, last_synced_at").eq("user_id", user.id).eq("provider", "apple_health").maybeSingle(),
+    count("import:apple_health", "activities"),
+    count("import:apple_health", "activity_import_skips"),
+    count("import:file", "activities"),
+    count("import:file", "activity_import_skips"),
+    supabase.from("activities").select("created_at").eq("user_id", user.id).eq("source", "import:file").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const when = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleString("en-US", { timeZone: tz, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+
+  const sources = [
+    {
+      key: "import:apple_health",
+      name: "Apple Health",
+      status: conn.data
+        ? `Connected · last synced ${when(conn.data.last_synced_at) ?? "never"}`
+        : "Not connected. Connect it from Settings in the iPhone app.",
+      count: appleN.count ?? 0,
+      skips: appleSkips.count ?? 0,
+      connected: !!conn.data,
+    },
+    {
+      key: "import:file",
+      name: "Workout files",
+      status: latestFile.data ? `Last import ${when(latestFile.data.created_at as string)}` : "Nothing imported yet",
+      count: fileN.count ?? 0,
+      skips: fileSkips.count ?? 0,
+      connected: false,
+    },
+  ];
+
+  return (
+    <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
+      <div>
+        <Link href="/settings" className="text-sm text-gray-400 hover:text-white">← Settings</Link>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Imported workouts</h1>
+        <p className="mt-1 text-sm text-gray-400">Where your imported workouts came from, and control over them. Workouts you logged by hand are never touched here.</p>
+      </div>
+
+      {searchParams.done && NOTES[searchParams.done] && (
+        <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">{NOTES[searchParams.done]}</p>
+      )}
+      {searchParams.error === "confirm" && (
+        <p className="rounded-xl border border-danger-500/40 bg-danger-500/10 px-4 py-2 text-sm text-danger-300">Tick the box to confirm before deleting.</p>
+      )}
+
+      {sources.map((s) => (
+        <section key={s.key} className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">{s.name}</h2>
+              <p className="text-xs text-gray-500">{s.status}</p>
+            </div>
+            <span className="tabular shrink-0 text-sm text-gray-300">{s.count} workout{s.count === 1 ? "" : "s"}</span>
+          </div>
+
+          {s.key === "import:file" && (
+            <Link href="/train/import" className="block text-sm text-accent-300 hover:underline">Import more files →</Link>
+          )}
+
+          {s.connected && (
+            <form action={disconnectAppleHealth} className="space-y-1">
+              <button className="rounded-xl border border-gray-700 px-3 py-2 text-sm hover:bg-gray-800">Disconnect Apple Health</button>
+              <p className="text-xs text-gray-500">
+                Stops syncing; imported workouts stay. To remove the app&apos;s permission on your iPhone too: Settings → Health →
+                Data Access &amp; Devices → Workout Buddy.
+              </p>
+            </form>
+          )}
+
+          {s.skips > 0 && (
+            <form action={clearSkips} className="space-y-1">
+              <input type="hidden" name="source" value={s.key} />
+              <p className="text-xs text-gray-500">
+                {s.skips} workout{s.skips === 1 ? "" : "s"} you deleted won&apos;t be imported again.
+              </p>
+              <button className="text-sm text-accent-300 hover:underline">Allow them to be imported again</button>
+            </form>
+          )}
+
+          {s.count > 0 && (
+            <details className="rounded-xl border border-danger-500/30">
+              <summary className="cursor-pointer px-3 py-2 text-sm text-danger-300">Delete all {s.count} imported from {s.name}</summary>
+              <form action={deleteImported} className="space-y-3 border-t border-danger-500/30 p-3">
+                <input type="hidden" name="source" value={s.key} />
+                <p className="text-xs text-gray-400">
+                  This permanently deletes these {s.count} workouts from Workout Buddy (not from {s.key === "import:file" ? "your files" : "Apple Health"}).
+                  Planned workouts they completed go back to &ldquo;planned&rdquo;. You can import them again later.
+                </p>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" name="confirm" className="h-4 w-4" /> Yes, delete {s.count} workout{s.count === 1 ? "" : "s"}
+                </label>
+                <button className="w-full rounded-xl bg-danger-500 py-2.5 text-sm font-semibold text-on-color">Delete imported workouts</button>
+              </form>
+            </details>
+          )}
+        </section>
+      ))}
+    </main>
+  );
+}

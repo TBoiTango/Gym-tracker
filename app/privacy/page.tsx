@@ -26,6 +26,7 @@ export default function PrivacyPage() {
         <li>Your account: email address and the name you choose.</li>
         <li>Your training: plans, goals, workouts you log, lifting sets, and notes.</li>
         <li>Workouts you import from Apple Health, if you connect it (see below).</li>
+        <li>Workouts you import from FIT, GPX or TCX files (see below).</li>
         <li>Settings such as units, time zone and group sharing choices.</li>
       </ul>
 
@@ -40,8 +41,16 @@ export default function PrivacyPage() {
         <li>It is never sold, never used for advertising or marketing, and never shared with data brokers.</li>
         <li>It is not sent to AI services.</li>
         <li>You can turn off access at any time in the iPhone Settings app under Health → Data Access &amp; Devices.</li>
-        <li>Deleting an imported workout removes it from Workout Buddy, and it is not imported again.</li>
+        <li>Deleting an imported workout removes it from Workout Buddy, and it is not imported again. Settings → Manage
+          imported workouts lets you disconnect and remove imported workouts in bulk.</li>
       </ul>
+
+      <H>Workout files</H>
+      <p className="mt-2">
+        When you import a FIT, GPX or TCX file, it is read on your own device. Only a summary of each workout is saved
+        (type, start and end time, duration, distance, climbing, heart rate, power and cadence). The GPS track, and so
+        your location history, is not uploaded or stored.
+      </p>
 
       <H>Groups</H>
       <p className="mt-2">

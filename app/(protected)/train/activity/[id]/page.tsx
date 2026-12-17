@@ -77,6 +77,7 @@ export default async function ActivityPage({ params, searchParams }: { params: {
       )}
 
       {a.source === "import:apple_health" && <p className="text-center text-xs text-gray-500">Imported from Apple Health</p>}
+      {a.source === "import:file" && <p className="text-center text-xs text-gray-500">Imported from a workout file</p>}
 
       {a.source !== "strength_session" && (
         <details className="rounded-2xl border border-gray-800">
