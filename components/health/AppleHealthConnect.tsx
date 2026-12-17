@@ -16,6 +16,7 @@ function summary(r: SyncResult): string {
   if (r.linked) parts.push(`${r.linked} marked planned workout${r.linked === 1 ? "" : "s"} done`);
   if (r.deleted_before) parts.push(`${r.deleted_before} you deleted earlier stayed deleted`);
   if (r.rejected) parts.push(`${r.rejected} could not be read`);
+  if (r.metricRows) parts.push("sleep, heart rate and fitness updated");
   return parts.join(" · ");
 }
 
@@ -52,7 +53,7 @@ export default function AppleHealthConnect() {
       <div>
         <h2 className="font-semibold">Apple Health</h2>
         <p className="mt-0.5 text-xs text-gray-500">
-          Import workouts and their heart rate from Apple Health. Your data stays private unless you share it with a group.{" "}
+          Imports workouts, steps, sleep, resting heart rate, HRV and VO₂ max from Apple Health, automatically whenever you open the app. Health measures are private; workouts are shared only with groups you choose.{" "}
           <Link href="/privacy" className="underline">Privacy</Link>
         </p>
       </div>

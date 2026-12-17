@@ -8,6 +8,7 @@ import { cleanHr, cleanLaps } from "@/lib/health/details";
 import { HeartRateChart, LapsTable, ZonesCard } from "@/components/activity/HeartRateDetail";
 import { describeMerged, localDate, type MergeValues } from "@/lib/imports/reconcile";
 import { formatDay } from "@/lib/plan/dates";
+import WorkoutContext from "@/components/health/WorkoutContext";
 
 const DONE: Record<string, string> = {
   linked: "Marked done on your plan.",
@@ -90,6 +91,8 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         {a.avg_cadence != null && <Stat label="Cadence" value={String(a.avg_cadence)} />}
         {a.elevation_m != null && <Stat label="Elevation" value={units === "imperial" ? `${Math.round(a.elevation_m / 0.3048)} ft` : `${Math.round(a.elevation_m)} m`} />}
       </div>
+
+      <WorkoutContext supabase={supabase} userId={user.id} day={day} />
 
       {hr && (
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">

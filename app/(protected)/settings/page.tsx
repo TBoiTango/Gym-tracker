@@ -145,9 +145,13 @@ export default function SettingsPage() {
             <span className="block text-sm font-semibold">Goals</span>
             <span className="block text-xs text-gray-500">Weekly, monthly and yearly targets</span>
           </Link>
+          <Link href="/health#weight" className="col-span-2 rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
+            <span className="block text-sm font-semibold">Health &amp; weight</span>
+            <span className="block text-xs text-gray-500">Sleep, heart rate and VO₂ max from Apple Health. Weight tracking is optional and off unless you turn it on.</span>
+          </Link>
         </div>
 
-        <AppleHealthConnect />
+        <div id="apple-health" className="scroll-mt-20"><AppleHealthConnect /></div>
         <Link href="/settings/sources" className="-mt-3 block px-1 text-sm text-accent-300 hover:underline">Manage imported workouts →</Link>
 
         {/* Your data */}

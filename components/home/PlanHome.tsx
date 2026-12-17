@@ -12,6 +12,7 @@ import type { UnitSystem } from "@/lib/preferences";
 import type { createServerClient } from "@/lib/supabase/server";
 import { startPlannedStrength } from "@/app/(protected)/plan/actions";
 import GoalsCard from "@/components/home/GoalsCard";
+import HealthSnapshot from "@/components/health/HealthSnapshot";
 import { daysBetween } from "@/lib/plan/dates";
 
 type Supa = ReturnType<typeof createServerClient>;
@@ -227,6 +228,8 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
         </dl>
         <Link href="/stats" className="mt-4 block text-center text-xs font-semibold text-gray-500 hover:text-gray-300">Monthly stats →</Link>
       </section>
+
+      <HealthSnapshot supabase={supabase} userId={userId} today={today} />
 
       <GoalsCard supabase={supabase} userId={userId} planId={plan.id} today={today} tz={tz} units={units} />
 

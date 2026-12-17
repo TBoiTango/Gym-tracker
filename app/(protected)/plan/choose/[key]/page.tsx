@@ -28,6 +28,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
   if (!plan) notFound();
   const level: Level = (LEVELS as string[]).includes(searchParams.level ?? "") ? (searchParams.level as Level) : "beginner";
   const blocked = await hasActivePlan(ctx.supabase, ctx.user.id);
+  const { data: prof } = await ctx.supabase.from("profiles").select("track_weight").eq("user_id", ctx.user.id).maybeSingle();
 
   const s = summary(plan, level);
   const weeks = planWeeks(plan, { level, strength: true, units: ctx.units });
@@ -131,6 +132,18 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             </label>
           ) : (
             <input type="hidden" name="strength" value="on" />
+          )}
+
+          {!prof?.track_weight && (
+            <label className="flex items-start gap-3 text-sm">
+              <input type="checkbox" name="track_weight" className="mt-0.5 accent-accent-500" />
+              <span>
+                Track my weight during this plan (optional)
+                <span className="block text-xs text-gray-500">
+                  Reads weight from Apple Health and lets you log it yourself, shown as a 7-day average on the Health page. Private, never shared. Turn it off any time.
+                </span>
+              </span>
+            </label>
           )}
 
           <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">

@@ -6,6 +6,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import HealthAutoSync from "@/components/health/HealthAutoSync";
 
 type Tab = { href: string; label: string; match: string[]; icon: JSX.Element };
 
@@ -25,7 +26,7 @@ const TABS: Tab[] = [
     icon: <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}><path d="M13 2 4.5 13.5H11L10 22l9.5-12H13z" /></svg>,
   },
   {
-    href: "/stats", label: "Stats", match: ["/stats"],
+    href: "/stats", label: "Stats", match: ["/stats", "/health"],
     icon: <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke}><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>,
   },
   {
@@ -73,6 +74,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="pb-24">{children}</div>
+      <HealthAutoSync />
 
       <nav
         aria-label="Main"

@@ -217,6 +217,14 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         )}
       </section>
 
+      <Link href="/health" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
+        <span>
+          <span className="block text-sm font-semibold">Health</span>
+          <span className="block text-xs text-gray-500">Sleep, resting heart rate, HRV, VO₂ max and weight, next to your training</span>
+        </span>
+        <span className="text-gray-500">→</span>
+      </Link>
+
       {/* The selected tile: its workouts this month, then its 12-month trend */}
       <section id="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-baseline justify-between gap-2">

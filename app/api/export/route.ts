@@ -128,14 +128,14 @@ export async function GET(req: Request) {
     if (file === "all.json") {
       const own = (cols: string) => (table: string) => all<any>(supabase, table, cols, (q) => q.eq("user_id", user.id));
       const star = own("*");
-      const [profile, activities, segments, plans, planned, weeks, phases, milestones, goals, sessions, gyms, prefs, pool, splitPlans, memberships, comments, details, blocks, steps] =
+      const [profile, activities, segments, plans, planned, weeks, phases, milestones, goals, sessions, gyms, prefs, pool, splitPlans, memberships, comments, details, blocks, steps, healthDaily] =
         await Promise.all([
           star("profiles"), star("activities"), star("activity_segments"), star("training_plans"), star("planned_workouts"),
           star("plan_weeks"), star("plan_phases"), star("milestones"), star("goals"), star("workout_sessions"),
           star("user_gyms"), star("user_exercise_preferences"), star("user_exercise_pool"), star("workout_plans"),
           own("group_id, role, joined_at, consented_at, share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps")("group_members"),
           own("group_id, activity_id, body, created_at")("group_comments"),
-          star("activity_details"), star("plan_blocks"), star("daily_steps"),
+          star("activity_details"), star("plan_blocks"), star("daily_steps"), star("health_daily"),
         ]);
       const exerciseLogs = await inChunks(sessions.map((s: { id: string }) => s.id), (chunk) =>
         all<any>(supabase, "exercise_logs", "*", (q) => q.in("session_id", chunk)));
@@ -148,7 +148,7 @@ export async function GET(req: Request) {
         profile: profile[0] ?? null,
         activities, activity_segments: segments, activity_details: details,
         training_plans: plans, plan_weeks: weeks, plan_phases: phases, planned_workouts: planned, plan_blocks: blocks, milestones,
-        daily_steps: steps,
+        daily_steps: steps, health_daily: healthDaily,
         goals,
         strength_sessions: sessions, exercise_logs: exerciseLogs,
         gyms: gyms, exercise_preferences: prefs, exercise_pool: pool, split_plans: splitPlans,

@@ -48,6 +48,10 @@ export async function createPlanFromCatalog(fd: FormData) {
   if (rows.workouts.length === 0) return back("Every workout falls before today. Pick a later date.");
   const result = await insertPlanRows(ctx.supabase, ctx.user.id, rows);
   if ("error" in result) return back("Couldn't save the plan. Try again.");
+  if (fd.get("track_weight") === "on") {
+    await ctx.supabase.from("profiles").update({ track_weight: true }).eq("user_id", ctx.user.id);
+    await ctx.supabase.from("health_connections").update({ metrics_synced_at: null }).eq("user_id", ctx.user.id).eq("provider", "apple_health");
+  }
 
   revalidatePath("/plan", "layout");
   revalidatePath("/dashboard");

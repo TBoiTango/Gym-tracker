@@ -34,10 +34,16 @@ export default function PrivacyPage() {
       <p className="mt-2">
         In the iPhone app you can connect Apple Health. With your permission the app reads your <strong>workouts</strong>{" "}
         (type, start and end time, duration, distance, active calories) and the <strong>heart rate</strong> recorded during them, to add
-        them to your training log. It does not read any other Health data and never writes to Apple Health.
+        them to your training log. It also reads <strong>daily step counts</strong> and, as one value per day, <strong>resting heart
+        rate, heart-rate variability, VO₂ max, sleep</strong> (time asleep and sleep stages), <strong>respiratory rate, blood
+        oxygen, active energy</strong> and <strong>exercise minutes</strong>, to show how your body is responding to training.
+        Only if you turn on weight tracking does it read <strong>weight</strong> and <strong>body fat</strong>. Apple asks you
+        about each type separately, and you can allow some and not others. It does not read nutrition, and it never writes to Apple Health.
       </p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Apple Health data is used only to show your training to you and, if you choose, to groups you join.</li>
+        <li>Workouts are used to show your training to you and, if you choose, to groups you join. Steps are shared with a group
+          only if you turn that on for the group. Sleep, heart-rate measures, VO₂ max, weight and the other daily values are
+          never shared with groups.</li>
         <li>It is never sold, never used for advertising or marketing, and never shared with data brokers.</li>
         <li>It is not sent to AI services.</li>
         <li>You can turn off access at any time in the iPhone Settings app under Health → Data Access &amp; Devices.</li>

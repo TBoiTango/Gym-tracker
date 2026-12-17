@@ -5,13 +5,24 @@
 
 import { heartRateSummary, PHONE_BATCH, type AppleWorkout } from "@/lib/health/apple";
 import { bucketHeartRate, type Lap } from "@/lib/health/details";
-import { STEPS_FIRST_DAYS, toDaySteps } from "@/lib/health/steps";
+import { STEPS_FIRST_DAYS, localDay, toDaySteps } from "@/lib/health/steps";
+import { dailyLatest, dailyMean, dailySum, sleepNights, type MetricKey, type MetricRow, type Sample } from "@/lib/health/metrics";
 
 export type SyncResult = {
   received: number; imported: number; already: number; detailed?: number; merged: number; linked: number; deleted_before: number; rejected: number;
   /** Days of step counts sent; null when steps couldn't be read (no permission or an error). */
   stepDays?: number | null;
+  /** Daily health values saved (resting HR, HRV, sleep…); null when they couldn't be read. */
+  metricRows?: number | null;
 };
+
+/** Everything the app reads from Apple Health, apart from weight (only asked for when weight tracking is on). */
+const READ_TYPES = [
+  "workouts", "heartRate", "steps", "restingHeartRate", "heartRateVariability", "vo2Max",
+  "respiratoryRate", "oxygenSaturation", "calories", "exerciseTime", "sleep",
+] as const;
+const WEIGHT_TYPES = ["weight", "bodyFat"] as const;
+const METRICS_FIRST_DAYS = 90;
 
 const FIRST_SYNC_DAYS = 90;   // how far back the first sync looks
 const OVERLAP_DAYS = 3;       // later syncs re-read a few days, in case a watch synced late
@@ -56,7 +67,7 @@ export async function appleHealthAvailable(): Promise<boolean> {
 
 /** Shows Apple's permission sheet (only the first time; iOS remembers the answer). */
 export async function requestAppleHealth(): Promise<void> {
-  await (await plugin()).Health.requestAuthorization({ read: ["workouts", "heartRate", "steps"] });
+  await (await plugin()).Health.requestAuthorization({ read: [...READ_TYPES] });
 }
 
 type PluginWorkout = {
@@ -139,7 +150,72 @@ export async function syncAppleHealth(lastSyncedAt: string | null, onProgress?: 
   }
   onProgress?.("Reading steps…");
   total.stepDays = await syncSteps(Health, lastSyncedAt);
+  onProgress?.("Reading sleep, heart rate and fitness…");
+  total.metricRows = await syncHealthMetrics(Health);
   return total;
+}
+
+/**
+ * Resting heart rate, HRV, VO₂ max, sleep, respiratory rate, blood oxygen,
+ * active energy and exercise minutes (and weight and body fat, if weight
+ * tracking is on), as one value per day. The first time it looks back 90
+ * days so there's a normal to compare against. Each type is read on its own,
+ * so one that's denied or missing doesn't stop the rest. Never throws.
+ */
+async function syncHealthMetrics(Health: HealthPlugin): Promise<number | null> {
+  try {
+    const cfg = await fetch("/api/sync/health-metrics", { cache: "no-store" });
+    if (!cfg.ok) return null;
+    const { since, trackWeight } = (await cfg.json()) as { since: string | null; trackWeight: boolean };
+    // Asks only for types not asked about before (iOS remembers each answer).
+    await Health.requestAuthorization({ read: [...READ_TYPES, ...(trackWeight ? WEIGHT_TYPES : [])] });
+
+    const from = since ? new Date(Date.parse(since) - OVERLAP_DAYS * 86_400_000) : new Date(Date.now() - METRICS_FIRST_DAYS * 86_400_000);
+    from.setHours(0, 0, 0, 0);
+    const startDate = from.toISOString();
+    const endDate = new Date().toISOString();
+
+    const read = async (dataType: string, limit = 20000): Promise<Sample[]> => {
+      try {
+        const r = await Health.readSamples({ dataType: dataType as never, startDate, endDate, limit, ascending: true });
+        return r.samples as unknown as Sample[];
+      } catch {
+        return [];
+      }
+    };
+    const rows: MetricRow[] = [];
+    const add = (list: MetricRow[]) => rows.push(...list);
+    add(dailyMean(await read("restingHeartRate"), "resting_hr"));
+    add(dailyMean(await read("heartRateVariability"), "hrv"));
+    add(dailyLatest(await read("vo2Max"), "vo2max"));
+    add(dailyMean(await read("respiratoryRate"), "respiratory_rate"));
+    add(dailyMean(await read("oxygenSaturation"), "spo2"));
+    add(dailySum(await read("exerciseTime", 50000), "exercise_min"));
+    add(sleepNights(await read("sleep")).filter((r) => r.day > localDay(startDate)));
+    if (trackWeight) {
+      add(dailyLatest(await read("weight"), "weight_kg"));
+      add(dailyLatest(await read("bodyFat"), "body_fat_pct"));
+    }
+    try {
+      const { samples } = await Health.queryAggregated({ dataType: "calories", startDate, endDate, bucket: "day", aggregation: "sum" });
+      for (const x of samples) rows.push({ day: localDay(x.startDate), metric: "active_kcal" as MetricKey, value: Math.round(x.value) });
+    } catch {
+      // No permission for active energy: leave it unavailable.
+    }
+
+    let saved = 0;
+    for (let i = 0; i < rows.length || i === 0; i += 2500) {
+      const res = await fetch("/api/sync/health-metrics", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows.slice(i, i + 2500) }),
+      });
+      if (!res.ok) return null;
+      saved += ((await res.json()) as { saved: number }).saved;
+      if (!rows.length) break;
+    }
+    return saved;
+  } catch {
+    return null;
+  }
 }
 
 /**
