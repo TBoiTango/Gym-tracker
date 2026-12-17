@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getActivePlan, getContext } from "@/lib/plan/server";
+import { getActivePlan, getContext, templateWeeksStatus } from "@/lib/plan/server";
 import { currentTrainingWeek, formatDay, isValidISODate, mondayOf } from "@/lib/plan/dates";
-import { archivePlan, repeatWeek, setCurrentWeek, setPlanPaused, shiftPlan, updatePlanSettings } from "../actions";
+import { addTemplateWeeks, archivePlan, repeatWeek, setCurrentWeek, setPlanPaused, shiftPlan, updatePlanSettings } from "../actions";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 const label = "mb-1 block text-sm font-medium text-gray-300";
@@ -10,13 +10,14 @@ const card = "space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4";
 const primary = "w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600";
 const secondary = "w-full rounded-xl border border-gray-700 py-3 font-semibold text-gray-200 hover:border-gray-500";
 
-export default async function PlanSettingsPage({ searchParams }: { searchParams: { week?: string; saved?: string } }) {
+export default async function PlanSettingsPage({ searchParams }: { searchParams: { week?: string; saved?: string; n?: string; error?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const plan = await getActivePlan(ctx.supabase, ctx.user.id);
   if (!plan) redirect("/plan");
 
   const week = currentTrainingWeek(plan, ctx.today);
+  const grow = await templateWeeksStatus(ctx.supabase, plan);
   const weekStart = mondayOf(isValidISODate(searchParams.week) ? searchParams.week : ctx.today);
 
   return (
@@ -24,8 +25,29 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
       <div>
         <Link href="/plan" className="text-sm text-gray-400 hover:text-white">← Calendar</Link>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Plan settings</h1>
-        {searchParams.saved && <p className="mt-1 text-sm text-run-400">Saved.</p>}
+        {searchParams.saved && (
+          <p className="mt-1 text-sm text-run-400">
+            {searchParams.saved === "weeks" ? `Added ${searchParams.n ?? "the"} weeks to your plan.` : "Saved."}
+          </p>
+        )}
+        {searchParams.error && <p role="alert" className="mt-1 text-sm text-danger-300">Couldn&apos;t do that: {searchParams.error}</p>}
       </div>
+
+      {grow && (
+        <section id="more-weeks" className="space-y-3 rounded-2xl border border-accent-500/40 bg-gray-900 p-4">
+          <div>
+            <p className="font-semibold">Add weeks {grow.have + 1}–{grow.total}</p>
+            <p className="text-sm text-gray-400">
+              Your plan has weeks 1–{grow.have}. The rest of the plan, through race week, is now ready: maintenance, aerobic base,
+              endurance and triathlon build, race-specific, peak and taper, following your phases and monthly targets.
+              They continue straight on from week {grow.have}. Blocks you&apos;ve added apply to them too, and everything stays editable.
+            </p>
+          </div>
+          <form action={addTemplateWeeks.bind(null, plan.id)}>
+            <button className={primary}>Add weeks {grow.have + 1}–{grow.total}</button>
+          </form>
+        </section>
+      )}
 
       <form action={updatePlanSettings.bind(null, plan.id)} className={card}>
         <label className="block"><span className={label}>Plan name</span>

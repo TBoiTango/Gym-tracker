@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@/lib/supabase/server";
 import { todayIn, type ISODate } from "./dates";
 import type { UnitSystem } from "@/lib/preferences";
+import { getTemplate } from "@/lib/templates/la-quinta-2027";
 
 export const TZ_COOKIE = "wb-tz";
 
@@ -52,3 +53,15 @@ export async function getActivePlan(supabase: ReturnType<typeof createServerClie
     .maybeSingle();
   return (data as PlanRow | null) ?? null;
 }
+
+/** How many weeks the plan has, and how many its template now has. */
+export async function templateWeeksStatus(supabase: ReturnType<typeof createServerClient>, plan: { id: string; template_key: string | null }) {
+  const template = plan.template_key ? getTemplate(plan.template_key) : undefined;
+  if (!template) return null;
+  const { data } = await supabase.from("planned_workouts").select("plan_week")
+    .eq("plan_id", plan.id).not("plan_week", "is", null).order("plan_week", { ascending: false }).limit(1);
+  const have = (data?.[0]?.plan_week as number | undefined) ?? 0;
+  const total = Math.max(...template.weeks.map((w) => w.week));
+  return have > 0 && have < total ? { have, total } : null;
+}
+

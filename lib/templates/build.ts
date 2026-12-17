@@ -51,3 +51,17 @@ export function buildPlanRows(t: PlanTemplate, startDate: ISODate) {
     workouts,
   };
 }
+
+/**
+ * The weeks a template has beyond the ones a plan already has (used when a
+ * template grows after the plan was made). New weeks continue on from the
+ * Monday of the plan's last week, so a plan that was shifted stays shifted.
+ */
+export function extendPlanRows(t: PlanTemplate, haveWeeks: number, lastWeekMonday: ISODate) {
+  const pseudoStart = addDays(mondayOf(lastWeekMonday), -(haveWeeks - 1) * 7);
+  const all = buildPlanRows(t, pseudoStart);
+  return {
+    weeks: all.weeks.filter((w) => w.week_number > haveWeeks),
+    workouts: all.workouts.filter((w) => w.plan_week > haveWeeks),
+  };
+}

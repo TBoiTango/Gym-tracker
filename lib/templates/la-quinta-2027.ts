@@ -1,8 +1,10 @@
 // IRONMAN 70.3 La Quinta 2027 — foundation block (first 8 weeks), annual roadmap
-// and monthly milestones, exactly as specified by the athlete. Every value is a
+// and monthly milestones, exactly as specified by the athlete; weeks 9–50 are
+// built from that roadmap and those milestones (see below). Every value is a
 // provisional starting point and fully editable once the plan is created.
 import type { Exercise } from "@/types";
 import { buildSwimSets, swimTotal } from "@/lib/plan/swim";
+import { addDays } from "@/lib/plan/dates";
 import type { PlanTemplate, TemplateWeek, TemplateWorkout } from "./types";
 
 const MI = 1609.344;
@@ -115,14 +117,240 @@ const weeks: TemplateWeek[] = TABLE.map(([week, monBike, tueSwim, wedRun, thuSwi
   };
 });
 
+// ── Weeks 9–50: built from the roadmap and monthly milestones ────────────────
+// Provisional, like everything above. The weekly rhythm stays the same (long
+// ride Saturday, long run Sunday, two swims, strength early in the week). Long
+// sessions build toward each month's milestone; weekly endurance time stays
+// inside each phase's hour range (strength isn't counted in those hours, just
+// as in the foundation weeks). A lighter week every fourth week.
+
+type Targets = { swim: number; rideMi: number; runMi: number };
+/** Long swim (m), long ride (mi) and long run (mi) to reach by the end of each month. */
+const MONTH_TARGET: Record<string, Targets> = {
+  "2027-01": { swim: 1000, rideMi: 20, runMi: 4 },
+  "2027-02": { swim: 1500, rideMi: 20, runMi: 4 },     // maintenance
+  "2027-03": { swim: 1750, rideMi: 22.5, runMi: 5 },
+  "2027-04": { swim: 2000, rideMi: 30, runMi: 6 },
+  "2027-05": { swim: 2250, rideMi: 37.5, runMi: 8 },
+  "2027-06": { swim: 2500, rideMi: 45, runMi: 10 },
+  "2027-07": { swim: 2750, rideMi: 50, runMi: 10.5 },
+  "2027-08": { swim: 3000, rideMi: 57.5, runMi: 11.5 },
+  "2027-09": { swim: 3000, rideMi: 62.5, runMi: 12.5 },
+  "2027-10": { swim: 3500, rideMi: 70, runMi: 13.5 },
+  "2027-11": { swim: 3000, rideMi: 65, runMi: 13 },
+};
+
+type LqPhase = "maintenance" | "base" | "build" | "tri" | "race" | "peak" | "taper" | "raceweek";
+/** Weeks are counted from Monday 21 Dec 2026, matching the phase dates. */
+export function lqPhase(week: number): LqPhase {
+  if (week <= 12) return "maintenance";
+  if (week <= 19) return "base";
+  if (week <= 27) return "build";
+  if (week <= 36) return "tri";
+  if (week <= 45) return "race";
+  if (week <= 48) return "peak";
+  return week === 49 ? "taper" : "raceweek";
+}
+const PHASE_RANGE: Record<LqPhase, [number, number]> = {
+  maintenance: [9, 12], base: [13, 19], build: [20, 27], tri: [28, 36], race: [37, 45], peak: [46, 48], taper: [49, 49], raceweek: [50, 50],
+};
+const PHASE_NAME: Record<LqPhase, string> = {
+  maintenance: "Maintenance", base: "Aerobic base", build: "Endurance build", tri: "Triathlon build",
+  race: "Race-specific", peak: "Peak", taper: "Taper", raceweek: "Race week",
+};
+const MPH: Record<LqPhase, number> = { maintenance: 14.5, base: 14.5, build: 15, tri: 15.5, race: 16, peak: 16, taper: 16, raceweek: 16 };
+const RUN_PACE: Record<LqPhase, number> = { maintenance: 11.5, base: 11.5, build: 11, tri: 10.75, race: 10.5, peak: 10.5, taper: 10.5, raceweek: 10.5 }; // min/mile
+
+const WEEK_ONE = "2026-12-21";
+const round5 = (m: number) => Math.max(10, Math.round(m / 5) * 5);
+const round100 = (m: number) => Math.max(400, Math.round(m / 100) * 100);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const prevMonth = (m: string) => {
+  const [y, mo] = m.split("-").map(Number);
+  return mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, "0")}`;
+};
+
+/** Long-session targets for the week ending on `sunday`: part-way from last month's target to this month's. */
+export function weekTargets(sunday: string): Targets {
+  const m = sunday.slice(0, 7);
+  const cur = MONTH_TARGET[m] ?? MONTH_TARGET["2027-11"];
+  const prev = MONTH_TARGET[prevMonth(m)] ?? cur;
+  const [y, mo, d] = sunday.split("-").map(Number);
+  const t = d / new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  return { swim: lerp(prev.swim, cur.swim, t), rideMi: lerp(prev.rideMi, cur.rideMi, t), runMi: lerp(prev.runMi, cur.runMi, t) };
+}
+
+type Opt = { title: string; intensity?: string; instructions?: string; environment?: TemplateWorkout["environment"]; required?: boolean };
+const lbike = (day: number, min: number, o: Opt, miles?: number): TemplateWorkout => ({
+  day, discipline: "bike", duration_min: round5(min), required: o.required ?? true, title: o.title,
+  intensity: o.intensity ?? "Easy aerobic, RPE 3–4", instructions: o.instructions, environment: o.environment,
+  ...(miles ? { distance_m: Math.round(miles * MI) } : {}),
+});
+const lrun = (day: number, min: number, o: Opt, miles?: number): TemplateWorkout => ({
+  day, discipline: "run", duration_min: round5(min), required: o.required ?? true, title: o.title,
+  intensity: o.intensity ?? "Conversational, RPE 3–4", instructions: o.instructions, environment: o.environment ?? "outdoor",
+  ...(miles ? { distance_m: Math.round(miles * MI) } : {}),
+});
+function lswim(day: number, total: number, o: Opt & { kind?: "endurance" | "technique" }): TemplateWorkout {
+  const segments = buildSwimSets(round100(total), o.kind ?? "endurance");
+  return {
+    day, discipline: "swim", environment: o.environment ?? "pool", required: o.required ?? true, title: o.title,
+    distance_m: swimTotal(segments), intensity: o.intensity ?? "Steady aerobic",
+    instructions: o.instructions ?? "Rest about 20–30 seconds between repeats; adjust as needed.",
+    steps: { kind: "swim", pool_length_m: 50, segments },
+  };
+}
+const lbrick = (day: number, bikeMin: number, runMin: number, miles: number, o: Opt): TemplateWorkout => ({
+  day, discipline: "brick", duration_min: round5(bikeMin) + round5(runMin), required: true, title: o.title,
+  intensity: o.intensity ?? "Ride steady; run the first minutes at race effort, then settle",
+  instructions: o.instructions ?? `Ride about ${Math.round(miles)} mi (${round5(bikeMin)} min), change quickly, run ${round5(runMin)} min. Practise eating, drinking and your transition.`,
+  steps: { kind: "brick", legs: [{ type: "bike", duration_s: round5(bikeMin) * 60, distance_m: Math.round(miles * MI) }, { type: "run", duration_s: round5(runMin) * 60 }] },
+});
+
+const UPPER: Exercise[] = [PUSH[0], PUSH[2], PULL[0], PULL[1], PULL[3]];
+const FULL: Exercise[] = [
+  ex("Squats", 2, "6-8", 120, "Moderate weight. You're keeping strength, not building it."),
+  ex("Romanian Deadlifts", 2, "8", 120, RIR),
+  ex("Barbell Bench Press", 2, "6-8", 120, RIR),
+  ex("Pull-Ups or Lat Pulldowns", 2, "8-10", 90, RIR),
+  ex("Plank", 2, "45 sec", 45, "Hold for 45 seconds."),
+];
+function maintStrength(day: number, light: boolean): TemplateWorkout {
+  return {
+    day, discipline: "strength", title: "Full-body strength", duration_min: light ? 25 : 30, required: true,
+    intensity: "Maintenance, 2–3 reps in reserve",
+    instructions: "Short and moderate. Skip it rather than go into a key session tired.",
+    steps: { kind: "strength", muscle_focus: "Full body", exercises: light ? FULL.map((e) => ({ ...e, sets: 1 })) : FULL },
+  };
+}
+
+const PHASE_NOTE: Partial<Record<LqPhase, string>> = {
+  maintenance: "Hold your fitness; don't force progression.",
+  base: "Build aerobic time. Everything easy and conversational.",
+  build: "Longer weekend sessions; one tempo run a week.",
+  tri: "Short brick runs off the long ride begin. Strength drops to two lighter sessions.",
+  race: "Race-specific: race-effort intervals, longer bricks, open-water practice when you can.",
+  peak: "Your biggest weeks. Sleep, eat and recover like it's part of training.",
+  taper: "Volume comes down; keep a little intensity so you stay sharp.",
+};
+
+function laterWeek(week: number): TemplateWeek {
+  const phase = lqPhase(week);
+  const [a, b] = PHASE_RANGE[phase];
+  const p = b > a ? (week - a) / (b - a) : 1;
+  const recovery = week % 4 === 0 && week <= 44;
+  const k = recovery ? 0.7 : 1;
+  const sunday = addDays(WEEK_ONE, (week - 1) * 7 + 6);
+  const tg = phase === "maintenance" ? MONTH_TARGET["2027-02"] : weekTargets(sunday);
+  const rideMi = tg.rideMi * k;
+  const runMi = Math.round(tg.runMi * k * 2) / 2;
+  const rideMin = (rideMi / MPH[phase]) * 60;
+  const runMin = runMi * RUN_PACE[phase];
+  const swimLong = tg.swim * k;
+  const w: TemplateWorkout[] = [];
+
+  const longRide = (o?: Partial<Opt>) =>
+    lbike(5, rideMin, { title: "Long endurance ride", instructions: "Steady and conversational. Eat and drink every 20–30 minutes.", ...o }, Math.round(rideMi));
+  const longRun = () =>
+    lrun(6, runMin, { title: "Long endurance run", instructions: "Easy the whole way. Walk breaks are fine." }, runMi);
+
+  if (phase === "maintenance" || phase === "base") {
+    const base = phase === "base";
+    w.push(
+      strength(0, "Push strength", "Chest, Shoulders, Triceps", PUSH, recovery),
+      lbike(0, (base ? lerp(45, 60, p) : 40) * k, { title: "Indoor ride", environment: "indoor", intensity: BIKE_TARGETS, instructions: BIKE_NOTE }),
+      lswim(1, swimLong, { title: "Endurance swim" }),
+      strength(2, "Pull strength", "Back, Biceps", PULL, recovery),
+      lrun(2, (base ? lerp(35, 45, p) : 30) * k, { title: "Easy run", intensity: RUN_TARGETS, instructions: RUN_NOTE }),
+      ...(recovery && !base ? [] : [lswim(3, swimLong * 0.7, { title: base ? "Technique swim" : "Technique swim (optional)", kind: "technique", required: base, intensity: "Relaxed, focus on form" })]),
+      strength(4, "Legs & core", "Quads, Hamstrings, Glutes, Calves, Core", LEGS, recovery),
+      longRide(),
+      longRun(),
+    );
+  } else if (phase === "build" || phase === "tri") {
+    const tri = phase === "tri";
+    const quality = !recovery;
+    w.push(
+      strength(0, "Upper-body strength", "Chest, Back, Shoulders", UPPER, recovery || tri),
+      lbike(0, (tri ? lerp(60, 75, p) : 60) * k, quality && tri
+        ? { title: "Bike intervals", environment: "indoor", intensity: "Comfortably hard, RPE 7", instructions: "Warm up 15 min. 4 × 8 min comfortably hard, 3 min easy between. Cool down." }
+        : { title: "Steady ride", environment: "indoor", intensity: "Aerobic, RPE 4", instructions: "Steady. Finish with 4–6 × 30 s high-cadence spins." }),
+      lswim(1, swimLong, { title: "Endurance swim" }),
+      lrun(2, (tri ? lerp(45, 55, p) : lerp(40, 50, p)) * k, quality
+        ? { title: "Tempo run", intensity: "Comfortably hard, RPE 7", instructions: "Warm up 10 min easy. 3 × 6 min at tempo, 2 min easy jog between. Cool down." }
+        : { title: "Easy run", intensity: RUN_TARGETS, instructions: RUN_NOTE }),
+      lswim(3, swimLong * 0.7, { title: "Technique swim", kind: "technique", intensity: "Relaxed, focus on form" }),
+      ...(tri ? [lbike(3, 45 * k, { title: "Easy spin (optional)", environment: "indoor", intensity: "Easy, RPE 2–3", required: false })] : []),
+      strength(4, "Legs & core", "Quads, Hamstrings, Glutes, Calves, Core", tri ? lighter(LEGS) : LEGS, recovery),
+      tri && !recovery
+        ? lbrick(5, rideMin, lerp(15, 25, p), rideMi, { title: "Long ride + brick run" })
+        : longRide(),
+      longRun(),
+    );
+  } else if (phase === "race" || phase === "peak" || phase === "taper") {
+    const t = phase === "taper" ? 0.6 : k;
+    const taperTg = weekTargets(addDays(WEEK_ONE, 47 * 7 + 6)); // the last peak week
+    const T = phase === "taper" ? taperTg : tg;
+    const rMi = T.rideMi * t, rMin = (rMi / MPH[phase]) * 60;
+    const lr = Math.round(T.runMi * t * 2) / 2;
+    const openWater = phase !== "taper" && !recovery && week % 2 === 1;
+    w.push(
+      maintStrength(0, recovery || phase !== "race"),
+      lbike(0, 30, { title: "Recovery spin (optional)", environment: "indoor", intensity: "Very easy, RPE 2", required: false }),
+      lswim(1, T.swim * t, { title: "Endurance swim", instructions: "Include 4–6 × 100 at goal race pace in the main set." }),
+      lrun(1, 30 * (phase === "taper" ? 0.7 : 1), { title: "Easy run", intensity: RUN_TARGETS }),
+      lbike(2, lerp(70, 85, phase === "race" ? p : 1) * t, recovery
+        ? { title: "Steady ride", environment: "indoor", intensity: "Aerobic, RPE 4" }
+        : { title: "Race-pace intervals", environment: "indoor", intensity: "Goal race effort, RPE 6–7", instructions: "Warm up 15 min. 3 × 15 min at goal race effort, 5 min easy between. Cool down." }),
+      lswim(3, T.swim * 0.65 * t, openWater
+        ? { title: "Open-water swim", environment: "open_water", intensity: "Steady, practise sighting", instructions: "Wetsuit, sighting every 6–8 strokes, and a few race-start efforts. No open water nearby? Swim it in the pool." }
+        : { title: "Technique swim", kind: "technique", intensity: "Relaxed, focus on form" }),
+      lrun(4, 35 * t, { title: "Easy run", intensity: RUN_TARGETS, instructions: RUN_NOTE }),
+      recovery
+        ? lbike(5, rMin, { title: "Long endurance ride", instructions: "Steady and conversational." }, Math.round(rMi))
+        : lbrick(5, rMin, lerp(25, 35, phase === "race" ? p : 1) * (phase === "taper" ? 0.6 : 1), rMi, {
+            title: "Long ride + brick run", intensity: "Ride the middle third at goal race effort",
+            instructions: `Ride about ${Math.round(rMi)} mi with the middle third at race effort, then run straight off the bike. Rehearse race-day food and drink.`,
+          }),
+      lrun(6, lr * RUN_PACE[phase], { title: "Long endurance run", instructions: phase === "taper" ? "Easy. The fitness is done; this keeps you loose." : "Easy, with the last 2 miles at goal race pace if you feel good." }, lr),
+    );
+  } else {
+    // Race week: race on Sunday 5 Dec.
+    w.push(
+      lswim(0, 1500, { title: "Easy swim with openers", instructions: "Easy, with 4 × 100 at race pace." }),
+      lbike(1, 45, { title: "Ride with openers", intensity: "Easy, RPE 3", instructions: "Easy, with 3 × 3 min at race effort." }),
+      lrun(2, 25, { title: "Easy run + strides", instructions: "Easy, with 4 × 20 s relaxed strides." }),
+      lswim(3, 1000, { title: "Short swim", kind: "technique", intensity: "Easy", instructions: "Practise sighting if you can get to open water." }),
+      {
+        day: 5, discipline: "other", required: false, duration_min: 30, title: "Pre-race shakeout",
+        instructions: "20 min easy spin and 10 min jog with a few short pick-ups. Check your bike, rack it, and lay out your kit.",
+      },
+      {
+        day: 6, discipline: "other", required: true, title: "Race day: IRONMAN 70.3 La Quinta", intensity: "Race",
+        instructions: "1.2 mi swim · 56 mi bike · 13.1 mi run. Start conservatively, eat and drink to your plan, and run your own race.",
+      },
+    );
+  }
+
+  return {
+    week,
+    workouts: w,
+    is_recovery: recovery,
+    label: phase === "raceweek" ? "Race week" : recovery ? "Recovery week" : PHASE_NAME[phase],
+    notes: recovery ? "Lighter week: shorter sessions, lighter lifting. Let the last three weeks sink in." : PHASE_NOTE[phase],
+  };
+}
+
+const laterWeeks: TemplateWeek[] = Array.from({ length: 42 }, (_, i) => laterWeek(i + 9));
+
 export const LA_QUINTA_2027: PlanTemplate = {
   key: "la-quinta-70.3-2027",
   name: "Road to La Quinta 70.3",
   description:
-    "Foundation block toward IRONMAN 70.3 La Quinta: three strength days plus easy aerobic swim, bike and run, with long sessions on the weekend.",
+    "Fifty weeks to IRONMAN 70.3 La Quinta: a foundation block with three strength days, then aerobic base, endurance and triathlon build, race-specific work, peak and taper, with long sessions on the weekend.",
   default_start_date: "2026-12-21",
   race: { name: "IRONMAN 70.3 La Quinta", date: "2027-12-05", provisional: true },
-  weeks,
+  weeks: [...weeks, ...laterWeeks],
   phases: [
     { name: "Foundation", start_date: "2026-12-21", end_date: "2027-01-31", hours_min: 3, hours_max: 5 },
     { name: "Maintenance", start_date: "2027-02-01", end_date: "2027-03-14", hours_min: 3, hours_max: 5, notes: "Maintain fitness; don't force progression." },

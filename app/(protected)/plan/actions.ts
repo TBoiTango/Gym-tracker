@@ -6,10 +6,11 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/lib/templates/la-quinta-2027";
-import { buildPlanRows } from "@/lib/templates/build";
+import { buildPlanRows, extendPlanRows } from "@/lib/templates/build";
 import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
+import { templateWeeksStatus } from "@/lib/plan/server";
 import { addDays, daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
-import { adaptWorkout, blockLength, overlaps, parseBlock, snapshot, type Snapshot } from "@/lib/plan/blocks";
+import { adaptWorkout, blockLength, overlaps, parseBlock, snapshot, type BlockSettings, type Snapshot } from "@/lib/plan/blocks";
 import { milesToMetres } from "@/lib/units";
 import { parseStrengthEdit, parseSwimEdit } from "@/lib/plan/steps-edit";
 import { swimTotal } from "@/lib/plan/swim";
@@ -402,4 +403,62 @@ export async function removePlanBlock(blockId: string) {
   }
   await supabase.from("plan_blocks").delete().eq("id", blockId).eq("user_id", user.id);
   done(`/plan/blocks?saved=removed`);
+}
+
+// ── Growing a plan when its template gains weeks ────────────────────────────
+
+/**
+ * Add the template's weeks the plan doesn't have yet. Blocks already on the
+ * plan apply to the new workouts too, exactly as if they'd been there.
+ */
+export async function addTemplateWeeks(planId: string) {
+  const { supabase, user } = await auth();
+  const back = (q: string) => redirect(`/plan/settings?${q}`);
+  const { data: plan } = await supabase.from("training_plans").select("id, template_key")
+    .eq("id", planId).eq("user_id", user.id).maybeSingle();
+  if (!plan) return back("error=plan");
+  const template = plan.template_key ? getTemplate(plan.template_key) : undefined;
+  const status = await templateWeeksStatus(supabase, plan);
+  if (!template || !status) return back("saved=1");
+
+  const { data: last } = await supabase.from("planned_workouts").select("scheduled_date")
+    .eq("plan_id", planId).eq("plan_week", status.have).order("scheduled_date").limit(1);
+  if (!last?.[0]) return back("error=plan");
+  const rows = extendPlanRows(template, status.have, last[0].scheduled_date as string);
+
+  const { data: blockData } = await supabase.from("plan_blocks").select("*").eq("plan_id", planId);
+  const blocks = (blockData ?? []) as (BlockSettings & { id: string; push_days: number; removed: unknown[] | null })[];
+  const removedBy = new Map<string, unknown[]>();
+  const workouts: Record<string, unknown>[] = [];
+  for (const w of rows.workouts) {
+    const row: Record<string, unknown> = { ...w, plan_id: planId, user_id: user.id };
+    const b = blocks.find((x) => x.start_date <= w.scheduled_date && w.scheduled_date <= x.end_date);
+    if (b && b.kind === "off" && !b.push_days) {
+      removedBy.set(b.id, [...(removedBy.get(b.id) ?? []), { ...row, id: crypto.randomUUID(), status: "planned" }]);
+      continue;
+    }
+    if (b && b.kind !== "off") {
+      const before = snapshot(w as unknown as Snapshot);
+      Object.assign(row, adaptWorkout(before, b), { block_id: b.id, before_block: before });
+    }
+    workouts.push(row);
+  }
+
+  const { error: e1 } = await supabase.from("plan_weeks").upsert(
+    rows.weeks.map((wk) => ({ ...wk, plan_id: planId, user_id: user.id })),
+    { onConflict: "plan_id,week_number", ignoreDuplicates: true },
+  );
+  if (e1) return back(`error=${encodeURIComponent(e1.message)}`);
+  for (let i = 0; i < workouts.length; i += 200) {
+    const { error } = await supabase.from("planned_workouts").insert(workouts.slice(i, i + 200));
+    if (error) {
+      await supabase.from("planned_workouts").delete().eq("plan_id", planId).gt("plan_week", status.have).eq("status", "planned");
+      return back(`error=${encodeURIComponent(error.message)}`);
+    }
+  }
+  for (const [id, extra] of Array.from(removedBy)) {
+    const b = blocks.find((x) => x.id === id)!;
+    await supabase.from("plan_blocks").update({ removed: [...(b.removed ?? []), ...extra] }).eq("id", id);
+  }
+  done(`/plan/settings?saved=weeks&n=${rows.weeks.length}`);
 }

@@ -6,7 +6,7 @@ import {
   addDays, addMonths, currentTrainingWeek, daysBetween, firstOfMonth, formatDay,
   isValidISODate, mondayOf, parseISODate, weekdayIndex, type ISODate,
 } from "@/lib/plan/dates";
-import { getActivePlan, getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
+import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatMinutes } from "@/lib/plan/format";
 import { disciplineStyle } from "@/lib/disciplines";
 import { TEMPLATES } from "@/lib/templates/la-quinta-2027";
@@ -36,6 +36,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
     .from("plan_phases").select("id, name, start_date, end_date, hours_min, hours_max, notes")
     .eq("plan_id", plan.id).order("start_date");
   const currentPhase = (phases ?? []).find((p) => p.start_date <= today && today <= p.end_date);
+  const grow = await templateWeeksStatus(supabase, plan);
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
@@ -59,6 +60,12 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
           </Link>
         </div>
       </div>
+
+      {grow && (
+        <Link href="/plan/settings#more-weeks" className="block rounded-xl border border-accent-500/40 bg-accent-500/10 px-4 py-3 text-sm text-gray-200 hover:border-accent-500">
+          Weeks {grow.have + 1}–{grow.total} of your plan are ready. <span className="font-semibold text-accent-300">Add them →</span>
+        </Link>
+      )}
 
       {plan.status === "paused" && (
         <p className="rounded-xl border border-recovery-500/40 bg-recovery-500/10 px-4 py-3 text-sm text-recovery-400">

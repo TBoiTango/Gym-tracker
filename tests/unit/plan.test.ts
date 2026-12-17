@@ -61,7 +61,7 @@ describe("La Quinta template", () => {
   const rows = buildPlanRows(LA_QUINTA_2027, "2026-12-21");
   const wk = (n: number) => rows.workouts.filter((w) => w.plan_week === n);
 
-  it("has 8 weeks with the spec's dates", () => {
+  it("keeps the foundation weeks on the spec's dates", () => {
     expect(rows.workouts[0].scheduled_date).toBe("2026-12-21");
     expect(wk(8).at(-1)!.scheduled_date).toBe("2027-02-14");
   });
@@ -108,5 +108,61 @@ describe("zonedTimeToUtc", () => {
   });
   it("falls back to UTC for an unknown zone", () => {
     expect(zonedTimeToUtc("2027-01-01", "10:00", "Not/AZone").toISOString()).toBe("2027-01-01T10:00:00.000Z");
+  });
+});
+
+import { workoutMinutes } from "@/lib/templates/catalog";
+import { addDays as addD } from "@/lib/plan/dates";
+describe("La Quinta weeks 9–50", () => {
+  const t = LA_QUINTA_2027;
+  const rows = buildPlanRows(t, "2026-12-21");
+
+  it("runs 50 weeks to race day on 5 Dec 2027", () => {
+    expect(t.weeks.map((w) => w.week)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    const race = rows.workouts.find((w) => w.title.startsWith("Race day"))!;
+    expect(race.scheduled_date).toBe("2027-12-05");
+    expect(rows.workouts.every((w) => w.scheduled_date <= "2027-12-05")).toBe(true);
+  });
+
+  it("keeps each week's endurance hours inside its phase's range", () => {
+    for (const w of t.weeks.filter((x) => x.week >= 9 && x.week <= 49 && !x.is_recovery)) {
+      const thursday = addD("2026-12-21", (w.week - 1) * 7 + 3);
+      const phase = t.phases.find((p) => p.start_date <= thursday && thursday <= p.end_date)!;
+      const hours = w.workouts.filter((x) => x.discipline !== "strength" && x.required).reduce((s, x) => s + workoutMinutes(x), 0) / 60;
+      if (phase.hours_min != null) expect(hours, `week ${w.week} (${phase.name})`).toBeGreaterThanOrEqual(phase.hours_min - 0.3);
+      if (phase.hours_max != null) expect(hours, `week ${w.week} (${phase.name})`).toBeLessThanOrEqual(phase.hours_max + 0.3);
+    }
+  });
+
+  it("builds the long run and ride toward the milestones", () => {
+    const longest = (d: string) => Math.max(...rows.workouts.filter((w) => w.discipline === d || (d === "bike" && w.discipline === "brick"))
+      .map((w) => (w.steps as { legs?: { distance_m?: number }[] } | null)?.legs?.[0]?.distance_m ?? w.distance_m ?? 0)) / 1609.344;
+    expect(longest("run")).toBeGreaterThanOrEqual(13);
+    expect(longest("bike")).toBeGreaterThanOrEqual(65);
+  });
+
+  it("starts bricks in July and puts a lighter week every fourth week", () => {
+    const firstBrick = rows.workouts.find((w) => w.discipline === "brick")!;
+    expect(firstBrick.scheduled_date >= "2027-07-01").toBe(true);
+    for (const n of [12, 16, 20, 24, 28, 32, 36, 40, 44]) expect(t.weeks[n - 1].is_recovery).toBe(true);
+    expect(t.weeks[47].is_recovery).toBe(false);
+  });
+
+  it("has nothing about Ramadan (that's a block people add themselves)", () => {
+    expect(JSON.stringify(t)).not.toMatch(/ramadan/i);
+  });
+});
+
+import { extendPlanRows } from "@/lib/templates/build";
+describe("extendPlanRows", () => {
+  it("adds only the missing weeks, continuing from the plan's last week", () => {
+    const r = extendPlanRows(LA_QUINTA_2027, 8, "2027-02-08");
+    expect(r.weeks[0].week_number).toBe(9);
+    expect(r.workouts[0].scheduled_date).toBe("2027-02-15");
+    expect(r.workouts.at(-1)!.scheduled_date).toBe("2027-12-05");
+  });
+  it("keeps a shift: a plan pushed back a week continues a week later", () => {
+    const r = extendPlanRows(LA_QUINTA_2027, 8, "2027-02-15");
+    expect(r.workouts[0].scheduled_date).toBe("2027-02-22");
   });
 });
