@@ -204,7 +204,7 @@ export function adaptWorkout(w: Snapshot, b: BlockSettings): Snapshot {
     } else if ((w.discipline === "bike" || w.discipline === "brick") && !b.has_bike) {
       const secs = estimateSeconds(w) ?? 45 * 60;
       Object.assign(out, {
-        discipline: "run", title: w.discipline === "brick" ? "Easy run (no bike)" : "Easy run (no bike)",
+        discipline: "run", title: "Easy Run (No Bike)",
         distance_m: null, steps: null, environment: "outdoor",
         duration_s: Math.min(75 * 60, round5min(secs * 0.6, 20)), intensity: "Easy, conversational (RPE 3–4)",
         instructions: `Replaces “${w.title}” while you don't have a bike. Running is harder on the legs, so it's shorter than the ride. A hotel spin bike works too: ride the original time instead.`,
@@ -217,7 +217,7 @@ export function adaptWorkout(w: Snapshot, b: BlockSettings): Snapshot {
         ? Math.round(steps.exercises.reduce((t, e) => t + e.sets, 0) / steps.exercises.length)
         : 3;
       Object.assign(out, {
-        title: `${w.title.replace(/\s*\(bodyweight\)$/, "")} (bodyweight)`,
+        title: `${w.title.replace(/\s*\(bodyweight\)$/i, "")} (Bodyweight)`,
         steps: { kind: "strength", muscle_focus: focus, exercises: bodyweightFor(focus).map((e) => ({ ...e, sets: Math.max(2, avgSets) })) },
         instructions: "Bodyweight version for when there's no gym. Hotel room or park is fine.",
       });

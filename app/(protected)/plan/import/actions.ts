@@ -22,7 +22,7 @@ export async function importPlan(_prev: { error?: string } | undefined, fd: Form
   if (!parsed.ok) return { error: `The plan has problems: ${parsed.errors[0].path} — ${parsed.errors[0].message}` };
   if (await hasActivePlan(supabase, user.id)) return { error: "You already have an active plan. Archive it in Plan settings first." };
 
-  const rows = buildPlanRows(planFileToTemplate(parsed.plan, start), start);
+  const rows = buildPlanRows(planFileToTemplate(parsed.plan, start), start, { titleCase: false });
   if (rows.workouts.length === 0) return { error: "Every workout falls before the start date. Pick an earlier date." };
   const result = await insertPlanRows(supabase, user.id, rows);
   if ("error" in result) return { error: "Couldn't save the plan. Try again." };

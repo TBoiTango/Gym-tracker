@@ -1,8 +1,15 @@
 // Turns a template into database rows for one athlete, anchored at a start date.
 import { addDays, mondayOf, type ISODate } from "@/lib/plan/dates";
+import { titleCase } from "@/lib/text";
 import type { PlanTemplate } from "./types";
 
-export function buildPlanRows(t: PlanTemplate, startDate: ISODate) {
+/**
+ * Workout names, week labels and phase names from built-in templates are put
+ * in Title Case. A plan file the athlete imports keeps its own wording
+ * (pass { titleCase: false }).
+ */
+export function buildPlanRows(t: PlanTemplate, startDate: ISODate, opts: { titleCase?: boolean } = {}) {
+  const tc = opts.titleCase === false ? (s: string) => s : titleCase;
   // Week 1 begins on the Monday of the chosen start week.
   const weekOneMonday = mondayOf(startDate);
 
@@ -16,7 +23,7 @@ export function buildPlanRows(t: PlanTemplate, startDate: ISODate) {
         scheduled_date: date,
         original_date: date,
         discipline: wo.discipline,
-        title: wo.title,
+        title: tc(wo.title),
         instructions: wo.instructions ?? null,
         duration_s: wo.duration_min != null ? wo.duration_min * 60 : null,
         distance_m: wo.distance_m ?? null,
@@ -38,10 +45,10 @@ export function buildPlanRows(t: PlanTemplate, startDate: ISODate) {
       race_date_provisional: t.race?.provisional ?? false,
     },
     weeks: t.weeks.map((w) => ({
-      week_number: w.week, label: w.label ?? null, is_recovery: !!w.is_recovery, notes: w.notes ?? null,
+      week_number: w.week, label: w.label ? tc(w.label) : null, is_recovery: !!w.is_recovery, notes: w.notes ?? null,
     })),
     phases: t.phases.map((p, i) => ({
-      name: p.name, start_date: p.start_date, end_date: p.end_date,
+      name: tc(p.name), start_date: p.start_date, end_date: p.end_date,
       hours_min: p.hours_min ?? null, hours_max: p.hours_max ?? null, notes: p.notes ?? null, sort: i,
     })),
     milestones: t.milestones.map((m) => ({

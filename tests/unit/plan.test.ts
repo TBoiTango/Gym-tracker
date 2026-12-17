@@ -79,8 +79,8 @@ describe("La Quinta template", () => {
   it("makes week 4 a recovery week with no Thursday swim and lighter lifting", () => {
     expect(rows.weeks.find((w) => w.week_number === 4)!.is_recovery).toBe(true);
     expect(wk(4).some((w) => w.discipline === "swim" && !w.required)).toBe(false);
-    const push4 = wk(4).find((w) => w.title === "Push strength")!;
-    const push1 = wk(1).find((w) => w.title === "Push strength")!;
+    const push4 = wk(4).find((w) => w.title === "Push Strength")!;
+    const push1 = wk(1).find((w) => w.title === "Push Strength")!;
     const sets = (w: typeof push1) => (w.steps as { exercises: { sets: number }[] }).exercises.reduce((t, e) => t + e.sets, 0);
     expect(sets(push4)).toBeLessThan(sets(push1));
   });
@@ -119,7 +119,7 @@ describe("La Quinta weeks 9–50", () => {
 
   it("runs 50 weeks to race day on 5 Dec 2027", () => {
     expect(t.weeks.map((w) => w.week)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
-    const race = rows.workouts.find((w) => w.title.startsWith("Race day"))!;
+    const race = rows.workouts.find((w) => w.title.startsWith("Race Day"))!;
     expect(race.scheduled_date).toBe("2027-12-05");
     expect(rows.workouts.every((w) => w.scheduled_date <= "2027-12-05")).toBe(true);
   });

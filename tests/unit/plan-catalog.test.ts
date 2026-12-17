@@ -55,7 +55,7 @@ describe("plan catalog", () => {
     expect(g.skipped).toBe(0);
     expect(g.weeks).toBe(16);
     const rows = buildPlanRows(g.template, g.start);
-    const race = rows.workouts.find((w) => w.title === "Race day: Local Oly")!;
+    const race = rows.workouts.find((w) => w.title === "Race Day: Local Oly")!;
     expect(race.scheduled_date).toBe(raceDate);
     expect(rows.workouts.every((w) => w.scheduled_date <= raceDate)).toBe(true);
     expect(rows.plan.race_date).toBe(raceDate);
@@ -88,7 +88,7 @@ describe("plan catalog", () => {
     if ("error" in g) throw new Error(g.error);
     expect(g.template.race).toBeUndefined();
     const rows = buildPlanRows(g.template, g.start);
-    expect(rows.workouts.at(-1)!.title).toMatch(/^Goal event/);
+    expect(rows.workouts.at(-1)!.title).toMatch(/^Goal Event/);
     expect(rows.workouts.at(-1)!.scheduled_date).toBe(addDays("2027-01-04", 10 * 7 - 1));
   });
 

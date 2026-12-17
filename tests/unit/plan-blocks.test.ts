@@ -54,7 +54,7 @@ describe("adaptWorkout", () => {
   it("turns gym strength into a bodyweight session for the same muscles", () => {
     const steps = { kind: "strength", muscle_focus: "Chest, Shoulders, Triceps", exercises: [{ name: "Bench", sets: 3, rep_range: "6-8", rest_seconds: 120, coaching_note: "" }] };
     const r = adaptWorkout(w({ discipline: "strength", title: "Push strength", steps }), { ...base, kind: "modified", has_gym: false });
-    expect(r.title).toBe("Push strength (bodyweight)");
+    expect(r.title).toBe("Push strength (Bodyweight)");
     expect((r.steps as { exercises: { name: string }[] }).exercises[0].name).toBe("Push-Ups");
   });
 
