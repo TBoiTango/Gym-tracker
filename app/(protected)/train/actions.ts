@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
-import { isValidISODate, zonedTimeToUtc } from "@/lib/plan/dates";
+import { isValidISODate, todayIn, zonedTimeToUtc } from "@/lib/plan/dates";
 import { M_PER_MILE, M_PER_YARD } from "@/lib/units";
 import { undoValues, type MergeValues } from "@/lib/imports/reconcile";
 
@@ -240,4 +240,92 @@ export async function saveHrMax(activityId: string | null, formData: FormData) {
   revalidatePath("/train", "layout");
   revalidatePath("/stats");
   redirect(activityId ? `/train/activity/${activityId}#zones` : "/stats");
+}
+
+/**
+ * Edit a workout (logged by hand or imported). A blank field clears the value
+ * (it shows as unavailable). Imports and merges only ever fill empty fields,
+ * so a later sync never overwrites what is entered here.
+ * Strength sessions keep their type, time and duration (those come from the
+ * session itself); a brick stays a brick and its legs are edited instead.
+ */
+export async function updateActivity(id: string, formData: FormData) {
+  const { supabase, user, a } = await ownActivity(id);
+  const back = (msg: string) => redirect(`/train/activity/${id}/edit?error=${encodeURIComponent(msg)}`);
+  const locked = a.source === "strength_session";
+  const isBrick = a.type === "brick";
+
+  // Only fields that are on the form change; the rest are left as they are.
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  const field = (key: string, col: string, value: () => unknown) => { if (formData.has(key)) patch[col] = value(); };
+  field("title", "title", () => str(formData, "title").slice(0, 120) || null);
+  field("avg_hr", "avg_hr", () => int(formData, "avg_hr", 250));
+  field("max_hr", "max_hr", () => int(formData, "max_hr", 250));
+  field("energy_kcal", "energy_kcal", () => int(formData, "energy_kcal", 20000));
+  field("avg_power", "avg_power_w", () => int(formData, "avg_power", 2500));
+  field("avg_cadence", "avg_cadence", () => int(formData, "avg_cadence", 250));
+  field("rpe", "rpe", () => { const r = int(formData, "rpe", 10); return r && r >= 1 ? r : null; });
+  field("notes", "notes", () => str(formData, "notes").slice(0, 4000) || null);
+  if (patch.avg_hr != null && patch.max_hr != null && (patch.avg_hr as number) > (patch.max_hr as number)) {
+    return back("Average heart rate can't be higher than max heart rate.");
+  }
+  if ((patch.avg_hr != null && (patch.avg_hr as number) < 30) || (patch.max_hr != null && (patch.max_hr as number) < 30)) {
+    return back("Heart rate must be at least 30 bpm.");
+  }
+
+  let segments: { seq: number; type: "bike" | "run" | "transition"; duration_s: number | null; distance_m: number | null }[] | null = null;
+  if (!locked) {
+    const type = isBrick ? "brick" : str(formData, "type");
+    if (!isBrick && !(TYPES as readonly string[]).includes(type)) return back("Pick an activity type.");
+    if (!isBrick && type === "brick") return back("A single workout can't become a brick. Log the brick instead.");
+    const date = str(formData, "date");
+    if (!isValidISODate(date)) return back("Pick a valid date.");
+    const tz = str(formData, "tz") || "America/Los_Angeles";
+    const time = str(formData, "time");
+    // Keep the exact original start (seconds included) unless the date or time was changed.
+    const unchanged = date === todayIn(tz, new Date(a.started_at)) &&
+      time === new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(a.started_at));
+    const started = unchanged ? new Date(a.started_at) : zonedTimeToUtc(date, time, tz);
+    if (started.getTime() > Date.now() + 10 * 60_000) return back("The start can't be in the future.");
+
+    let duration_s: number | null;
+    let distance_m: number | null;
+    if (isBrick) {
+      segments = [
+        { seq: 1, type: "bike" as const, duration_s: duration(formData, "bike_dur"), distance_m: distance(formData, "bike_dist") },
+        { seq: 2, type: "transition" as const, duration_s: duration(formData, "t2_dur"), distance_m: null },
+        { seq: 3, type: "run" as const, duration_s: duration(formData, "run_dur"), distance_m: distance(formData, "run_dist") },
+      ].filter((s) => s.duration_s != null || s.distance_m != null);
+      const durs = segments.map((s) => s.duration_s).filter((n): n is number => n != null);
+      duration_s = durs.length ? durs.reduce((x, y) => x + y, 0) : null;
+      distance_m = null;
+      if (!segments.length) return back("Enter at least one leg.");
+    } else {
+      duration_s = duration(formData, "dur");
+      distance_m = distance(formData, "dist");
+      if (duration_s == null && distance_m == null) return back("Enter at least a duration or a distance.");
+    }
+    const env = str(formData, "environment");
+    const elev = num(formData, "elev", 20000);
+    if (formData.has("elev")) patch.elevation_m = elev == null ? null : str(formData, "elev_unit") === "ft" ? Math.round(elev * 0.3048) : elev;
+    if (formData.has("environment")) patch.environment = (ENVS as readonly string[]).includes(env) ? env : null;
+    Object.assign(patch, {
+      type,
+      started_at: started.toISOString(),
+      ended_at: duration_s != null ? new Date(started.getTime() + duration_s * 1000).toISOString() : null,
+      duration_s,
+      distance_m: ["strength", "mobility", "recovery"].includes(type) ? null : distance_m,
+    });
+  }
+
+  const { error } = await supabase.from("activities").update(patch).eq("id", id).eq("user_id", user.id);
+  if (error) return back(error.message);
+
+  if (segments) {
+    const { error: d } = await supabase.from("activity_segments").delete().eq("activity_id", id).eq("user_id", user.id);
+    if (d) return back(d.message);
+    const { error: i } = await supabase.from("activity_segments").insert(segments.map((s) => ({ ...s, activity_id: id, user_id: user.id })));
+    if (i) return back(i.message);
+  }
+  refreshActivity(id, "edited");
 }

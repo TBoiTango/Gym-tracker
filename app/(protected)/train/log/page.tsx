@@ -7,46 +7,12 @@ import { disciplineStyle } from "@/lib/disciplines";
 import { formatDay } from "@/lib/plan/dates";
 import { targetSummary } from "@/lib/plan/format";
 import { logActivity } from "../actions";
+import { Distance, Duration, input, label } from "@/components/activity/ActivityFields";
 
 const TYPES = [
   ["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["brick", "Brick"],
   ["walk", "Walk"], ["hike", "Hike"], ["soccer", "Soccer"], ["mobility", "Mobility"], ["other", "Other"],
 ] as const;
-
-const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
-const small = "w-full rounded-xl border border-gray-700 bg-gray-950 px-2 py-2.5 text-center text-white tabular";
-const label = "mb-1 block text-sm font-medium text-gray-300";
-
-function Duration({ prefix, title }: { prefix: string; title: string }) {
-  return (
-    <fieldset>
-      <legend className={label}>{title}</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {(["h", "m", "s"] as const).map((u) => (
-          <label key={u} className="relative">
-            <input name={`${prefix}_${u}`} type="number" min={0} max={u === "h" ? 48 : 59} inputMode="numeric" className={small} aria-label={`${title} ${u}`} />
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-500">{u}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Distance({ prefix, title, units, swim }: { prefix: string; title: string; units: "imperial" | "metric"; swim?: boolean }) {
-  const opts = swim ? ["m", "yd"] : units === "imperial" ? ["mi", "km"] : ["km", "mi"];
-  return (
-    <div>
-      <span className={label}>{title}</span>
-      <div className="flex gap-2">
-        <input name={prefix} type="number" min={0} step="any" inputMode="decimal" className={input} aria-label={title} />
-        <select name={`${prefix}_unit`} defaultValue={opts[0]} className="rounded-xl border border-gray-700 bg-gray-950 px-2 text-white" aria-label={`${title} unit`}>
-          {opts.map((o) => <option key={o} value={o}>{o}</option>)}
-        </select>
-      </div>
-    </div>
-  );
-}
 
 export default async function LogActivityPage({ searchParams }: { searchParams: { type?: string; planned?: string } }) {
   const ctx = await getContext();

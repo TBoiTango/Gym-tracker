@@ -13,6 +13,7 @@ const DONE: Record<string, string> = {
   linked: "Marked done on your plan.",
   unlinked: "Removed from your plan; the planned workout is open again.",
   undone: "Removed what the import added. It won't be added again.",
+  edited: "Changes saved.",
 };
 const SOURCE_NAME: Record<string, string> = { "import:apple_health": "Apple Health", "import:file": "a workout file" };
 
@@ -64,7 +65,10 @@ export default async function ActivityPage({ params, searchParams }: { params: {
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <Link href={a.planned_workout_id ? `/plan/workout/${a.planned_workout_id}` : "/train"} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+      <div className="flex items-center justify-between">
+        <Link href={a.planned_workout_id ? `/plan/workout/${a.planned_workout_id}` : "/train"} className="text-sm text-gray-400 hover:text-white">← Back</Link>
+        <Link href={`/train/activity/${a.id}/edit`} className="rounded-xl border border-gray-700 px-4 py-2 text-sm font-semibold text-gray-200 hover:border-gray-500">Edit</Link>
+      </div>
       {searchParams.done && DONE[searchParams.done] && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">{DONE[searchParams.done]}</p>}
       {searchParams.saved && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">Saved{a.planned_workout_id ? " and marked on your plan" : ""}.</p>}
 
