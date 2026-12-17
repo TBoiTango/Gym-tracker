@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatDay } from "@/lib/plan/dates";
 import { targetSummary, STATUS_CLASS, STATUS_LABEL } from "@/lib/plan/format";
-import { describeSegment, swimTotal, type SwimSegment } from "@/lib/plan/swim";
+import { describeSegment, swimTotal, toUnit, type SwimSegment, type SwimUnit } from "@/lib/plan/swim";
 import { disciplineStyle } from "@/lib/disciplines";
 import { formatDuration, formatDistance, formatSwimDistance } from "@/lib/units";
 import type { Exercise } from "@/types";
@@ -12,7 +12,7 @@ import { deleteWorkout, moveWorkout, setWorkoutStatus, startPlannedStrength, upd
 
 const ENV_LABEL: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", pool: "Pool", open_water: "Open water" };
 
-export default async function PlannedWorkoutPage({ params }: { params: { id: string } }) {
+export default async function PlannedWorkoutPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const { supabase, user, units, today } = ctx;
@@ -30,9 +30,11 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
   ]);
 
   const steps = w.steps as
-    | { kind: "swim"; pool_length_m?: number; segments: SwimSegment[] }
+    | { kind: "swim"; unit?: SwimUnit; pool_length_m?: number; segments: SwimSegment[] }
     | { kind: "strength"; muscle_focus: string; exercises: Exercise[] }
     | null;
+  const swimUnit: SwimUnit = steps?.kind === "swim" ? steps.unit ?? "m" : "m";
+  const editLink = "text-xs font-semibold text-accent-300 hover:underline";
 
   const canStartStrength = w.discipline === "strength" && w.status !== "completed";
   const canLog = w.discipline !== "strength" && w.status !== "completed";
@@ -61,6 +63,8 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
         {w.intensity && <p className="mt-2 text-sm text-gray-300">{w.intensity}</p>}
       </header>
 
+      {searchParams.saved === "sets" && <p className="rounded-xl border border-run-500/40 bg-run-500/10 px-4 py-2 text-sm text-run-400">Saved.</p>}
+
       {/* Primary action */}
       {canStartStrength && (
         <form action={startPlannedStrength.bind(null, w.id)}>
@@ -80,20 +84,26 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
       {/* Structured steps */}
       {steps?.kind === "swim" && steps.segments?.length > 0 && (
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Sets{steps.pool_length_m && <> · {steps.pool_length_m} m pool</>}
-          </p>
+          <div className="mb-2 flex items-baseline justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Sets{steps.pool_length_m && <> · {toUnit(steps.pool_length_m, swimUnit)} {swimUnit} pool</>}
+            </p>
+            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit sets</Link>
+          </div>
           <ol className="space-y-1.5 text-sm">
-            {steps.segments.map((s, i) => <li key={i} className="tabular">{describeSegment(s)}</li>)}
+            {steps.segments.map((s, i) => <li key={i} className="tabular">{describeSegment(s, swimUnit)}</li>)}
           </ol>
           <p className="mt-3 border-t border-gray-800 pt-2 text-sm font-semibold">
-            Total {formatSwimDistance(swimTotal(steps.segments), "metric")}
+            Total {formatSwimDistance(swimTotal(steps.segments), swimUnit === "yd" ? "imperial" : "metric")}
           </p>
         </section>
       )}
       {steps?.kind === "strength" && steps.exercises?.length > 0 && (
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500">{steps.muscle_focus}</p>
+          <div className="mb-2 flex items-baseline justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{steps.muscle_focus}</p>
+            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit exercises</Link>
+          </div>
           <ol className="divide-y divide-gray-800 text-sm">
             {steps.exercises.map((e, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 py-2">
@@ -104,6 +114,12 @@ export default async function PlannedWorkoutPage({ params }: { params: { id: str
           </ol>
           <p className="mt-2 text-xs text-gray-500">You can swap or skip exercises during the workout.</p>
         </section>
+      )}
+
+      {(w.discipline === "swim" || w.discipline === "strength") && !(steps?.kind === "swim" && steps.segments?.length) && !(steps?.kind === "strength" && steps.exercises?.length) && (
+        <Link href={`/plan/workout/${w.id}/sets`} className="block rounded-2xl border border-dashed border-gray-700 p-4 text-center text-sm font-semibold text-gray-300 hover:border-gray-500">
+          {w.discipline === "swim" ? "+ Add swim sets" : "+ Add exercises"}
+        </Link>
       )}
 
       {/* What actually happened */}

@@ -10,6 +10,8 @@ import { buildPlanRows } from "@/lib/templates/build";
 import { hasActivePlan, insertPlanRows } from "@/lib/plan/create";
 import { daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
 import { milesToMetres } from "@/lib/units";
+import { parseStrengthEdit, parseSwimEdit } from "@/lib/plan/steps-edit";
+import { swimTotal } from "@/lib/plan/swim";
 
 const DISCIPLINES = ["swim", "bike", "run", "strength", "brick", "recovery", "other"] as const;
 const STATUSES = ["planned", "completed", "partial", "skipped"] as const;
@@ -275,4 +277,40 @@ export async function setMilestoneDone(id: string, isDone: boolean, back: string
     .update({ status: isDone ? "done" : "pending", completed_at: isDone ? new Date().toISOString() : null })
     .eq("id", id).eq("user_id", user.id);
   done(back === "/dashboard" ? "/dashboard" : "/plan?view=phases");
+}
+
+function readJson(formData: FormData, key: string): unknown {
+  try { return JSON.parse(str(formData, key) || "null"); } catch { return null; }
+}
+
+/** Replace a planned swim's sets. The workout's distance becomes their total. */
+export async function saveSwimSets(id: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const w = await ownWorkout(supabase, user.id, id);
+  const back = (msg: string) => redirect(`/plan/workout/${id}/sets?error=${encodeURIComponent(msg)}`);
+  if (w.discipline !== "swim") return back("Only swims have swim sets.");
+  const r = parseSwimEdit(readJson(formData, "rows"), str(formData, "unit"), str(formData, "pool_length"));
+  if (!r.ok) return back(r.error);
+  const { error } = await supabase.from("planned_workouts")
+    .update({ steps: r.value, distance_m: Math.round(swimTotal(r.value.segments)), updated_at: new Date().toISOString() })
+    .eq("id", id).eq("user_id", user.id);
+  if (error) return back(error.message);
+  await logEvent(supabase, user.id, id, "edited", { fields: ["sets"] });
+  done(`/plan/workout/${id}?saved=sets`);
+}
+
+/** Replace a planned strength workout's exercises (used when you press Start). */
+export async function saveStrengthExercises(id: string, formData: FormData) {
+  const { supabase, user } = await auth();
+  const w = await ownWorkout(supabase, user.id, id);
+  const back = (msg: string) => redirect(`/plan/workout/${id}/sets?error=${encodeURIComponent(msg)}`);
+  if (w.discipline !== "strength") return back("Only strength workouts have exercises.");
+  const r = parseStrengthEdit(readJson(formData, "rows"), str(formData, "focus"));
+  if (!r.ok) return back(r.error);
+  const { error } = await supabase.from("planned_workouts")
+    .update({ steps: r.value, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("user_id", user.id);
+  if (error) return back(error.message);
+  await logEvent(supabase, user.id, id, "edited", { fields: ["exercises"] });
+  done(`/plan/workout/${id}?saved=sets`);
 }

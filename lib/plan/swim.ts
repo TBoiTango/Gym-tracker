@@ -44,7 +44,15 @@ export function buildSwimSets(total_m: number, kind: "endurance" | "technique" =
   return segs;
 }
 
-export function describeSegment(s: SwimSegment): string {
-  const dist = s.reps > 1 ? `${s.reps} × ${s.distance_m} m` : `${s.distance_m} m`;
+/** The pool unit sets are written in. Distances are always stored in metres. */
+export type SwimUnit = "m" | "yd";
+export const M_PER_YD = 0.9144;
+/** Metres → whole pool units (100 yd is stored as 91.44 m and shown as 100 again). */
+export const toUnit = (m: number, unit: SwimUnit) => Math.round(unit === "yd" ? m / M_PER_YD : m);
+export const fromUnit = (v: number, unit: SwimUnit) => Math.round((unit === "yd" ? v * M_PER_YD : v) * 100) / 100;
+
+export function describeSegment(s: SwimSegment, unit: SwimUnit = "m"): string {
+  const per = `${toUnit(s.distance_m, unit)} ${unit}`;
+  const dist = s.reps > 1 ? `${s.reps} × ${per}` : per;
   return `${dist} ${s.label.toLowerCase()}${s.rest_s ? ` · ${s.rest_s}s rest` : ""}`;
 }

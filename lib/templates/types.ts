@@ -7,7 +7,7 @@ import type { SwimSegment } from "@/lib/plan/swim";
 export type PlanDiscipline = "swim" | "bike" | "run" | "strength" | "brick" | "recovery" | "other";
 
 export type WorkoutSteps =
-  | { kind: "swim"; pool_length_m?: number; segments: SwimSegment[] }
+  | { kind: "swim"; pool_length_m?: number; unit?: "m" | "yd"; segments: SwimSegment[] }
   | { kind: "strength"; muscle_focus: string; exercises: Exercise[] }
   | { kind: "brick"; legs: { type: "bike" | "run"; duration_s?: number; distance_m?: number }[] };
 

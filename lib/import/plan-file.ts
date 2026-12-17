@@ -143,7 +143,7 @@ function steps(c: Checker, raw: unknown, discipline: PlanDiscipline, path: strin
     return undefined;
   }
   if (kind === "swim") {
-    c.unknownKeys(raw, path, ["kind", "pool_length_m", "segments"]);
+    c.unknownKeys(raw, path, ["kind", "pool_length_m", "unit", "segments"]);
     const segments: SwimSegment[] = [];
     c.list(raw, "segments", path, 50).forEach((s, i) => {
       const p = `${path}.segments[${i}]`;
@@ -157,7 +157,9 @@ function steps(c: Checker, raw: unknown, discipline: PlanDiscipline, path: strin
     });
     if (segments.length === 0) { c.err(`${path}.segments`, "Add at least one segment."); return undefined; }
     const pool = c.num(raw, "pool_length_m", path, 10, 100);
-    return { kind: "swim", ...(pool != null && { pool_length_m: pool }), segments };
+    if (raw.unit != null && raw.unit !== "m" && raw.unit !== "yd") c.err(`${path}.unit`, 'Must be "m" or "yd".');
+    const unit = raw.unit === "yd" || raw.unit === "m" ? raw.unit : undefined;
+    return { kind: "swim", ...(pool != null && { pool_length_m: pool }), ...(unit && { unit }), segments };
   }
   if (kind === "strength") {
     c.unknownKeys(raw, path, ["kind", "muscle_focus", "exercises"]);
