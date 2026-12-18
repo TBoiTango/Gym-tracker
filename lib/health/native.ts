@@ -5,7 +5,7 @@
 
 import { heartRateSummary, PHONE_BATCH, type AppleWorkout } from "@/lib/health/apple";
 import { bucketHeartRate, type Lap } from "@/lib/health/details";
-import { STEPS_FIRST_DAYS, localDay, toDaySteps } from "@/lib/health/steps";
+import { STEPS_FIRST_DAYS, STEP_PREF_KEY, localDay, pickDaySteps, toDaySteps, type StepPreference, type StepSample } from "@/lib/health/steps";
 import { dailyLatest, dailyMean, dailySum, lowestFiveMinuteHr, sleepNights, sleepWindows, type MetricKey, type MetricRow, type Sample } from "@/lib/health/metrics";
 
 export type SyncResult = {
@@ -233,28 +233,50 @@ async function syncHealthMetrics(Health: HealthPlugin): Promise<number | null> {
   }
 }
 
+/** Where steps come from on this phone (Settings → Apple Health). Wearable first unless changed. */
+export function getStepPreference(): StepPreference {
+  try { return localStorage.getItem(STEP_PREF_KEY) === "health" ? "health" : "wearable"; } catch { return "wearable"; }
+}
+export function setStepPreference(p: StepPreference) {
+  try { localStorage.setItem(STEP_PREF_KEY, p); } catch {}
+}
+const STEP_PREF_SYNCED = "wb_steps_source_synced";
+
 /**
- * Daily step totals since the last sync (a few days of overlap, since a watch
- * can sync late). HealthKit merges iPhone and Watch so steps aren't counted
- * twice. Days without data are left out, so they show as unavailable, not 0.
+ * Daily step totals since the last sync (a few days of overlap, since a ring or
+ * watch can sync late). By default a day uses the wearable's own count (Oura,
+ * Apple Watch, Garmin…) when it has one, since a phone left on a treadmill
+ * misses the run; otherwise Apple Health's merged total, which never double
+ * counts. Days without data are left out, so they show as unavailable, not 0.
  * Never throws: a steps problem must not fail the workout sync.
  */
 async function syncSteps(Health: HealthPlugin, lastSyncedAt: string | null): Promise<number | null> {
   try {
     // Asks only the first time (iOS remembers); people who connected before steps existed see it once.
     await Health.requestAuthorization({ read: ["steps"] });
-    const from = lastSyncedAt
-      ? new Date(Date.parse(lastSyncedAt) - OVERLAP_DAYS * 86_400_000)
-      : new Date(Date.now() - STEPS_FIRST_DAYS * 86_400_000);
+    const pref = getStepPreference();
+    let prefSynced: string | null = null;
+    try { prefSynced = localStorage.getItem(STEP_PREF_SYNCED); } catch {}
+    // A changed choice re-reads the whole first window, so past days switch too.
+    const fresh = !lastSyncedAt || prefSynced !== pref;
+    const from = fresh
+      ? new Date(Date.now() - STEPS_FIRST_DAYS * 86_400_000)
+      : new Date(Date.parse(lastSyncedAt!) - OVERLAP_DAYS * 86_400_000);
     from.setHours(0, 0, 0, 0); // whole local days
-    const { samples } = await Health.queryAggregated({
-      dataType: "steps", startDate: from.toISOString(), endDate: new Date().toISOString(), bucket: "day", aggregation: "sum",
-    });
-    const days = toDaySteps(samples);
+    const range = { startDate: from.toISOString(), endDate: new Date().toISOString() };
+    const { samples } = await Health.queryAggregated({ dataType: "steps", ...range, bucket: "day", aggregation: "sum" });
+    let raw: StepSample[] = [];
+    if (pref === "wearable") {
+      try {
+        raw = (await Health.readSamples({ dataType: "steps", ...range, limit: 50_000, ascending: true })).samples;
+      } catch { raw = []; } // fall back to the merged totals
+    }
+    const days = pickDaySteps(toDaySteps(samples), raw, pref);
     if (!days.length) return 0;
     const res = await fetch("/api/sync/steps", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days }),
     });
+    if (res.ok) try { localStorage.setItem(STEP_PREF_SYNCED, pref); } catch {}
     return res.ok ? days.length : null;
   } catch {
     return null;

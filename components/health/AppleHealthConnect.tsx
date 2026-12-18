@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { appleHealthStatus, requestAppleHealth, syncAppleHealth, type HealthStatus, type SyncResult } from "@/lib/health/native";
+import { appleHealthStatus, getStepPreference, requestAppleHealth, setStepPreference, syncAppleHealth, type HealthStatus, type SyncResult } from "@/lib/health/native";
+import type { StepPreference } from "@/lib/health/steps";
 import { timeAgo } from "@/lib/groups";
 
 type Conn = { last_synced_at: string | null; last_imported: number | null } | null;
@@ -26,6 +27,13 @@ export default function AppleHealthConnect() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [stepPref, setStepPref] = useState<StepPreference>("wearable");
+  useEffect(() => { setStepPref(getStepPreference()); }, []);
+  const chooseSteps = (p: StepPreference) => {
+    setStepPref(p);
+    setStepPreference(p);
+    setMsg("Saved. The next sync updates the last 30 days of steps.");
+  };
 
   useEffect(() => {
     appleHealthStatus().then(setStatus);
@@ -90,6 +98,22 @@ export default function AppleHealthConnect() {
               Re-check permissions and re-read the last 90 days
             </button>
           )}
+          <div className="border-t border-gray-800 pt-3">
+            <p className="text-sm font-medium text-gray-300">Steps From</p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {([["wearable", "Your Wearable"], ["health", "Apple Health Total"]] as [StepPreference, string][]).map(([k, label]) => (
+                <button key={k} type="button" onClick={() => chooseSteps(k)} aria-pressed={stepPref === k}
+                  className={`rounded-xl border py-2.5 text-sm font-semibold transition-colors ${stepPref === k ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-700 text-gray-300 hover:border-gray-500"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-gray-500">
+              {stepPref === "wearable"
+                ? "Uses your ring or watch (Oura, Apple Watch, Garmin…) on days it counted steps, so a phone left on the treadmill doesn’t miss your run. Days without it use Apple Health’s total."
+                : "Uses Apple Health’s combined count from all your devices."}
+            </p>
+          </div>
         </>
       )}
       {msg && <p className="text-sm text-gray-300" role="status">{msg}</p>}

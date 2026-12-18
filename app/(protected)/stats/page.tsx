@@ -77,9 +77,14 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11)); // oldest → selected
 
   // Daily steps for the month (only days Apple Health had data for).
-  const { data: stepRows } = await supabase.from("daily_steps").select("day, steps")
+  const { data: stepRows } = await supabase.from("daily_steps").select("day, steps, device")
     .eq("user_id", user.id).gte("day", `${month}-01`).lte("day", `${month}-31`);
-  const stepDays = (stepRows ?? []) as { day: string; steps: number }[];
+  const stepDays = (stepRows ?? []) as { day: string; steps: number; device: string | null }[];
+  // Name the source when most days came from one wearable (e.g. "from Oura").
+  const deviceCounts = new Map<string, number>();
+  stepDays.forEach((r) => { if (r.device) deviceCounts.set(r.device, (deviceCounts.get(r.device) ?? 0) + 1); });
+  const topDevice = Array.from(deviceCounts).sort((a, b) => b[1] - a[1])[0];
+  const stepSource = topDevice && topDevice[1] * 2 > stepDays.length ? topDevice[0] : "Apple Health";
   const stepAvg = stepDays.length ? Math.round(stepDays.reduce((t, r) => t + r.steps, 0) / stepDays.length) : null;
   const stepToday = month === thisMonth ? stepDays.find((r) => r.day === today)?.steps ?? null : null;
 
@@ -214,7 +219,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
             <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
             <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{stepAvg.toLocaleString("en-US")}<span className="ml-1 text-sm font-medium text-gray-400">avg</span></p>
             <p className="mt-1 text-xs text-gray-500">
-              {stepToday != null ? <>Today {stepToday.toLocaleString("en-US")} · </> : null}{plural(stepDays.length, "day")} from Apple Health
+              {stepToday != null ? <>Today {stepToday.toLocaleString("en-US")} · </> : null}{plural(stepDays.length, "day")} from {stepSource}
             </p>
           </div>
         ) : (
