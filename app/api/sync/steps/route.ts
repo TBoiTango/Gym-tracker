@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   if (days.length) {
     const now = new Date().toISOString();
     const { error } = await supabase.from("daily_steps").upsert(
-      days.map((d) => ({ user_id: user.id, day: d.day, steps: d.steps, source: "import:apple_health", updated_at: now })),
+      days.map((d) => ({ user_id: user.id, day: d.day, steps: d.steps, device: d.device ?? null, source: "import:apple_health", updated_at: now })),
       { onConflict: "user_id,day" },
     );
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
