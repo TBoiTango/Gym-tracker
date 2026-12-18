@@ -16,6 +16,8 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.tboitango.workoutbuddy
+        # Also fetches profiles for com.tboitango.workoutbuddy.* — the rest-timer widget
+        # (com.tboitango.workoutbuddy.timer) needs its own App ID and App Store profile. See docs/iphone-app.md step 7.
       node: 24
       xcode: latest
       vars:

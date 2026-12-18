@@ -17,8 +17,9 @@ export type RestAlertPrefs = {
   notify: boolean;   // Lock Screen / banner alert when rest ends (iPhone app)
   sound: boolean;    // play a sound with it (and a beep in the app)
   vibrate: boolean;  // vibrate in the app when rest ends
+  lockScreen: boolean; // live countdown on the Lock Screen / Dynamic Island (iPhone app)
 };
-export const DEFAULT_PREFS: RestAlertPrefs = { notify: true, sound: true, vibrate: true };
+export const DEFAULT_PREFS: RestAlertPrefs = { notify: true, sound: true, vibrate: true, lockScreen: true };
 
 export function getPrefs(): RestAlertPrefs {
   try { return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") }; } catch { return DEFAULT_PREFS; }
@@ -39,6 +40,14 @@ export function loadActive(key: string): ActiveRest | null {
     const r = JSON.parse(localStorage.getItem(ACTIVE_KEY) ?? "null") as ActiveRest | null;
     return r && r.key === key && r.endsAt > Date.now() - 60_000 ? r : null;
   } catch { return null; }
+}
+
+/** True if any rest is still running or only just finished (any exercise). */
+function anyActive(): boolean {
+  try {
+    const r = JSON.parse(localStorage.getItem(ACTIVE_KEY) ?? "null") as ActiveRest | null;
+    return !!r && r.endsAt > Date.now() - 60_000;
+  } catch { return false; }
 }
 
 // ── Plugins (wrapped in plain objects: Capacitor plugin proxies must never be awaited directly) ──
@@ -132,4 +141,41 @@ function beep() {
     });
     setTimeout(() => ctx.close().catch(() => {}), 1200);
   } catch {}
+}
+
+// ── Lock Screen / Dynamic Island countdown (the app's own "RestActivity" plugin, iOS 16.2+) ──
+
+type RestActivityPlugin = {
+  start(o: { endsAt: number; total: number; label: string }): Promise<{ started: boolean }>;
+  end(o: { after?: number }): Promise<void>;
+};
+async function restActivity(): Promise<{ RA: RestActivityPlugin } | null> {
+  if (!(await isNativeIos())) return null;
+  const { Capacitor, registerPlugin } = await import("@capacitor/core");
+  // Builds from before the countdown existed don't have the plugin.
+  if (!Capacitor.isPluginAvailable("RestActivity")) return null;
+  return { RA: registerPlugin<RestActivityPlugin>("RestActivity") };
+}
+
+/** Show (or move) the live countdown for this rest. */
+export async function startRestActivity(endsAt: number, total: number, label: string): Promise<boolean> {
+  if (!getPrefs().lockScreen || endsAt <= Date.now() + 1000) return false;
+  try {
+    const p = await restActivity();
+    if (!p) return false;
+    return (await p.RA.start({ endsAt, total, label })).started;
+  } catch { return false; }
+}
+
+/** Take the countdown away, now or after `afterSeconds` (it shows "Rest Done" meanwhile). */
+export async function endRestActivity(afterSeconds = 0): Promise<void> {
+  try {
+    const p = await restActivity();
+    if (p) await p.RA.end({ after: afterSeconds });
+  } catch {}
+}
+
+/** On opening a workout: clear a countdown left over from a rest that is long over. */
+export async function clearStaleRestActivity(): Promise<void> {
+  if (!anyActive()) await endRestActivity();
 }

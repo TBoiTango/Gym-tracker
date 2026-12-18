@@ -40,6 +40,10 @@ export default function RestAlertSettings() {
         <Row k="notify" title="Alert When Rest Is Done"
           body="Shows on your Lock Screen and goes off even if the app is closed or the phone is locked." />
       )}
+      {native && (
+        <Row k="lockScreen" title="Lock Screen Countdown"
+          body="Shows the time left on your Lock Screen and in the Dynamic Island while you rest." />
+      )}
       <Row k="sound" title="Sound" body="Plays a short alarm. On iPhone, the ring/silent switch still applies." />
       <Row k="vibrate" title="Vibrate" body="Vibrates when the rest ends while the app is open." />
       {denied && (

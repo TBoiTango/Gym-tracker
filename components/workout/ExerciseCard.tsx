@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Exercise, ExerciseLog } from "@/types";
 import Card from "@/components/ui/Card";
 import RestTimer from "@/components/workout/RestTimer";
-import { loadActive, type ActiveRest } from "@/lib/native/rest-alerts";
+import { clearStaleRestActivity, loadActive, type ActiveRest } from "@/lib/native/rest-alerts";
 import { isCardioExercise, isTreadmillExercise } from "@/lib/exercise-classifier";
 import { findBestMatch, extractKeyTerms } from "@/lib/exercise-matcher";
 
@@ -466,6 +466,7 @@ export default function ExerciseCard(props: Props) {
   useEffect(() => {
     const r = loadActive(restKey);
     if (r) { setResumeRest(r); setRestSeconds(r.total); setShowTimer(true); }
+    else clearStaleRestActivity();
   }, [restKey]);
   const [lastSessionNote, setLastSessionNote] = useState<string | null>(null);
 

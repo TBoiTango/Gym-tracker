@@ -3,10 +3,11 @@
 // Auto-starts after every logged set. Counts down to a fixed end time (not by
 // ticking), so it stays right when the phone locks or the app is closed and
 // reopened. In the iPhone app a "Rest Done" alert is scheduled for the end
-// time, so it goes off even when the app isn't open.
+// time, so it goes off even when the app isn't open, and a live countdown
+// shows on the Lock Screen and in the Dynamic Island.
 // +15 / -15 buttons adjust the rest on the fly.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { alertInApp, cancelRestDone, saveActive, scheduleRestDone, type ActiveRest } from "@/lib/native/rest-alerts";
+import { alertInApp, cancelRestDone, endRestActivity, saveActive, scheduleRestDone, startRestActivity, type ActiveRest } from "@/lib/native/rest-alerts";
 
 interface Props {
   seconds: number;        // Recommended rest duration
@@ -32,6 +33,7 @@ export default function RestTimer({ seconds, storageKey, label, resume, onDismis
     saveActive({ key: storageKey, endsAt, total, label });
     let live = true;
     scheduleRestDone(endsAt, label).then((ok) => { if (live) notified.current = ok; });
+    startRestActivity(endsAt, total, label);
     return () => { live = false; };
   }, [endsAt, total, storageKey, label]);
 
@@ -50,11 +52,13 @@ export default function RestTimer({ seconds, storageKey, label, resume, onDismis
     if (!done || alerted.current) return;
     alerted.current = true;
     if (document.visibilityState === "visible") alertInApp(notified.current);
+    endRestActivity(30); // shows "Rest Done" on the Lock Screen for a moment, then goes
   }, [done]);
 
   const finish = useCallback(() => {
     saveActive(null);
     cancelRestDone();
+    endRestActivity();
     onDismiss();
   }, [onDismiss]);
 

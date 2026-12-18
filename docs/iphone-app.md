@@ -33,6 +33,13 @@ These steps need your own Apple and Codemagic sign-ins; credentials never go in 
    *iPhone app → TestFlight*. About 10–15 minutes later the build appears in App Store Connect → TestFlight.
 6. **Install**: App Store Connect → TestFlight → Internal Testing → add yourself; install the
    TestFlight app on the iPhone and accept the invite.
+7. **Rest timer countdown (Lock Screen / Dynamic Island)**: the app has a second piece, a widget
+   extension with its own App ID. Codemagic picks up profiles for `com.tboitango.workoutbuddy.*`, but
+   both must exist in the Apple Developer portal first:
+   - Identifiers → **+** → App IDs → App → Description `Workout Buddy Timer`, Bundle ID (Explicit)
+     `com.tboitango.workoutbuddy.timer`. No capabilities needed.
+   - Profiles → **+** → Distribution → **App Store Connect** → App ID `com.tboitango.workoutbuddy.timer`
+     → the distribution certificate Codemagic created → name `Workout Buddy Timer App Store`.
 
 ## In the app
 
