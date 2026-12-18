@@ -12,7 +12,7 @@ import {
   type MonthTotals, type Sport, type SplitKey,
 } from "@/lib/stats/monthly";
 import { formatMinutes } from "@/lib/plan/format";
-import { todayIn } from "@/lib/plan/dates";
+import { addDays, formatDay, todayIn } from "@/lib/plan/dates";
 import { formatDuration } from "@/lib/units";
 import { metresToMiles, metresToYards } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
@@ -86,7 +86,15 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const topDevice = Array.from(deviceCounts).sort((a, b) => b[1] - a[1])[0];
   const stepSource = topDevice && topDevice[1] * 2 > stepDays.length ? topDevice[0] : "Apple Health";
   const stepAvg = stepDays.length ? Math.round(stepDays.reduce((t, r) => t + r.steps, 0) / stepDays.length) : null;
-  const stepToday = month === thisMonth ? stepDays.find((r) => r.day === today)?.steps ?? null : null;
+  // Big number: the latest day (today, or the last day of a past month). Under it: the 7 days up to it.
+  const stepAnchor = month === thisMonth ? today : addDays(`${shiftMonth(month, 1)}-01`, -1);
+  const { data: weekRows } = await supabase.from("daily_steps").select("day, steps")
+    .eq("user_id", user.id).gte("day", addDays(stepAnchor, -6)).lte("day", stepAnchor).order("day");
+  const stepWeek = (weekRows ?? []) as { day: string; steps: number }[];
+  const stepLatest = stepWeek.length ? stepWeek[stepWeek.length - 1] : null;
+  const stepWeekAvg = stepWeek.length ? Math.round(stepWeek.reduce((t, r) => t + r.steps, 0) / stepWeek.length) : null;
+  const stepLatestLabel = !stepLatest ? "" : stepLatest.day === today ? "today"
+    : stepLatest.day === addDays(today, -1) ? "yesterday" : formatDay(stepLatest.day, { weekday: "short", month: "short", day: "numeric" });
 
   // Fetch a day either side of the window so every time zone is covered.
   const from = new Date(`${months[0]}-01T00:00:00Z`); from.setUTCDate(from.getUTCDate() - 1);
@@ -214,13 +222,19 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           <p className="mt-2 text-[11px] text-gray-600">{monthName(months[10], "short")}: {prev.other}</p>
         </Link>
 
-        {stepAvg != null ? (
+        {stepAvg != null || stepLatest ? (
           <div className="flex flex-col justify-between rounded-2xl border border-gray-800 bg-gray-900 p-4">
             <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
-            <p className="mt-2 tabular text-3xl font-semibold tracking-tight">{stepAvg.toLocaleString("en-US")}<span className="ml-1 text-sm font-medium text-gray-400">avg</span></p>
-            <p className="mt-1 text-xs text-gray-500">
-              {stepToday != null ? <>Today {stepToday.toLocaleString("en-US")} · </> : null}{plural(stepDays.length, "day")} from {stepSource}
+            <p className="mt-2 tabular text-3xl font-semibold tracking-tight">
+              {stepLatest ? stepLatest.steps.toLocaleString("en-US") : "—"}
+              {stepLatest && <span className="ml-1 text-sm font-medium text-gray-400">{stepLatestLabel}</span>}
             </p>
+            <p className="mt-1 text-xs text-gray-500">
+              {stepWeekAvg != null ? <>7-day avg {stepWeekAvg.toLocaleString("en-US")}</> : "No steps in the last 7 days"} · from {stepSource}
+            </p>
+            {stepAvg != null && (
+              <p className="mt-2 text-[11px] text-gray-600">{monthName(month, "short")} avg {stepAvg.toLocaleString("en-US")} · {plural(stepDays.length, "day")}</p>
+            )}
           </div>
         ) : (
           <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
