@@ -14,6 +14,7 @@ import { startPlannedStrength } from "@/app/(protected)/plan/actions";
 import GoalsCard from "@/components/home/GoalsCard";
 import HealthSnapshot from "@/components/health/HealthSnapshot";
 import { daysBetween } from "@/lib/plan/dates";
+import WeekDayPicker, { type Day } from "@/components/home/WeekDayPicker";
 
 type Supa = ReturnType<typeof createServerClient>;
 type Props = { supabase: Supa; userId: string; plan: PlanRow; today: ISODate; tz: string; units: UnitSystem };
@@ -75,6 +76,41 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
   const runPace = week.sports.run.pacedMetres > 0
     ? week.sports.run.pacedSeconds / (units === "imperial" ? metresToMiles(week.sports.run.pacedMetres) : week.sports.run.pacedMetres / 1000)
     : null;
+
+  const weekDays: Day[] = Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => ({
+    day,
+    letter: formatDay(day, { weekday: "narrow" }),
+    label: formatDay(day, { weekday: "long", month: "short", day: "numeric" }),
+    past: day < today,
+    items: [
+      ...weekWorkouts.filter((w) => w.scheduled_date === day).map((w) => {
+        const d = disciplineStyle(w.discipline);
+        const filled = w.status === "completed" || w.status === "partial";
+        const summary = targetSummary(w, units);
+        return {
+          id: w.id,
+          href: `/plan/workout/${w.id}`,
+          title: w.title,
+          sub: [d.label, summary, w.required ? null : "optional"].filter(Boolean).join(" · "),
+          text: d.text,
+          dot: filled ? d.bg : w.status === "skipped" ? "bg-gray-700" : `border ${d.border}`,
+          status: w.status === "planned" ? null : STATUS_LABEL[w.status],
+        };
+      }),
+      ...unplanned.filter((a) => a.day === day).map((a) => {
+        const d = disciplineStyle(a.type);
+        return {
+          id: a.id,
+          href: `/train/activity/${a.id}`,
+          title: a.title ?? d.label,
+          sub: [d.label, formatMinutes(a.duration_s ?? 0)].filter(Boolean).join(" · "),
+          text: d.text,
+          dot: d.bg,
+          status: "Logged",
+        };
+      }),
+    ],
+  }));
 
   return (
     <>
@@ -154,33 +190,8 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
           </p>
         </div>
 
-        {/* Day strip */}
-        <ol className="mt-4 grid grid-cols-7 gap-1 text-center">
-          {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
-            const planned = weekWorkouts.filter((w) => w.scheduled_date === day);
-            const extra = unplanned.filter((a) => a.day === day);
-            const isToday = day === today;
-            return (
-              <li key={day}>
-                <Link href={`/plan?view=week&d=${day}#${day}`} style={{ minHeight: 0 }}
-                  className={`flex flex-col items-center gap-1.5 rounded-xl py-2 ${isToday ? "bg-gray-800" : ""}`}>
-                  <span className={`text-[11px] font-semibold ${isToday ? "text-white" : day < today ? "text-gray-500" : "text-gray-400"}`}>
-                    {formatDay(day, { weekday: "narrow" })}
-                  </span>
-                  <span className="flex min-h-[8px] flex-wrap justify-center gap-0.5">
-                    {planned.map((w) => {
-                      const d = disciplineStyle(w.discipline);
-                      const filled = w.status === "completed" || w.status === "partial";
-                      return <span key={w.id} title={`${w.title} · ${STATUS_LABEL[w.status]}`}
-                        className={`h-2 w-2 rounded-full ${filled ? d.bg : w.status === "skipped" ? "bg-gray-700" : `border ${d.border}`}`} />;
-                    })}
-                    {extra.map((a) => <span key={a.id} title={a.title ?? a.type} className={`h-2 w-2 rounded-full ${disciplineStyle(a.type).bg}`} />)}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
+        {/* Day strip: tap a day to see (and open) its workouts */}
+        <WeekDayPicker today={today} days={weekDays} />
 
         {/* Planned vs done */}
         {required.length > 0 ? (
