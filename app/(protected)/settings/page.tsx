@@ -330,6 +330,7 @@ export default function SettingsPage() {
         <div className="grid grid-cols-2 gap-3 text-sm">
           <Link href="/support" className="rounded-xl border border-gray-800 bg-gray-900 px-3 py-2.5 text-center hover:border-gray-600">Help &amp; Support</Link>
           <Link href="/privacy" className="rounded-xl border border-gray-800 bg-gray-900 px-3 py-2.5 text-center hover:border-gray-600">Privacy Policy</Link>
+          <Link href="/dashboard?tour=1" className="col-span-2 rounded-xl border border-gray-800 bg-gray-900 px-3 py-2.5 text-center hover:border-gray-600">Take the Tour</Link>
         </div>
 
         <div className="border-t border-gray-800 pt-6">

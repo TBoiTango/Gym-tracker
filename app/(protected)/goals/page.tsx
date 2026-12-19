@@ -17,7 +17,7 @@ const ERRORS: Record<string, string> = {
   save: "Couldn't save the goal. Try again.",
 };
 
-export default async function GoalsPage({ searchParams }: { searchParams: { error?: string } }) {
+export default async function GoalsPage({ searchParams }: { searchParams: { error?: string; edit?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
   const { supabase, user, today, tz, units } = ctx;
@@ -25,6 +25,9 @@ export default async function GoalsPage({ searchParams }: { searchParams: { erro
     loadGoals(supabase, user.id, tz, today, "active"),
     loadGoals(supabase, user.id, tz, today, "archived"),
   ]);
+
+  const editing = active.find(({ goal }) => goal.id === searchParams.edit)?.goal ?? null;
+  const error = searchParams.error && ERRORS[searchParams.error];
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
@@ -38,12 +41,21 @@ export default async function GoalsPage({ searchParams }: { searchParams: { erro
         {active.length === 0 ? (
           <p className="text-sm text-gray-400">No goals yet. Add one below, such as 60 miles of running a month or 3 strength sessions a week.</p>
         ) : (
-          active.map(({ goal, p }) => (
+          active.map(({ goal, p }) => editing?.id === goal.id ? (
+            <div key={goal.id} id="edit" className="rounded-2xl border border-accent-500/40 p-4">
+              <h2 className="mb-4 text-sm font-semibold">Edit Goal</h2>
+              {error && <p className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>}
+              <GoalForm units={units} today={today} goal={goal} />
+            </div>
+          ) : (
             <div key={goal.id} className="space-y-2">
               <GoalBar goal={goal} p={p} units={units} />
-              <form action={archiveGoal.bind(null, goal.id)} className="text-right">
-                <button className="text-xs text-gray-500 hover:text-gray-300" style={{ minHeight: 28 }}>Archive</button>
-              </form>
+              <div className="flex items-center justify-end gap-4">
+                <Link href={`/goals?edit=${goal.id}#edit`} scroll={false} className="flex items-center text-xs font-semibold text-gray-300 hover:text-white" style={{ minHeight: 28 }}>Edit</Link>
+                <form action={archiveGoal.bind(null, goal.id)}>
+                  <button className="text-xs text-gray-500 hover:text-gray-300" style={{ minHeight: 28 }}>Archive</button>
+                </form>
+              </div>
             </div>
           ))
         )}
@@ -51,8 +63,8 @@ export default async function GoalsPage({ searchParams }: { searchParams: { erro
 
       <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5">
         <h2 className="mb-4 text-sm font-semibold">Add a Goal</h2>
-        {searchParams.error && ERRORS[searchParams.error] && (
-          <p className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">{ERRORS[searchParams.error]}</p>
+        {error && !editing && (
+          <p className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>
         )}
         <GoalForm units={units} today={today} />
       </section>

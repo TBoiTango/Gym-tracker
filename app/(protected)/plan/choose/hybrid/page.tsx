@@ -105,8 +105,8 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
       )}
 
       <WeekPreview title="Week 1" week={hybridWeek(style, level, ctx.units, 1)} units={ctx.units} open />
-      <WeekPreview title="A full week (week 6)" week={hybridWeek(style, level, ctx.units, 6)} units={ctx.units} />
-      <WeekPreview title="Benchmark week (week 7)" week={hybridWeek(style, level, ctx.units, 7)} units={ctx.units} />
+      <WeekPreview title="A Full Week (Week 6)" week={hybridWeek(style, level, ctx.units, 6)} units={ctx.units} />
+      <WeekPreview title="Benchmark Week (Week 7)" week={hybridWeek(style, level, ctx.units, 7)} units={ctx.units} />
 
       <p className="text-xs text-gray-500">
         A general plan, not medical advice or a substitute for a coach. Check with a doctor before starting a new

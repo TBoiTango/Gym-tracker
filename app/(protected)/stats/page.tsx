@@ -256,7 +256,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       {/* The selected tile: its workouts this month, then its 12-month trend */}
       <section id="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & other" : META[metric].label} · {monthName(month)}</h2>
+          <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & Other" : META[metric].label} · {monthName(month)}</h2>
           {metric === "strength" && <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting Records →</Link>}
         </div>
 
@@ -337,7 +337,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
 
       {/* Year to date */}
       <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
-        <h2 className="mb-3 text-sm font-semibold">{year} so far</h2>
+        <h2 className="mb-3 text-sm font-semibold">{year} So Far</h2>
         <dl className="grid grid-cols-4 gap-2 text-center">
           {(["swim", "bike", "run"] as Sport[]).map((s) => {
             const y = ytdSport(s);

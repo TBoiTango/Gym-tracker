@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import HealthAutoSync from "@/components/health/HealthAutoSync";
+import WelcomeTour from "@/components/shell/WelcomeTour";
 import { loadStack, NAV_KEY, pushLeaving } from "@/lib/nav-history";
 
 type Tab = { href: string; label: string; match: string[]; icon: JSX.Element };
@@ -94,6 +95,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="pb-24">{children}</div>
       <HealthAutoSync />
+      <WelcomeTour pathname={pathname} />
 
       <nav
         aria-label="Main"

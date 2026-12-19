@@ -160,8 +160,8 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
       )}
 
       <WeekPreview title="Week 1" week={weeks[0]} units={ctx.units} open />
-      <WeekPreview title={`Biggest week (week ${train[peakIdx].week})`} week={train[peakIdx]} units={ctx.units} />
-      <WeekPreview title="Race week" week={weeks[weeks.length - 1]} units={ctx.units} />
+      <WeekPreview title={`Biggest Week (Week ${train[peakIdx].week})`} week={train[peakIdx]} units={ctx.units} />
+      <WeekPreview title="Race Week" week={weeks[weeks.length - 1]} units={ctx.units} />
 
       <p className="text-xs text-gray-500">
         A general plan, not medical advice or a substitute for a coach. Check with a doctor before starting a new

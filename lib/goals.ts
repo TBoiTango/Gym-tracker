@@ -87,7 +87,7 @@ export function toMetres(v: number, unit: string): number {
   if (unit === "yd") return yardsToMetres(v);
   return v;
 }
-function fromMetres(m: number, unit: string): number {
+export function fromMetres(m: number, unit: string): number {
   if (unit === "mi") return metresToMiles(m);
   if (unit === "km") return m / 1000;
   if (unit === "yd") return metresToYards(m);

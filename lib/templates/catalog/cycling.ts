@@ -37,7 +37,7 @@ function week(ctx: WeekCtx): TemplateWorkout[] {
 }
 
 export const CYCLING: CatalogPlan[] = [{
-  key: "bike-century", group: "Cycling", name: "Century / gran fondo", raceName: "Century ride",
+  key: "bike-century", group: "Cycling", name: "Century / Gran Fondo", raceName: "Century Ride",
   distance: "100 mi · 160 km",
   weeks: 14, taper: 2, start: { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, strengthOptional: true,
   who: {

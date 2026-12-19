@@ -78,7 +78,7 @@ function week(ctx: WeekCtx): TemplateWorkout[] {
 }
 
 export const CROSSFIT: CatalogPlan = {
-  key: "crossfit-comp", group: "Hybrid", name: "CrossFit competition", raceName: "Competition",
+  key: "crossfit-comp", group: "Hybrid", name: "CrossFit Competition", raceName: "Competition",
   distance: "Strength · metcons · gymnastics · engine",
   weeks: 12, taper: 1, start: { beginner: 0.5, intermediate: 0.55, advanced: 0.6 }, strengthOptional: false,
   who: {

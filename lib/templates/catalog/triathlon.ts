@@ -117,7 +117,7 @@ function plan(key: string, name: string, dist: string, weeks: number, taper: num
 }
 
 export const TRIATHLON: CatalogPlan[] = [
-  plan("tri-sprint", "Sprint triathlon", "750 m swim · 20 km bike · 5 km run", 12, 1, { beginner: 0.5, intermediate: 0.55, advanced: 0.6 }, {
+  plan("tri-sprint", "Sprint Triathlon", "750 m swim · 20 km bike · 5 km run", 12, 1, { beginner: 0.5, intermediate: 0.55, advanced: 0.6 }, {
     beginner: { swimShort: 800, swimLong: 1200, bikeMid: 45, bikeLong: 75, runMid: 30, runLong: 45, brickRun: 15 },
     intermediate: { swimShort: 1200, swimLong: 1800, bikeMid: 60, bikeLong: 90, runMid: 40, runLong: 60, brickRun: 20, easyRun: 30 },
     advanced: { swimShort: 1600, swimLong: 2200, bikeMid: 75, bikeLong: 120, runMid: 50, runLong: 75, brickRun: 25, easyRun: 40, swimExtra: 1500 },
@@ -126,7 +126,7 @@ export const TRIATHLON: CatalogPlan[] = [
     intermediate: "You've finished a sprint or swim, bike and run regularly, and want to race it faster.",
     advanced: "You race sprints often, train 7–9 hours a week and want to be near the front of your age group.",
   }),
-  plan("tri-olympic", "Olympic triathlon", "1.5 km swim · 40 km bike · 10 km run", 16, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
+  plan("tri-olympic", "Olympic Triathlon", "1.5 km swim · 40 km bike · 10 km run", 16, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { swimShort: 1200, swimLong: 2000, bikeMid: 60, bikeLong: 120, runMid: 40, runLong: 70, brickRun: 20 },
     intermediate: { swimShort: 1600, swimLong: 2600, bikeMid: 75, bikeLong: 150, runMid: 50, runLong: 80, brickRun: 25, easyRun: 40 },
     advanced: { swimShort: 2000, swimLong: 3000, bikeMid: 90, bikeLong: 180, runMid: 60, runLong: 95, brickRun: 30, easyRun: 45, swimExtra: 2000 },
@@ -135,7 +135,7 @@ export const TRIATHLON: CatalogPlan[] = [
     intermediate: "You've raced sprint or Olympic before and train most days.",
     advanced: "You've raced several Olympics, train 9–12 hours a week and want a personal best.",
   }),
-  plan("tri-703", "70.3 / half-distance triathlon", "1.9 km swim · 90 km bike · 21.1 km run", 20, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
+  plan("tri-703", "70.3 / Half-Distance Triathlon", "1.9 km swim · 90 km bike · 21.1 km run", 20, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { swimShort: 1800, swimLong: 2800, bikeMid: 75, bikeLong: 180, runMid: 50, runLong: 110, brickRun: 30 },
     intermediate: { swimShort: 2200, swimLong: 3200, bikeMid: 90, bikeLong: 210, runMid: 60, runLong: 125, brickRun: 40, easyRun: 45 },
     advanced: { swimShort: 2600, swimLong: 3800, bikeMid: 105, bikeLong: 240, runMid: 70, runLong: 140, brickRun: 45, easyRun: 50, swimExtra: 2500 },
@@ -144,7 +144,7 @@ export const TRIATHLON: CatalogPlan[] = [
     intermediate: "You've done a 70.3 or several Olympics and can train 8–12 hours a week.",
     advanced: "You've raced several 70.3s, can train 12–15 hours a week and want a personal best.",
   }),
-  plan("tri-ironman", "Ironman / full-distance triathlon", "3.8 km swim · 180 km bike · 42.2 km run", 24, 3, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
+  plan("tri-ironman", "Ironman / Full-Distance Triathlon", "3.8 km swim · 180 km bike · 42.2 km run", 24, 3, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { swimShort: 2200, swimLong: 3600, bikeMid: 90, bikeLong: 330, runMid: 60, runLong: 150, brickRun: 30 },
     intermediate: { swimShort: 2600, swimLong: 4000, bikeMid: 105, bikeLong: 360, runMid: 70, runLong: 165, brickRun: 45, easyRun: 50 },
     advanced: { swimShort: 3000, swimLong: 4500, bikeMid: 120, bikeLong: 390, runMid: 80, runLong: 180, brickRun: 50, easyRun: 60, swimExtra: 3000 },

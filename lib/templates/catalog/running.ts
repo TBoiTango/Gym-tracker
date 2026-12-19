@@ -124,7 +124,7 @@ export const RUNNING: CatalogPlan[] = [
     intermediate: "You've run a 10K before and want to race it faster.",
     advanced: "You run 5–6 days a week, around 30+ miles (50 km), and want a 10K personal best.",
   }),
-  plan("run-half", "half", "Half marathon", `21.1 km · 13.1 mi`, 12, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
+  plan("run-half", "half", "Half Marathon", `21.1 km · 13.1 mi`, 12, 2, { beginner: 0.45, intermediate: 0.5, advanced: 0.55 }, {
     beginner: { easy: 40, quality: 40, long: { miles: 11 }, extraEasy: true },
     intermediate: { easy: 50, quality: 60, long: { miles: 13 } },
     advanced: { easy: 55, quality: 70, long: { miles: 15 }, midLong: 75 },
