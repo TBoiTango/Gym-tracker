@@ -37,6 +37,7 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardH, setCardH] = useState(220);
   const [vh, setVh] = useState(800);
+  const [vw, setVw] = useState(400);
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Decide whether to open, waiting for the welcome tour where it comes first.
@@ -67,13 +68,19 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
 
   const step = list?.[i];
 
+  // Only updates state when something moved, so it can run every frame.
   const measure = useCallback(() => {
     setVh(window.innerHeight);
-    if (!step?.target) { setRect(null); return; }
-    const el = find(step.target);
+    setVw(window.innerWidth);
+    const el = step?.target ? find(step.target) : null;
     if (!el) { setRect(null); return; }
     const r = el.getBoundingClientRect();
-    setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
+    setRect((p) =>
+      p && Math.abs(p.top - r.top) < 0.5 && Math.abs(p.left - r.left) < 0.5 &&
+      Math.abs(p.width - r.width) < 0.5 && Math.abs(p.height - r.height) < 0.5
+        ? p
+        : { top: r.top, left: r.left, width: r.width, height: r.height },
+    );
   }, [step]);
 
   // Bring the highlighted part into view, then follow it while the page scrolls.
@@ -90,17 +97,21 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
       }
     }
     measure();
-    // Measure straight away on scroll: animation frames can be held back, leaving the outline behind.
+    // Follow the element for as long as the step is showing: the page can keep moving after
+    // the jump (momentum scrolling, content loading in, the toolbar resizing), so a one-off
+    // measurement leaves the outline beside its target.
     const onMove = () => measure();
     window.addEventListener("scroll", onMove, { passive: true });
     window.addEventListener("resize", onMove);
-    const settle = setInterval(measure, 120); // catches the end of smooth scrolling
-    const stop = setTimeout(() => clearInterval(settle), 900);
+    let raf = 0;
+    const frame = () => { measure(); raf = requestAnimationFrame(frame); };
+    raf = requestAnimationFrame(frame);
+    const backup = setInterval(measure, 200); // frames can be held back in a background tab
     return () => {
       window.removeEventListener("scroll", onMove);
       window.removeEventListener("resize", onMove);
-      clearInterval(settle);
-      clearTimeout(stop);
+      cancelAnimationFrame(raf);
+      clearInterval(backup);
     };
   }, [step, measure]);
 
@@ -134,14 +145,21 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
     else cardTop = vh - NAV - cardH;
   }
 
+  // The outline hugs the element, kept inside the screen edges.
+  const ring = rect && (() => {
+    const left = Math.max(4, rect.left - PAD);
+    const right = Math.min(vw - 4, rect.left + rect.width + PAD);
+    return { top: rect.top - PAD, left, width: Math.max(0, right - left), height: rect.height + PAD * 2 };
+  })();
+
   return (
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="page-tour-title">
       {/* Blocks taps on the page while the tour is open. */}
       <div className={`absolute inset-0 ${rect ? "" : "bg-black/65"}`} />
-      {rect && (
+      {ring && (
         <div
-          className="pointer-events-none absolute rounded-2xl ring-2 ring-accent-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] transition-all duration-200"
-          style={{ top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
+          className="pointer-events-none absolute rounded-2xl ring-2 ring-accent-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)]"
+          style={ring}
         />
       )}
 

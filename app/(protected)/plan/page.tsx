@@ -196,12 +196,12 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
           const isToday = day === today;
           return (
             <li key={day} id={day}>
-              <div className="mb-1.5 flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between" data-tour={di === 0 ? "add" : undefined}>
                 <p className={`text-xs font-semibold uppercase tracking-wider ${isToday ? "text-white" : "text-gray-500"}`}>
                   {formatDay(day, { weekday: "long", month: "short", day: "numeric" })}
                   {isToday && <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] text-on-color">Today</span>}
                 </p>
-                <Link href={`/plan/new?date=${day}`} data-tour={di === 0 ? "add" : undefined} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
+                <Link href={`/plan/new?date=${day}`} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
               </div>
               {list.length ? (
                 <div className="space-y-2" data-tour={firstWithWorkout ? "workout" : undefined}>{list.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}</div>
