@@ -27,7 +27,7 @@ export default async function ChoosePlanPage({ searchParams }: { searchParams: {
         <BackLink fallback={"/plan"} className="text-sm text-gray-400 hover:text-white" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Choose a Training Plan</h1>
         <p className="mt-1 text-sm text-gray-400">
-          Each plan comes in three levels (Foundation, Intermediate and Advanced) and counts back from your race date.
+          Each plan comes in three levels (Foundation, Intermediate and Advanced) and counts back from your race date. No event? Just Hybrid keeps going with no end date.
           Everything is editable once it&apos;s on your calendar.
         </p>
       </div>
@@ -35,6 +35,17 @@ export default async function ChoosePlanPage({ searchParams }: { searchParams: {
       {groups.map((g) => (
         <section key={g} className="space-y-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500">{g}</h2>
+          {g === "Hybrid" && (
+            <Link href="/plan/choose/hybrid"
+              className="block rounded-2xl border border-gray-800 bg-gray-900 p-4 hover:border-gray-600">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="font-semibold">Just Hybrid</span>
+                <span className="shrink-0 text-xs text-gray-500">No end date</span>
+              </div>
+              <p className="mt-0.5 text-sm text-gray-400">HYROX- or CrossFit-style training with no race or event</p>
+              <p className="mt-1 text-xs text-gray-500">4-week cycles with a lighter week and regular benchmarks</p>
+            </Link>
+          )}
           {CATALOG.filter((p) => p.group === g).map((p) => {
             const b = summary(p, "beginner");
             const a = summary(p, "advanced");

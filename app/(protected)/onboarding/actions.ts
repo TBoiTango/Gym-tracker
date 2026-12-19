@@ -90,5 +90,8 @@ export async function completeOnboarding(input: OnboardingInput) {
     if (!group) redirect("/plan");
     redirect(`/plan/choose?group=${group}${eventDate ? `&race_date=${eventDate}` : ""}`);
   }
+  // No event, but they picked HYROX or CrossFit: offer Just Hybrid (unless already on a plan).
+  const hybrid = interests.includes("hyrox") ? "hyrox" : interests.includes("crossfit") ? "crossfit" : null;
+  if (hybrid && !(await hasActivePlan(supabase, user.id))) redirect(`/plan/choose/hybrid?style=${hybrid}`);
   redirect("/dashboard");
 }

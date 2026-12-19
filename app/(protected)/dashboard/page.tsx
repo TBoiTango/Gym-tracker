@@ -12,6 +12,7 @@ import PlanHome from "@/components/home/PlanHome";
 import GoalsCard from "@/components/home/GoalsCard";
 import HealthSnapshot from "@/components/health/HealthSnapshot";
 import { getActivePlan, getContext } from "@/lib/plan/server";
+import { ensureHybridWeeks } from "@/lib/plan/extend";
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
@@ -56,6 +57,8 @@ export default async function DashboardPage() {
   // Athletes with a training plan get the plan-based Home (today / this week / tomorrow).
   const ctx = await getContext();
   const trainingPlan = ctx ? await getActivePlan(ctx.supabase, userId) : null;
+  // Just Hybrid has no end: keep it filled a couple of months ahead.
+  if (ctx && trainingPlan) await ensureHybridWeeks(ctx.supabase, userId, trainingPlan, ctx.today, ctx.units);
 
   // Only redirect to setup/plan if user has a split-based style but no plan of either kind
   if (!plan && !trainingPlan && workoutStyle === "split") redirect("/setup/plan");
