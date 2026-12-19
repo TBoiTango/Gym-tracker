@@ -3,12 +3,19 @@
 // Settings → Rest Timer: how you're told a rest is over. Saved on this device.
 import { useEffect, useState } from "react";
 import { isNativeIos } from "@/lib/health/native";
-import { DEFAULT_PREFS, alertInApp, ensurePermission, getPrefs, setPrefs, type RestAlertPrefs } from "@/lib/native/rest-alerts";
+import { DEFAULT_PREFS, alertInApp, checkRestAlerts, ensurePermission, getPrefs, setPrefs, testRestAlert, type CheckLine, type RestAlertPrefs } from "@/lib/native/rest-alerts";
 
 export default function RestAlertSettings() {
   const [prefs, setP] = useState<RestAlertPrefs>(DEFAULT_PREFS);
   const [native, setNative] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [lines, setLines] = useState<CheckLine[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (f: () => Promise<CheckLine[]>) => {
+    setBusy(true);
+    try { setLines(await f()); } catch (e) { setLines([{ label: "Check", ok: false, detail: String(e) }]); }
+    setBusy(false);
+  };
 
   useEffect(() => { setP(getPrefs()); isNativeIos().then(setNative); }, []);
 
@@ -54,6 +61,29 @@ export default function RestAlertSettings() {
       <button type="button" onClick={() => alertInApp(false)} className="text-sm text-accent-300 hover:underline">
         Test Sound and Vibration
       </button>
+      {native && (
+        <div className="space-y-2 border-t border-gray-800 pt-3">
+          <p className="text-xs text-gray-500">Not getting the alert or the countdown? Check what&apos;s working on this phone.</p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" disabled={busy} onClick={() => run(checkRestAlerts)} className="text-sm text-accent-300 hover:underline disabled:opacity-50">
+              Check Rest Alerts
+            </button>
+            <button type="button" disabled={busy} onClick={() => run(() => testRestAlert(10))} className="text-sm text-accent-300 hover:underline disabled:opacity-50">
+              Send a 10-Second Test
+            </button>
+          </div>
+          {lines && (
+            <ul className="space-y-1 rounded-xl bg-gray-950 p-3 text-xs">
+              {lines.map((l, i) => (
+                <li key={i} className="flex gap-2">
+                  <span className={l.ok === false ? "text-danger-300" : l.ok ? "text-run-400" : "text-gray-500"} aria-hidden>{l.ok === false ? "✗" : l.ok ? "✓" : "•"}</span>
+                  <span><span className="font-medium text-gray-200">{l.label}:</span> <span className="text-gray-400">{l.detail}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   );
 }

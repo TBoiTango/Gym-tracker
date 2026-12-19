@@ -179,3 +179,76 @@ export async function endRestActivity(afterSeconds = 0): Promise<void> {
 export async function clearStaleRestActivity(): Promise<void> {
   if (!anyActive()) await endRestActivity();
 }
+
+// ── Check Rest Alerts (Settings): what works on this phone, with the real errors ──
+
+export type CheckLine = { label: string; ok: boolean | null; detail: string };
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 160);
+
+/** Status of each piece, without changing anything (except asking for notification permission if never asked). */
+export async function checkRestAlerts(): Promise<CheckLine[]> {
+  const out: CheckLine[] = [];
+  const native = await isNativeIos();
+  out.push({ label: "iPhone App", ok: native, detail: native ? "Running in the Workout Buddy app" : "Not in the iPhone app (alerts only work there)" });
+  if (!native) return out;
+  try {
+    const { Capacitor } = await import("@capacitor/core");
+    const has = (n: string) => Capacitor.isPluginAvailable(n);
+    out.push({ label: "Alert Plugin", ok: has("LocalNotifications"), detail: has("LocalNotifications") ? "In this build" : "Missing from this build: update from TestFlight" });
+    out.push({ label: "Countdown Plugin", ok: has("RestActivity"), detail: has("RestActivity") ? "In this build" : "Missing from this build: update from TestFlight" });
+  } catch (e) { out.push({ label: "Plugins", ok: false, detail: msg(e) }); }
+  try {
+    const { LN } = await notifications();
+    let p = await LN.checkPermissions();
+    if (p.display === "prompt" || p.display === "prompt-with-rationale") p = await LN.requestPermissions();
+    out.push({
+      label: "Notifications", ok: p.display === "granted",
+      detail: p.display === "granted" ? "Allowed" : "Not allowed: iPhone Settings → Notifications → Workout Buddy → Allow Notifications",
+    });
+  } catch (e) { out.push({ label: "Notifications", ok: false, detail: msg(e) }); }
+  try {
+    const p = await restActivity();
+    if (p) {
+      const r = await (p.RA as unknown as { isAvailable(): Promise<{ available: boolean }> }).isAvailable();
+      out.push({
+        label: "Live Activities", ok: r.available,
+        detail: r.available ? "Allowed" : "Off: iPhone Settings → Workout Buddy → Live Activities (needs iOS 16.2 or later)",
+      });
+    }
+  } catch (e) { out.push({ label: "Live Activities", ok: false, detail: msg(e) }); }
+  const prefs = getPrefs();
+  if (!prefs.notify) out.push({ label: "Alert When Rest Is Done", ok: false, detail: "Turned off above" });
+  if (!prefs.lockScreen) out.push({ label: "Lock Screen Countdown", ok: false, detail: "Turned off above" });
+  return out;
+}
+
+/** A real 10-second rest: schedules the alert and starts the countdown, reporting each step's result. */
+export async function testRestAlert(seconds = 10): Promise<CheckLine[]> {
+  const out: CheckLine[] = [];
+  const endsAt = Date.now() + seconds * 1000;
+  const prefs = getPrefs();
+  try {
+    const { LN } = await notifications();
+    await LN.cancel({ notifications: [{ id: NOTIFICATION_ID }] }).catch(() => {});
+    await LN.schedule({
+      notifications: [{
+        id: NOTIFICATION_ID, title: "Rest Done", body: "Test alert from Workout Buddy.",
+        schedule: { at: new Date(endsAt), allowWhileIdle: true },
+        ...(prefs.sound ? { sound: "rest-done.wav" } : {}),
+      }],
+    });
+    const pending = await LN.getPending();
+    const queued = pending.notifications.some((n) => n.id === NOTIFICATION_ID);
+    out.push({ label: "Alert", ok: queued, detail: queued ? `Set for ${seconds} s from now. Lock the phone now.` : "iOS didn't keep the alert (notifications may be off)" });
+  } catch (e) { out.push({ label: "Alert", ok: false, detail: msg(e) }); }
+  try {
+    const p = await restActivity();
+    if (!p) out.push({ label: "Countdown", ok: false, detail: "Countdown plugin not in this build" });
+    else {
+      const r = await p.RA.start({ endsAt, total: seconds, label: "Test" });
+      out.push({ label: "Countdown", ok: r.started, detail: r.started ? "Showing on the Lock Screen" : "iOS refused it (Live Activities off, or iOS older than 16.2)" });
+      if (r.started) setTimeout(() => { p.RA.end({ after: 20 }).catch(() => {}); }, seconds * 1000);
+    }
+  } catch (e) { out.push({ label: "Countdown", ok: false, detail: msg(e) }); }
+  return out;
+}
