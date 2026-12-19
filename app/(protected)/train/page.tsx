@@ -6,6 +6,7 @@ import { DISCIPLINES, disciplineStyle } from "@/lib/disciplines";
 import { getContext, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatDistance, formatDuration, formatSwimDistance } from "@/lib/units";
 import WorkoutRow from "@/components/plan/WorkoutRow";
+import PageTour from "@/components/shell/PageTour";
 
 export default async function TrainPage() {
   const ctx = await getContext();
@@ -39,12 +40,12 @@ export default async function TrainPage() {
   const resumable = open && open.session_type !== "rest" && open.session_type !== "cancelled" ? open : null;
 
   const options = [
-    { href: "/workout", title: "Strength Workout", body: "Today's day from your split", d: DISCIPLINES.strength },
-    { href: "/workout/free", title: "Free Strength Session", body: "Build it as you go", d: DISCIPLINES.strength },
-    { href: "/train/log", title: "Log Swim, Bike, Run or Brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
-    { href: "/train/import", title: "Import Workout Files", body: "FIT, GPX or TCX from Garmin, Strava, Zwift and others", d: DISCIPLINES.other },
-    { href: "/workout/cardio", title: "Guided Cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
-    { href: "/workout/rest", title: "Rest Day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
+    { href: "/workout", tour: "strength", title: "Strength Workout", body: "Today's day from your split", d: DISCIPLINES.strength },
+    { href: "/workout/free", tour: "free", title: "Free Strength Session", body: "Build it as you go", d: DISCIPLINES.strength },
+    { href: "/train/log", tour: "log", title: "Log Swim, Bike, Run or Brick", body: "Enter a session by hand — no watch needed", d: DISCIPLINES.run },
+    { href: "/train/import", tour: "import", title: "Import Workout Files", body: "FIT, GPX or TCX from Garmin, Strava, Zwift and others", d: DISCIPLINES.other },
+    { href: "/workout/cardio", tour: "cardio", title: "Guided Cardio (AI)", body: "Get a suggested cardio session", d: DISCIPLINES.bike },
+    { href: "/workout/rest", tour: "rest", title: "Rest Day", body: "Log recovery and get tips", d: DISCIPLINES.recovery },
   ];
 
   return (
@@ -68,7 +69,7 @@ export default async function TrainPage() {
       )}
 
       {todayList.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2" data-tour="today">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Today's Plan</p>
           {todayList.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}
         </section>
@@ -76,7 +77,7 @@ export default async function TrainPage() {
 
       <ul className="space-y-3">
         {options.map((o) => (
-          <li key={o.href}>
+          <li key={o.href} data-tour={o.tour}>
             <Link
               href={o.href}
               className={`flex items-center gap-4 rounded-2xl border border-gray-800 bg-gray-900 p-4 transition-colors hover:border-gray-600`}
@@ -93,7 +94,7 @@ export default async function TrainPage() {
       </ul>
 
       {recent && recent.length > 0 && (
-        <section className="space-y-2">
+        <section className="space-y-2" data-tour="recent">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Recent Activity</p>
           <ul className="divide-y divide-gray-800 rounded-2xl border border-gray-800 bg-gray-900">
             {recent.map((a) => {
@@ -120,6 +121,15 @@ export default async function TrainPage() {
       >
         Workout History
       </Link>
+
+      <PageTour id="train" steps={[
+        { target: "today", title: "Today's Plan", body: "The sessions your plan has for today. Tap one to start it or log it." },
+        { target: "strength", title: "Strength Workout", body: "Picks today's lifting day for you. Choose how long you have and what equipment is around, then log each set as you go." },
+        { target: "free", title: "Free Strength Session", body: "No plan needed. Add exercises as you go." },
+        { target: "log", title: "Log Swim, Bike, Run or Brick", body: "Enter a session by hand with time, distance and effort. Workouts from Apple Health come in on their own, so you only need this without a watch." },
+        { target: "import", title: "Import Workout Files", body: "Bring in FIT, GPX or TCX files from Garmin, Strava, Zwift and others." },
+        { target: "recent", title: "Recent Activity", body: "Everything you have logged or synced. Tap one to see the details or edit it." },
+      ]} />
     </main>
   );
 }

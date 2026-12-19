@@ -9,6 +9,7 @@ import { targetSummary } from "@/lib/plan/format";
 import { logActivity } from "../actions";
 import { Distance, Duration, input, label } from "@/components/activity/ActivityFields";
 import BackLink from "@/components/shell/BackLink";
+import PageTour from "@/components/shell/PageTour";
 
 import { ACTIVITY, LOGGABLE, hasDistance, isActivityType } from "@/lib/activity-types";
 
@@ -60,7 +61,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
   const d = disciplineStyle(type);
   const date = planned?.scheduled_date && planned.scheduled_date <= today ? planned.scheduled_date : today;
   const swim = type === "swim";
-  const envOptions = swim ? [["pool", "Pool"], ["open_water", "Open water"]] : [["outdoor", "Outdoor"], ["indoor", "Indoor"]];
+  const envOptions = swim ? [["pool", "Pool"], ["open_water", "Open Water"]] : [["outdoor", "Outdoor"], ["indoor", "Indoor"]];
   const defaultEnv = planned?.environment ?? envOptions[0][0];
 
   return (
@@ -83,7 +84,7 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
         <input type="hidden" name="tz" value={tz} />
         {planned && <input type="hidden" name="planned_workout_id" value={planned.id} />}
 
-        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="when">
           <div className="grid grid-cols-2 gap-3">
             <label className="block"><span className={label}>Date</span>
               <input type="date" name="date" defaultValue={date} max={today} required className={input} />
@@ -111,13 +112,13 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
 
         {type === "brick" ? (
           <>
-            <section className="space-y-4 rounded-2xl border border-bike-500/30 bg-gray-900 p-4">
+            <section className="space-y-4 rounded-2xl border border-bike-500/30 bg-gray-900 p-4" data-tour="amount">
               <p className="text-sm font-semibold text-bike-400">Bike Leg</p>
               <Duration prefix="bike_dur" title="Duration" />
               <Distance prefix="bike_dist" title="Distance" units={units} />
             </section>
             <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
-              <p className="text-sm font-semibold text-gray-300">Transition (optional)</p>
+              <p className="text-sm font-semibold text-gray-300">Transition (Optional)</p>
               <Duration prefix="t2_dur" title="Duration" />
             </section>
             <section className="space-y-4 rounded-2xl border border-run-500/30 bg-gray-900 p-4">
@@ -127,13 +128,13 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
             </section>
           </>
         ) : (
-          <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="amount">
             <Duration prefix="dur" title="Duration (moving time)" />
             {hasDistance(type) && <Distance prefix="dist" title={swim ? "Distance Swum" : "Distance"} units={units} swim={swim} />}
           </section>
         )}
 
-        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <section className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="effort">
           <p className="text-sm font-semibold text-gray-300">Effort</p>
           <label className="block"><span className={label}>RPE (1 = very easy, 10 = maximal)</span>
             <input type="number" name="rpe" min={1} max={10} inputMode="numeric" className={input} />
@@ -162,14 +163,21 @@ export default async function LogActivityPage({ searchParams }: { searchParams: 
           </label>
           {planned && (
             <label className="flex items-center gap-3 text-sm text-gray-300">
-              <input type="checkbox" name="partial" className="h-5 w-5 accent-violet-500" /> Only partly completed
+              <input type="checkbox" name="partial" className="h-5 w-5 accent-violet-500" /> Only Partly Completed
             </label>
           )}
         </section>
 
-        <button className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Activity</button>
+        <button data-tour="save" className={`w-full rounded-xl ${d.bg} py-3.5 font-semibold text-on-color`}>Save Activity</button>
         <p className="text-center text-xs text-gray-500">Leave anything you didn't measure blank — it will show as unavailable, not zero.</p>
       </form>
+
+      <PageTour id="log-activity" steps={[
+        { target: "when", title: "1. When and Where", body: "The date and start time, and whether it was indoors or outside (pool or open water for swims). A title is optional." },
+        { target: "amount", title: "2. How Long and How Far", body: "Moving time and distance. A brick has a bike leg, an optional transition and a run leg." },
+        { target: "effort", title: "3. How It Felt", body: "RPE is effort from 1 (very easy) to 10 (all out). Heart rate, power and cadence are optional; leave blank anything you did not measure." },
+        { target: "save", title: "4. Save", body: "Adds it to your stats. When you log from a planned workout, that workout is marked done." },
+      ]} />
     </main>
   );
 }

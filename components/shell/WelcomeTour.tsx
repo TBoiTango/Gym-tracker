@@ -1,8 +1,10 @@
 // First-run walkthrough: a short spotlight tour of the five tabs and the profile button.
-// Opens once on Home or Plan (remembered on this device) and again from Settings → Take the Tour.
+// Opens once on Home or Plan (remembered on this device) and again from Settings → Take the Tour,
+// which also resets the per-page tours (PageTour). Each page tour waits for this one to finish.
 "use client";
 
 import { useEffect, useState } from "react";
+import { PAGE_TOUR_PREFIX, WELCOME_DONE_EVENT } from "@/components/shell/PageTour";
 
 export const TOUR_KEY = "wb-tour-v1";
 
@@ -12,7 +14,7 @@ type Step = { title: string; body: string; target: Target };
 const STEPS: Step[] = [
   {
     title: "Welcome to Workout Buddy",
-    body: "Here's a quick look at where everything lives. Seven short stops, under a minute.",
+    body: "Here's a quick look at where everything lives. After this, each screen walks you through its main parts the first time you open it.",
     target: { kind: "none" },
   },
   {
@@ -63,6 +65,10 @@ export default function WelcomeTour({ pathname }: { pathname: string }) {
       setOpen(true);
     }
     if (replay) {
+      // Replaying: show every page tour again too.
+      try {
+        Object.keys(localStorage).filter((k) => k.startsWith(PAGE_TOUR_PREFIX)).forEach((k) => localStorage.removeItem(k));
+      } catch {}
       // Drop ?tour=1 so a refresh doesn't start it again.
       const url = new URL(window.location.href);
       url.searchParams.delete("tour");
@@ -80,6 +86,7 @@ export default function WelcomeTour({ pathname }: { pathname: string }) {
   function finish() {
     try { localStorage.setItem(TOUR_KEY, "done"); } catch {}
     setOpen(false);
+    window.dispatchEvent(new Event(WELCOME_DONE_EVENT));
   }
 
   if (!open) return null;

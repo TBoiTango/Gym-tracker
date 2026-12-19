@@ -11,6 +11,7 @@ import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type P
 import { formatMinutes } from "@/lib/plan/format";
 import { disciplineStyle } from "@/lib/disciplines";
 import WorkoutRow from "@/components/plan/WorkoutRow";
+import PageTour from "@/components/shell/PageTour";
 
 type Supa = NonNullable<Awaited<ReturnType<typeof getContext>>>["supabase"];
 type View = "week" | "month" | "phases";
@@ -52,7 +53,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
             {currentPhase && <> · {currentPhase.name}</>}
           </p>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex shrink-0 gap-2" data-tour="plan-buttons">
           <Link href="/plan/blocks" className="rounded-lg border border-gray-700 px-3 py-2 text-xs font-semibold text-gray-300 hover:border-gray-500">
             Blocks
           </Link>
@@ -75,7 +76,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       )}
 
       {plan.race_date && daysToRace !== null && daysToRace >= 0 && (
-        <div className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3">
+        <div className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3" data-tour="race">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{plan.race_name ?? "Race"}</p>
             <p className="text-sm text-gray-400">
@@ -97,7 +98,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       )}
 
       {/* View switch */}
-      <nav className="grid grid-cols-3 rounded-xl border border-gray-800 bg-gray-900 p-1 text-sm font-semibold">
+      <nav className="grid grid-cols-3 rounded-xl border border-gray-800 bg-gray-900 p-1 text-sm font-semibold" data-tour="views">
         {(["week", "month", "phases"] as View[]).map((v) => (
           <Link
             key={v}
@@ -116,6 +117,16 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       <Link href="/plan/split" className="block text-center text-xs text-gray-500 hover:text-gray-300">
         Strength Split (AI-generated Days) →
       </Link>
+
+      <PageTour id="plan" steps={[
+        { target: "race", title: "Race Countdown", body: "Days until your race. Change the date in Plan Settings and the plan shifts with it." },
+        { target: "views", title: "Week, Month and Phases", body: "Week shows each day in detail. Month shows the big picture as coloured dots by sport. Phases shows the training blocks your plan moves through." },
+        { target: "week-nav", title: "Move Between Weeks", body: "Use the arrows to look ahead or back. The plan week and its label, such as a lighter recovery week, show under the dates." },
+        { target: "week-stats", title: "This Week", body: "How many required sessions you have done, and the total time planned." },
+        { target: "workout", title: "Open a Workout", body: "Tap any workout to see what to do. From there you can start or log it, edit it, move it to another day, or mark it done or skipped." },
+        { target: "add", title: "Add Your Own", body: "Add a workout to any day, such as a group ride or an extra swim." },
+        { target: "plan-buttons", title: "Blocks and Plan Settings", body: "Blocks: add time off for travel or illness, or a lighter stretch, and the plan adjusts. Plan Settings: change the race date, push the plan back, repeat a week, export or archive the plan." },
+      ]} />
     </main>
   );
 }
@@ -143,7 +154,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between" data-tour="week-nav">
         <Link href={`/plan?view=week&d=${addDays(monday, -7)}`} className="grid h-11 w-11 place-items-center rounded-lg text-gray-400 hover:text-white" aria-label="Previous week">‹</Link>
         <div className="text-center">
           <p className="font-semibold">
@@ -158,7 +169,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
       </div>
 
       {workouts.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 text-center">
+        <div className="grid grid-cols-2 gap-2 text-center" data-tour="week-stats">
           <div className="rounded-xl border border-gray-800 bg-gray-900 py-2">
             <p className="tabular text-lg font-bold">{doneCount}/{required.length}</p>
             <p className="text-[11px] text-gray-500">required done</p>
@@ -179,8 +190,9 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
       ))}
 
       <ol className="space-y-3">
-        {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => {
+        {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day, di) => {
           const list = workouts.filter((w) => w.scheduled_date === day);
+          const firstWithWorkout = workouts.length > 0 && workouts[0].scheduled_date === day;
           const isToday = day === today;
           return (
             <li key={day} id={day}>
@@ -189,10 +201,10 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
                   {formatDay(day, { weekday: "long", month: "short", day: "numeric" })}
                   {isToday && <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] text-on-color">Today</span>}
                 </p>
-                <Link href={`/plan/new?date=${day}`} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
+                <Link href={`/plan/new?date=${day}`} data-tour={di === 0 ? "add" : undefined} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
               </div>
               {list.length ? (
-                <div className="space-y-2">{list.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}</div>
+                <div className="space-y-2" data-tour={firstWithWorkout ? "workout" : undefined}>{list.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}</div>
               ) : (
                 <p className="rounded-xl border border-dashed border-gray-800 px-3 py-2.5 text-xs text-gray-500">Rest day</p>
               )}
@@ -360,19 +372,19 @@ function NoPlan() {
         <p className="mt-0.5 text-sm text-gray-400">Set up a training plan to fill your calendar</p>
       </div>
 
-      <Link href="/plan/choose" className="block rounded-2xl border border-accent-500/50 bg-accent-500/10 p-4 hover:border-accent-500">
+      <Link href="/plan/choose" data-tour="choose" className="block rounded-2xl border border-accent-500/50 bg-accent-500/10 p-4 hover:border-accent-500">
         <span className="font-semibold">Choose a Training Plan</span>
         <span className="mt-0.5 block text-sm text-gray-400">
           Triathlon from sprint to Ironman · 5K to marathon · century ride · HYROX · CrossFit competition. Foundation, Intermediate or Advanced, built back from your race date.
         </span>
       </Link>
 
-      <Link href="/plan/choose/hybrid" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
+      <Link href="/plan/choose/hybrid" data-tour="hybrid" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Just Hybrid</span>
         <span className="block text-xs text-gray-500">HYROX- or CrossFit-style training with no race or event. It keeps going with no end date.</span>
       </Link>
 
-      <Link href="/plan/import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
+      <Link href="/plan/import" data-tour="import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Import a Plan File</span>
         <span className="block text-xs text-gray-500">From a coach, a friend, or a plan you exported</span>
       </Link>
@@ -381,6 +393,12 @@ function NoPlan() {
         <span className="font-semibold">Strength Split</span>
         <span className="block text-xs text-gray-500">View your AI-generated lifting days</span>
       </Link>
+
+      <PageTour id="plan-none" steps={[
+        { target: "choose", title: "Start Here", body: "Pick a training plan for your race: triathlon, running, cycling, HYROX or CrossFit. The next screen walks you through setting it up." },
+        { target: "hybrid", title: "No Race in Mind?", body: "Just Hybrid gives you ongoing HYROX- or CrossFit-style training with no end date." },
+        { target: "import", title: "Already Have a Plan?", body: "Import a plan file from a coach or a friend and it lands on your calendar." },
+      ]} />
     </main>
   );
 }

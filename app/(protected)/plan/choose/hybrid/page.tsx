@@ -12,6 +12,7 @@ import {
 import { createJustHybrid } from "../actions";
 import BackLink from "@/components/shell/BackLink";
 import WeekPreview from "@/components/plan/WeekPreview";
+import PageTour from "@/components/shell/PageTour";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 const tab = (on: boolean) =>
@@ -36,14 +37,14 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
         <p className="mt-0.5 text-sm text-gray-400">Hybrid training with no race or event. It keeps going for as long as you want.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Style">
+      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Style" data-tour="style">
         {HYBRID_STYLES.map((x) => (
           <Link key={x} href={href(x, level)} role="tab" aria-selected={x === style} className={tab(x === style)}>
             {HYBRID_STYLE[x].label}
           </Link>
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Level">
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Level" data-tour="level">
         {LEVELS.map((l) => (
           <Link key={l} href={href(style, l)} role="tab" aria-selected={l === level} className={tab(l === level)}>
             {LEVEL_LABEL[l]}
@@ -51,7 +52,7 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
         ))}
       </div>
 
-      <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+      <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="summary">
         <p className="text-sm text-gray-300">{st.blurb}</p>
         <p className="text-sm text-gray-400">{HYBRID_WHO[level]} Training {st.days[level]} a week.</p>
         <dl className="grid grid-cols-3 gap-2 text-center">
@@ -80,7 +81,7 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
         <form action={createJustHybrid} className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <input type="hidden" name="style" value={style} />
           <input type="hidden" name="level" value={level} />
-          <label className="block">
+          <label className="block" data-tour="start">
             <span className="mb-1 block text-sm font-medium text-gray-300">Start Date</span>
             <input type="date" name="start_date" defaultValue={addDays(mondayOf(ctx.today), 7)} min={ctx.today} required className={input} />
             <span className="mt-1 block text-xs text-gray-500">Weeks run Monday to Sunday. Starting mid-week skips the days before.</span>
@@ -98,15 +99,24 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
             </label>
           )}
 
-          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
+          <button data-tour="create" className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
             Start Just Hybrid
           </button>
         </form>
       )}
 
-      <WeekPreview title="Week 1" week={hybridWeek(style, level, ctx.units, 1)} units={ctx.units} open />
+      <div data-tour="preview"><WeekPreview title="Week 1" week={hybridWeek(style, level, ctx.units, 1)} units={ctx.units} open /></div>
       <WeekPreview title="A Full Week (Week 6)" week={hybridWeek(style, level, ctx.units, 6)} units={ctx.units} />
       <WeekPreview title="Benchmark Week (Week 7)" week={hybridWeek(style, level, ctx.units, 7)} units={ctx.units} />
+
+      <PageTour id="plan-hybrid" steps={[
+        { target: "style", title: "1. Pick a Style", body: "HYROX Style mixes running with stations like sled pushes and wall balls. CrossFit Style mixes lifting, gymnastics and short, hard workouts." },
+        { target: "level", title: "2. Pick Your Level", body: "Foundation if you are new to this kind of training, Intermediate if you train it regularly, Advanced if you train it most days." },
+        { target: "summary", title: "How It Runs", body: "Sessions per week and hours, plus how the 4-week cycles work: three weeks that build, then a lighter week, with a benchmark to track progress." },
+        { target: "start", title: "3. Choose a Start Date", body: "Weeks run Monday to Sunday. Next Monday is picked for you." },
+        { target: "create", title: "4. Start Training", body: "Puts the first 12 weeks on your calendar. More are added automatically as you go, and every session stays editable." },
+        { target: "preview", title: "Look Before You Commit", body: "See week 1, a full week and a benchmark week, workout by workout." },
+      ]} />
 
       <p className="text-xs text-gray-500">
         A general plan, not medical advice or a substitute for a coach. Check with a doctor before starting a new

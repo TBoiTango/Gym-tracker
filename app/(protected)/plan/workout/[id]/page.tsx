@@ -8,6 +8,7 @@ import { disciplineStyle } from "@/lib/disciplines";
 import { formatDuration, formatDistance, formatSwimDistance } from "@/lib/units";
 import type { Exercise } from "@/types";
 import WorkoutFields from "@/components/plan/WorkoutFields";
+import PageTour from "@/components/shell/PageTour";
 import { deleteWorkout, moveWorkout, setWorkoutStatus, startPlannedStrength, updateWorkout } from "../../actions";
 import BackLink from "@/components/shell/BackLink";
 
@@ -68,14 +69,14 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
 
       {/* Primary action */}
       {canStartStrength && (
-        <form action={startPlannedStrength.bind(null, w.id)}>
+        <form action={startPlannedStrength.bind(null, w.id)} data-tour="start">
           <button className="w-full rounded-xl bg-accent-500 py-3.5 font-semibold text-on-color hover:bg-accent-600">
             {w.scheduled_date === today ? "Start Workout" : "Start This Workout Now"}
           </button>
         </form>
       )}
       {canLog && (
-        <Link href={`/train/log?planned=${w.id}`} className={`block w-full rounded-xl ${d.bg} py-3.5 text-center font-semibold text-on-color`}>
+        <Link href={`/train/log?planned=${w.id}`} data-tour="log" className={`block w-full rounded-xl ${d.bg} py-3.5 text-center font-semibold text-on-color`}>
           Log This Workout
         </Link>
       )}
@@ -89,7 +90,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
               Sets{steps.pool_length_m && <> · {toUnit(steps.pool_length_m, swimUnit)} {swimUnit} pool</>}
             </p>
-            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit Sets</Link>
+            <Link href={`/plan/workout/${w.id}/sets`} data-tour="sets" className={editLink}>Edit Sets</Link>
           </div>
           <ol className="space-y-1.5 text-sm">
             {steps.segments.map((s, i) => <li key={i} className="tabular">{describeSegment(s, swimUnit)}</li>)}
@@ -103,7 +104,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
         <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{steps.muscle_focus}</p>
-            <Link href={`/plan/workout/${w.id}/sets`} className={editLink}>Edit Exercises</Link>
+            <Link href={`/plan/workout/${w.id}/sets`} data-tour="sets" className={editLink}>Edit Exercises</Link>
           </div>
           <ol className="divide-y divide-gray-800 text-sm">
             {steps.exercises.map((e, i) => (
@@ -142,7 +143,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
 
       {/* Status */}
       {w.status !== "completed" && (
-        <section className="space-y-2">
+        <section className="space-y-2" data-tour="status">
           <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Mark as</p>
           <div className="grid grid-cols-3 gap-2">
             {(["completed", "partial", "skipped"] as const).map((s) => (
@@ -164,7 +165,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
 
       {/* Move */}
       {w.status !== "completed" && (
-        <form action={moveWorkout.bind(null, w.id)} className="flex items-end gap-2">
+        <form action={moveWorkout.bind(null, w.id)} className="flex items-end gap-2" data-tour="move">
           <label className="flex-1">
             <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-gray-500">Move to</span>
             <input type="date" name="date" defaultValue={w.scheduled_date} required className="w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white" />
@@ -174,7 +175,7 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
       )}
 
       {/* Edit */}
-      <details className="rounded-2xl border border-gray-800 bg-gray-900">
+      <details className="rounded-2xl border border-gray-800 bg-gray-900" data-tour="edit">
         <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Edit Workout</summary>
         <form action={updateWorkout.bind(null, w.id)} className="space-y-4 border-t border-gray-800 p-4">
           <WorkoutFields units={units} initial={w} />
@@ -210,6 +211,15 @@ export default async function PlannedWorkoutPage({ params, searchParams }: { par
           </ul>
         </section>
       )}
+
+      <PageTour id="plan-workout" steps={[
+        { target: "start", title: "Start the Workout", body: "Opens the workout tracker with every exercise loaded. Log weight and reps as you go; a rest timer runs between sets." },
+        { target: "log", title: "Log It When You Are Done", body: "Enter time, distance and how it felt. If your watch syncs to Apple Health, the workout links up on its own and this fills in for you." },
+        { target: "sets", title: "Change the Details", body: "Swap exercises or change sets, reps and swim intervals for this one session." },
+        { target: "status", title: "Done, Partly Done or Skipped", body: "A quick way to mark the session without entering any data." },
+        { target: "move", title: "Move It", body: "Pick another date and the workout moves there. Nothing else in the plan changes." },
+        { target: "edit", title: "Edit Workout", body: "Change the title, duration, distance, intensity or notes." },
+      ]} />
     </main>
   );
 }

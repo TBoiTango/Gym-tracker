@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import PageTour from "@/components/shell/PageTour";
 import { createClient } from "@/lib/supabase/client";
 import type { PlanData, PlanDay, Exercise } from "@/types";
 import Card from "@/components/ui/Card";
@@ -446,12 +447,15 @@ export default function WorkoutPage() {
       {/* ── Step 1: Pick a day ─────────────────────────────────────────── */}
       {step === "pick-day" && (
         <>
+          <PageTour id="workout-day" steps={[
+            { target: "days", title: "Pick Your Lifting Day", body: "These are the days in your strength split. Choose any one; you do not have to follow the order." },
+          ]} />
           <div className="mb-6">
             <h1 className="text-2xl font-bold">What are you training today?</h1>
             <p className="text-sm text-gray-400 mt-1">Pick any day from your plan — no need to follow the order.</p>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" data-tour="days">
             {allDays.map((day, i) => (
               <button
                 key={i}
@@ -510,7 +514,7 @@ export default function WorkoutPage() {
 
           <div className="space-y-6">
             {/* Duration */}
-            <div>
+            <div data-tour="duration">
               <p className="text-sm font-medium text-gray-300 mb-3">⏱ How long do you have today?</p>
               <div className="grid grid-cols-2 gap-2">
                 {DURATIONS.map((d) => (
@@ -532,7 +536,7 @@ export default function WorkoutPage() {
             </div>
 
             {/* Cardio */}
-            <div>
+            <div data-tour="cardio">
               <p className="text-sm font-medium text-gray-300 mb-3">🏃 Add cardio finisher?</p>
               <div className="grid grid-cols-2 gap-2 mb-3">
                 {[{ val: true, label: "Yes", note: "Cardio at the End" }, { val: false, label: "No", note: "Weights Only" }].map((opt) => (
@@ -615,7 +619,7 @@ export default function WorkoutPage() {
             </div>
 
             {/* Core */}
-            <div>
+            <div data-tour="core">
               <p className="text-sm font-medium text-gray-300 mb-3">💪 Add core work?</p>
               <div className="grid grid-cols-2 gap-2">
                 {[{ val: true, label: "Yes", note: "Ab Work Included" }, { val: false, label: "No", note: "Skip Core Today" }].map((opt) => (
@@ -658,10 +662,18 @@ export default function WorkoutPage() {
 
             {error && <p className="text-sm text-red-400">{error}</p>}
 
-            <Button onClick={generate} loading={step === "generating"} className="w-full text-lg py-4">
-              {step === "generating" ? "Generating Workout…" : "Generate Today's Workout"}
-            </Button>
+            <div data-tour="generate">
+              <Button onClick={generate} loading={step === "generating"} className="w-full text-lg py-4">
+                {step === "generating" ? "Generating Workout…" : "Generate Today's Workout"}
+              </Button>
+            </div>
           </div>
+          <PageTour id="workout-options" steps={[
+            { target: "duration", title: "1. How Long You Have", body: "Pick the time you have. The workout is sized to fit it, warm-up included." },
+            { target: "cardio", title: "2. Cardio Finisher", body: "Add a short cardio block at the end, and pick how hard and what kind." },
+            { target: "core", title: "3. Core Work", body: "Add a few ab and core exercises, or skip them today." },
+            { target: "generate", title: "4. Build the Workout", body: "Creates today's exercises from your choices. You see the list before anything starts." },
+          ]} />
         </>
       )}
 
@@ -677,11 +689,11 @@ export default function WorkoutPage() {
               onClick={() => setStep("options")}
               className="text-sm text-orange-400 hover:underline shrink-0 mt-1"
             >
-              ← Change options
+              ← Change Options
             </button>
           </div>
 
-          <div className="space-y-3 mb-8">
+          <div className="space-y-3 mb-8" data-tour="exercises">
             {generatedDay.exercises.map((ex: Exercise, i: number) => (
               <Card key={i} padding="sm">
                 <div className="flex items-start justify-between gap-2">
@@ -698,9 +710,15 @@ export default function WorkoutPage() {
             ))}
           </div>
 
-          <Button onClick={startWorkout} loading={starting} className="w-full text-lg py-4">
-            Start Workout 💪
-          </Button>
+          <div data-tour="start">
+            <Button onClick={startWorkout} loading={starting} className="w-full text-lg py-4">
+              Start Workout 💪
+            </Button>
+          </div>
+          <PageTour id="workout-preview" steps={[
+            { target: "exercises", title: "Your Workout", body: "Each exercise with its sets, reps and rest time, plus a coaching tip. Not right? Tap Change Options to adjust and rebuild it." },
+            { target: "start", title: "Start", body: "Opens the tracker. Enter weight and reps for each set as you go, and a rest timer counts down between sets." },
+          ]} />
         </>
       )}
     </main>

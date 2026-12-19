@@ -16,6 +16,7 @@ import { addDays, formatDay, todayIn } from "@/lib/plan/dates";
 import { formatDuration } from "@/lib/units";
 import { metresToMiles, metresToYards } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
+import PageTour from "@/components/shell/PageTour";
 
 type Metric = Sport | "strength" | "other";
 const METRICS: Metric[] = ["swim", "bike", "run", "strength", "other"];
@@ -166,7 +167,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
       {/* Month switcher */}
-      <header className="flex items-center justify-between">
+      <header className="flex items-center justify-between" data-tour="month">
         <Link href={href(shiftMonth(month, -1))} aria-label="Previous month" className="grid h-11 w-11 place-items-center rounded-full text-xl text-gray-400 hover:bg-gray-900 hover:text-white">‹</Link>
         <div className="text-center">
           <h1 className="text-2xl font-semibold tracking-tight">{monthName(month, "long")}</h1>
@@ -185,7 +186,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       </div>
 
       {/* Sport tiles */}
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-2 gap-3" data-tour="tiles">
         {(["swim", "run", "bike"] as Sport[]).map((s) => {
           const t = cur.sports[s];
           const d = dist(t.metres, s, units);
@@ -245,7 +246,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         )}
       </section>
 
-      <Link href="/health" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
+      <Link href="/health" data-tour="health" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
         <span>
           <span className="block text-sm font-semibold">Health</span>
           <span className="block text-xs text-gray-500">Sleep, resting heart rate, HRV, VO₂ max and weight, next to your training</span>
@@ -254,7 +255,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       </Link>
 
       {/* The selected tile: its workouts this month, then its 12-month trend */}
-      <section id="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+      <section id="detail" data-tour="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & Other" : META[metric].label} · {monthName(month)}</h2>
           {metric === "strength" && <Link href="/stats/lifting" className="text-xs text-gray-400 hover:text-white">Lifting Records →</Link>}
@@ -336,7 +337,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       </section>
 
       {/* Year to date */}
-      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
+      <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="year">
         <h2 className="mb-3 text-sm font-semibold">{year} So Far</h2>
         <dl className="grid grid-cols-4 gap-2 text-center">
           {(["swim", "bike", "run"] as Sport[]).map((s) => {
@@ -357,6 +358,13 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           </div>
         </dl>
       </section>
+      <PageTour id="stats" steps={[
+        { target: "month", title: "Pick a Month", body: "Use the arrows to move between months. Everything below follows the month you pick." },
+        { target: "tiles", title: "Totals by Sport", body: "Distance, time and sessions for swim, bike, run, strength and more. Tap a tile to see its workouts and trend below." },
+        { target: "health", title: "Health", body: "Sleep, resting heart rate, HRV, VO₂ max and weight from Apple Health, shown next to your training." },
+        { target: "detail", title: "The Details", body: "Every workout for the sport you picked this month, then a 12-month trend. Tap a bar to jump to that month." },
+        { target: "year", title: "Year So Far", body: "Your running totals for the year." },
+      ]} />
     </main>
   );
 }

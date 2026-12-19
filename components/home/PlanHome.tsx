@@ -115,7 +115,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
   return (
     <>
       {/* ── Today ─────────────────────────────────────────────────────────── */}
-      <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5">
+      <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5" data-tour="today">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -191,7 +191,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
         </div>
 
         {/* Day strip: tap a day to see (and open) its workouts */}
-        <WeekDayPicker today={today} days={weekDays} />
+        <div data-tour="days"><WeekDayPicker today={today} days={weekDays} /></div>
 
         {/* Planned vs done */}
         {required.length > 0 ? (
@@ -212,7 +212,7 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
         )}
 
         {/* Per-sport numbers */}
-        <dl className="mt-5 grid grid-cols-2 gap-2.5">
+        <dl className="mt-5 grid grid-cols-2 gap-2.5" data-tour="week-numbers">
           {SPORTS.map(({ key, label }) => {
             const t = week.sports[key];
             const d = distance(t.metres, key, units);
@@ -240,12 +240,12 @@ export default async function PlanHome({ supabase, userId, plan, today, tz, unit
         <Link href="/stats" className="mt-4 block text-center text-xs font-semibold text-gray-500 hover:text-gray-300">Monthly Stats →</Link>
       </section>
 
-      <HealthSnapshot supabase={supabase} userId={userId} today={today} />
+      <div data-tour="health" className="empty:hidden"><HealthSnapshot supabase={supabase} userId={userId} today={today} /></div>
 
-      <GoalsCard supabase={supabase} userId={userId} planId={plan.id} today={today} tz={tz} units={units} />
+      <div data-tour="goals" className="empty:hidden"><GoalsCard supabase={supabase} userId={userId} planId={plan.id} today={today} tz={tz} units={units} /></div>
 
       {/* ── Tomorrow ──────────────────────────────────────────────────────── */}
-      <section className="rounded-3xl border border-gray-800 bg-gray-900/60 p-5">
+      <section className="rounded-3xl border border-gray-800 bg-gray-900/60 p-5" data-tour="tomorrow">
         <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
           Tomorrow · {formatDay(tomorrow, { weekday: "long", month: "short", day: "numeric" })}
         </p>

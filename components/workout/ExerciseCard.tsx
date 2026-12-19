@@ -647,7 +647,7 @@ export default function ExerciseCard(props: Props) {
           <p className="font-bold">{exercise.name}</p>
           <p className="text-xs text-gray-500 italic mt-0.5">{exercise.coaching_note}</p>
         </div>
-        <span className={`shrink-0 text-sm font-mono font-semibold ${done ? "text-green-400" : "text-orange-400"}`}>
+        <span data-tour="set-count" className={`shrink-0 text-sm font-mono font-semibold ${done ? "text-green-400" : "text-orange-400"}`}>
           {setsLogged}/{targetSets}
         </span>
       </div>
@@ -676,7 +676,7 @@ export default function ExerciseCard(props: Props) {
 
       {!done && !showTimer && (
         <>
-          <div className="mb-3">
+          <div className="mb-3" data-tour="weight">
             <p className="text-xs text-gray-500 mb-2">Weight (lbs)</p>
             <div className="flex items-center gap-3">
               <StepButton onClick={() => adjustWeight(-5)}>−</StepButton>
@@ -704,6 +704,7 @@ export default function ExerciseCard(props: Props) {
           {saveError && <p className="mb-2 text-xs text-red-400 text-center">{saveError}</p>}
 
           <button
+            data-tour="log-set"
             onClick={logSet}
             disabled={saving}
             className="w-full rounded-xl bg-orange-500 py-3 text-sm font-semibold text-on-color hover:bg-orange-600 active:bg-orange-700 disabled:opacity-50 transition-colors"
@@ -725,7 +726,7 @@ export default function ExerciseCard(props: Props) {
               onClick={onAddSet}
               className="text-xs text-orange-400 hover:text-orange-300 underline underline-offset-2 transition-colors"
             >
-              + Add another set
+              + Add Another Set
             </button>
           )}
         </div>

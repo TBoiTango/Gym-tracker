@@ -19,6 +19,7 @@ import FeedCard, { type CommentRow, type FeedRow } from "@/components/groups/Fee
 import CopyLink from "@/components/groups/CopyLink";
 import MemberToday, { type MemberTodayRow, type WeekTotals } from "@/components/groups/MemberToday";
 import BackLink from "@/components/shell/BackLink";
+import PageTour from "@/components/shell/PageTour";
 import {
   createEvent, createInvite, deleteEvent, deleteGroup, leaveGroup, removeMember,
   revokeInvite, rsvp, setRole, updateGroupDetails,
@@ -92,7 +93,7 @@ export default async function GroupPage({
         </div>
       </div>
 
-      <nav aria-label="Group sections" className="grid grid-cols-5 gap-1 rounded-2xl border border-gray-800 bg-gray-900 p-1">
+      <nav aria-label="Group sections" data-tour="group-tabs" className="grid grid-cols-5 gap-1 rounded-2xl border border-gray-800 bg-gray-900 p-1">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -119,6 +120,11 @@ export default async function GroupPage({
           invite={searchParams.invite} created={searchParams.created === "1"}
         />
       )}
+
+      <PageTour id="group" steps={[
+        { target: "group-tabs", title: "Inside a Group", body: "Today: what everyone has planned and done today. Feed: shared workouts you can comment on. Board: who has been active most this week or month. Calendar: group rides, swims and runs with RSVPs. Members: invite links and what you share." },
+        { target: "group-today", title: "Everyone's Day", body: "Each member follows their own plan. You see only what they choose to share." },
+      ]} />
     </main>
   );
 }
@@ -182,7 +188,7 @@ async function TodayTab({ groupId, today, tz, units, me }: {
   const totals = new Map(((board ?? []) as (BoardRow & WeekTotals)[]).map((r) => [r.user_id, r]));
   const list = (rows ?? []) as MemberTodayRow[];
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" data-tour="group-today">
       <ul className="space-y-3">
         {list.map((m) => <MemberToday key={m.user_id} m={m} totals={totals.get(m.user_id)} units={units} />)}
       </ul>

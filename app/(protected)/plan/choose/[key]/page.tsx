@@ -11,6 +11,7 @@ import {
 import { createPlanFromCatalog } from "../actions";
 import BackLink from "@/components/shell/BackLink";
 import WeekPreview from "@/components/plan/WeekPreview";
+import PageTour from "@/components/shell/PageTour";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
 
@@ -44,7 +45,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
         <p className="mt-0.5 text-sm text-gray-400">{plan.distance} · {plan.weeks} weeks</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Level">
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Level" data-tour="level">
         {LEVELS.map((l) => (
           <Link key={l} href={`/plan/choose/${plan.key}?level=${l}${keep}`} role="tab" aria-selected={l === level}
             className={`rounded-xl border px-3 py-2 text-center text-sm font-semibold ${l === level ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-700 text-gray-400 hover:border-gray-500"}`}>
@@ -53,7 +54,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
         ))}
       </div>
 
-      <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+      <section className="space-y-3 rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="summary">
         <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{LEVEL_BLURB[level]}</p>
         <p className="text-sm text-gray-300">{plan.who[level]}</p>
         {plan.group === "Hybrid" && (
@@ -89,7 +90,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
           <input type="hidden" name="key" value={plan.key} />
           <input type="hidden" name="level" value={level} />
 
-          <fieldset className="space-y-3">
+          <fieldset className="space-y-3" data-tour="when">
             <legend className="mb-1 text-sm font-medium text-gray-300">When</legend>
             <label className="block space-y-2 rounded-xl border border-gray-800 p-3">
               <span className="flex items-center gap-2 text-sm">
@@ -117,7 +118,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             </label>
           </fieldset>
 
-          <label className="block">
+          <label className="block" data-tour="taper">
             <span className="mb-1 block text-sm font-medium text-gray-300">Taper</span>
             <select name="taper" defaultValue={String(plan.taper)} className={input}>
               {TAPER_CHOICES.filter((t) => t <= plan.weeks - 3).map((t) => (
@@ -128,7 +129,7 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
           </label>
 
           {plan.strengthOptional ? (
-            <label className="flex items-start gap-3 text-sm">
+            <label className="flex items-start gap-3 text-sm" data-tour="strength">
               <input type="checkbox" name="strength" defaultChecked className="mt-0.5 accent-accent-500" />
               <span>
                 Include Strength Training
@@ -153,15 +154,25 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             </label>
           )}
 
-          <button className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
+          <button data-tour="create" className="w-full rounded-xl bg-accent-500 py-3 font-semibold text-on-color hover:bg-accent-600">
             Create {LEVEL_LABEL[level]} Plan
           </button>
         </form>
       )}
 
-      <WeekPreview title="Week 1" week={weeks[0]} units={ctx.units} open />
+      <div data-tour="preview"><WeekPreview title="Week 1" week={weeks[0]} units={ctx.units} open /></div>
       <WeekPreview title={`Biggest Week (Week ${train[peakIdx].week})`} week={train[peakIdx]} units={ctx.units} />
       <WeekPreview title="Race Week" week={weeks[weeks.length - 1]} units={ctx.units} />
+
+      <PageTour id="plan-setup" steps={[
+        { target: "level", title: "1. Pick Your Level", body: "Foundation if this is your first one, Intermediate if you have done it before, Advanced if you train a lot and want to race hard. Everything below updates when you switch." },
+        { target: "summary", title: "What It Takes", body: "Who the level suits, sessions per week, hours in week 1 and in your biggest week. Check the time fits your life." },
+        { target: "when", title: "2. Set Your Race Date", body: "Enter the race date, and a name if you like. The plan counts back from it so you peak on the day. No race yet? Choose the start-date option below it instead." },
+        { target: "taper", title: "3. Taper", body: "How long training eases off before race day. The recommended option is already picked; most people leave it." },
+        { target: "strength", title: "4. Strength Training", body: "Short strength sessions that make you more durable. Leave it on unless you already lift on your own." },
+        { target: "create", title: "5. Create the Plan", body: "Puts every workout on your calendar. You can still move, edit or skip any session afterwards." },
+        { target: "preview", title: "Look Before You Commit", body: "See week 1, your biggest week and race week, workout by workout." },
+      ]} />
 
       <p className="text-xs text-gray-500">
         A general plan, not medical advice or a substitute for a coach. Check with a doctor before starting a new

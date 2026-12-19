@@ -18,6 +18,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import BackLink from "@/components/shell/BackLink";
+import PageTour from "@/components/shell/PageTour";
 
 interface WarmupExercise {
   name: string;
@@ -689,7 +690,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
 
       {/* Quick Add — hidden entirely during a pure-cardio session (FIX 5.2) */}
       {exercises.length > 0 && exercises.every((ex) => isCardioExercise(ex.name)) ? null : (
-      <div className="mb-4">
+      <div className="mb-4" data-tour="quick-add">
         <p className="text-xs text-gray-500 mb-2">Quick Add</p>
         <div className="flex flex-wrap items-center gap-2">
           {quickAddGroups.map(({ label, muscle, subFocus }) => (
@@ -721,9 +722,21 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
         + Add Exercise
       </button>
 
-      <Button onClick={finishWorkout} loading={finishing} className="w-full text-lg py-4">
-        Finish Workout ✅
-      </Button>
+      <div data-tour="finish">
+        <Button onClick={finishWorkout} loading={finishing} className="w-full text-lg py-4">
+          Finish Workout ✅
+        </Button>
+      </div>
+
+      <PageTour id="session" steps={[
+        { target: "weight", title: "Enter Weight and Reps", body: "Set the weight with − and + or type it in, then set the reps you did. Your last session's numbers show above when there are any." },
+        { target: "log-set", title: "Log Each Set", body: "Tap after every set. A rest timer starts; in the iPhone app it also counts down on your Lock Screen and alerts you when rest is over." },
+        { target: "set-count", title: "Sets Done", body: "Sets logged against the target. The card turns green when the exercise is complete." },
+        { target: "change", title: "Change or Skip", body: "Change Exercise swaps in an alternative for the same muscles. The ✕ on the card skips it." },
+        { target: "drag", title: "Reorder", body: "Hold and drag the handle to do exercises in a different order, for example when a machine is busy." },
+        { target: "quick-add", title: "Add More", body: "Add an extra exercise for a muscle group, or pick one from the full list." },
+        { target: "finish", title: "Finish Workout", body: "Saves the session to your history and stats. Sets are saved as you go, so you can leave and come back." },
+      ]} />
 
       {/* Cancel Workout Modal */}
       {cancelModal}
@@ -948,13 +961,14 @@ function SortableExerciseItem({
         {...listeners}
         className="absolute -left-1 top-1/2 -translate-y-1/2 z-10 flex h-8 w-6 items-center justify-center rounded bg-gray-800 text-gray-500 hover:text-white cursor-grab active:cursor-grabbing touch-none"
         title="Drag to reorder"
+        data-tour="drag"
         aria-label={`Reorder ${exercise.name}`}
       >
         ⠿
       </button>
 
       {/* Skip button */}
-      <div className="absolute -right-1 -top-1 z-10">
+      <div className="absolute -right-1 -top-1 z-10" data-tour="skip">
         <button
           onClick={onSkip}
           className="flex h-6 w-6 items-center justify-center rounded-full bg-gray-800 text-gray-500 hover:bg-red-900/60 hover:text-red-400 transition-colors text-xs"
@@ -971,11 +985,12 @@ function SortableExerciseItem({
           onAddSet={onAddSet}
         />
         <button
+          data-tour="change"
           onClick={onSwap}
           disabled={swapping}
           className="mt-1 w-full text-xs text-gray-600 hover:text-orange-400 transition-colors py-1 disabled:opacity-50"
         >
-          {swapping ? "Finding alternative…" : "↻ Change exercise"}
+          {swapping ? "Finding alternative…" : "↻ Change Exercise"}
         </button>
       </div>
     </div>

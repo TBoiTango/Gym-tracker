@@ -13,6 +13,18 @@ import GoalsCard from "@/components/home/GoalsCard";
 import HealthSnapshot from "@/components/health/HealthSnapshot";
 import { getActivePlan, getContext } from "@/lib/plan/server";
 import { ensureHybridWeeks } from "@/lib/plan/extend";
+import PageTour, { type TourStep } from "@/components/shell/PageTour";
+
+const HOME_TOUR: TourStep[] = [
+  { target: "today", title: "Today", body: "Your workouts for today. Tap one for the details, then Start Workout for strength or Log It for swim, bike and run. Workouts synced from your watch tick these off on their own." },
+  { target: "days", title: "Your Week", body: "Tap a day to see what is planned for it." },
+  { target: "week-numbers", title: "Planned vs Done", body: "Distance and time for each sport this week, plus strength sessions, so you can see how the week is going." },
+  { target: "ring", title: "Weekly Progress", body: "How many workouts you have done this week against your target." },
+  { target: "today-lift", title: "Today", body: "Start today's workout, a free session or cardio, or log a rest day." },
+  { target: "health", title: "Health Snapshot", body: "Sleep, heart rate and steps from Apple Health once you connect it in Settings." },
+  { target: "goals", title: "Goals", body: "Targets you set, like miles a month or sessions a week. Use the link at the top of the card to add or edit them." },
+  { target: "tomorrow", title: "Tomorrow", body: "A look at what is coming next, so you can plan your day." },
+];
 
 export default async function DashboardPage() {
   const supabase = createServerClient();
@@ -149,6 +161,7 @@ export default async function DashboardPage() {
         {header}
         {resume}
         <PlanHome supabase={ctx.supabase} userId={userId} plan={trainingPlan} today={ctx.today} tz={ctx.tz} units={ctx.units} />
+        <PageTour id="home" steps={HOME_TOUR} />
       </main>
     );
   }
@@ -180,17 +193,18 @@ export default async function DashboardPage() {
       )}
 
       {/* Weekly progress ring */}
-      <Card>
+      <div data-tour="ring"><Card>
         <WeeklyRing completed={completedThisWeek} target={weeklyTarget} />
         <div className="mt-3 flex justify-center">
           <RestartWeekButton />
         </div>
-      </Card>
+      </Card></div>
 
       {/* Prompt when weekly goal is hit — ask to start new week or keep going */}
       <WeeklyGoalBanner completed={completedThisWeek} target={weeklyTarget} />
 
       {/* Today's workout CTA — split vs flexible */}
+      <div data-tour="today-lift" className="empty:hidden">
       {isCardioOnly ? (
         <Card className="border-blue-500/30 bg-blue-500/5">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-400 mb-1">Today</p>
@@ -276,10 +290,11 @@ export default async function DashboardPage() {
           </div>
         </Card>
       ) : null}
+      </div>
 
-      {ctx && <HealthSnapshot supabase={ctx.supabase} userId={userId} today={ctx.today} />}
+      {ctx && <div data-tour="health" className="empty:hidden"><HealthSnapshot supabase={ctx.supabase} userId={userId} today={ctx.today} /></div>}
 
-      {ctx && <GoalsCard supabase={ctx.supabase} userId={userId} today={ctx.today} tz={ctx.tz} units={ctx.units} />}
+      {ctx && <div data-tour="goals" className="empty:hidden"><GoalsCard supabase={ctx.supabase} userId={userId} today={ctx.today} tz={ctx.tz} units={ctx.units} /></div>}
 
       {/* Last session summary */}
       {lastSession && (
