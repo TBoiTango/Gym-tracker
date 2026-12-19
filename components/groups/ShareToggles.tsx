@@ -24,7 +24,7 @@ export default function ShareToggles({ value }: { value: ShareSettings }) {
         </label>
       ))}
       <p className="pt-1 text-xs text-gray-500">
-        Group owners and admins see exactly what everyone else sees, nothing more. Weight and heart-rate traces are never
+        Group owners and admins see exactly what everyone else sees, nothing more. Weight, body fat and heart-rate traces are never
         shared. Workouts imported from Strava are never shown to others, because Strava's terms don't allow it.
       </p>
     </fieldset>

@@ -42,9 +42,10 @@ export default function PrivacyPage() {
         about each type separately, and you can allow some and not others. It does not read nutrition, and it never writes to Apple Health.
       </p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
-        <li>Workouts are used to show your training to you and, if you choose, to groups you join. Steps are shared with a group
-          only if you turn that on for the group. Sleep, heart-rate measures, VO₂ max, weight and the other daily values are
-          never shared with groups.</li>
+        <li>Workouts are used to show your training to you and, if you choose, to groups you join. When you join a group you
+          see every category it can see, all switched on, and you can switch any of them off before joining or at any time
+          after. Steps, and sleep, resting heart rate, HRV and VO₂ max, can be shared this way. Weight, body fat and the other
+          daily values are never shared with groups.</li>
         <li>It is never sold, never used for advertising or marketing, and never shared with data brokers.</li>
         <li>It is not sent to AI services.</li>
         <li>You can turn off access at any time in the iPhone Settings app under Health → Data Access &amp; Devices.</li>
@@ -66,7 +67,7 @@ export default function PrivacyPage() {
       <H>Groups</H>
       <p className="mt-2">
         Groups are opt-in. When you join one you choose which categories its members may see (workouts, distance,
-        duration, heart rate, plan adherence), and you can change or turn them off at any time from the group&apos;s
+        duration, heart rate, plan adherence, daily steps, sleep and recovery), and you can change or turn them off at any time from the group&apos;s
         sharing settings or by leaving the group. Group owners and admins get no extra access to your data. Workouts
         imported from Strava are never shown to other people.
       </p>

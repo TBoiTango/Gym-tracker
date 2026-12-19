@@ -6,7 +6,7 @@ import type { UnitSystem } from "@/lib/preferences";
 export type GroupRole = "owner" | "admin" | "member";
 
 export type ShareKey =
-  | "share_workouts" | "share_distance" | "share_duration" | "share_heart" | "share_plan" | "share_routine" | "share_steps";
+  | "share_workouts" | "share_distance" | "share_duration" | "share_heart" | "share_plan" | "share_routine" | "share_steps" | "share_health";
 export type ShareSettings = Record<ShareKey, boolean>;
 
 /** What a member can switch on or off for each group. Order = order on screen. */
@@ -17,13 +17,15 @@ export const SHARE_CATEGORIES: { key: ShareKey; label: string; detail: string }[
   { key: "share_heart", label: "Heart Rate and Power", detail: "Average and max heart rate, and power, when recorded." },
   { key: "share_plan", label: "Plan Progress", detail: "Your plan's name, your race date and how many key workouts you've done." },
   { key: "share_routine", label: "Today's Workout and Weekly Routine", detail: "What's on your plan today and this week, which ones you've done, and blocks like Vacation (by name)." },
-  { key: "share_steps", label: "Daily Steps", detail: "Today's steps and your daily average this week, from Apple Health. Off unless you turn it on." },
+  { key: "share_steps", label: "Daily Steps", detail: "Today's steps and your daily average this week, from Apple Health." },
+  { key: "share_health", label: "Sleep and Recovery", detail: "Last night's sleep and your weekly average, resting heart rate, HRV and VO₂ max, from Apple Health when available." },
 ];
 
-/** Starting switches when creating or joining a group. Steps are health data, so they start off. */
+/** Starting switches when creating or joining a group: everything on, shown on the screen before
+ *  the member confirms, so training partners see the full picture. Each can be switched off. */
 export const DEFAULT_SHARE: ShareSettings = {
   share_workouts: true, share_distance: true, share_duration: true, share_heart: true, share_plan: true,
-  share_routine: true, share_steps: false,
+  share_routine: true, share_steps: true, share_health: true,
 };
 
 /** The share switches as arguments for the *_v2 group functions. */
@@ -31,6 +33,7 @@ export function shareArgs(s: ShareSettings) {
   return {
     p_share_workouts: s.share_workouts, p_share_distance: s.share_distance, p_share_duration: s.share_duration,
     p_share_heart: s.share_heart, p_share_plan: s.share_plan, p_share_routine: s.share_routine, p_share_steps: s.share_steps,
+    p_share_health: s.share_health,
   };
 }
 

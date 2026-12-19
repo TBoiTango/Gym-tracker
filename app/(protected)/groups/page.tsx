@@ -117,7 +117,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: { err
       <PageTour id="groups" steps={[
         { target: "list", title: "Your Groups", body: "Groups you belong to, with member counts and a countdown to any race you share. Tap one to open it." },
         { target: "start", title: "Start a Group", body: "Give it a name, add a shared race if you have one, and choose what members can see. Then make an invite link on the Members tab and send it to friends." },
-        { target: "share", title: "You Choose What to Share", body: "Workouts, distance, time, heart rate, steps and your plan are each on or off per group. Change them any time." },
+        { target: "share", title: "You Choose What to Share", body: "Workouts, distance, time, heart rate, steps, sleep and recovery, and your plan. All start on; switch any of them off per group, any time." },
       ]} />
     </main>
   );

@@ -19,7 +19,7 @@ export default async function GroupSharingPage({ params, searchParams }: {
   const [{ data: group }, { data: mine }] = await Promise.all([
     ctx.supabase.from("groups").select("id, name").eq("id", params.id).maybeSingle(),
     ctx.supabase.from("group_members")
-      .select("share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps")
+      .select("share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps, share_health")
       .eq("group_id", params.id).eq("user_id", ctx.user.id).maybeSingle(),
   ]);
   if (!group || !mine) notFound();

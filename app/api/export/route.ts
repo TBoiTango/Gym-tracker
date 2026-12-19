@@ -133,7 +133,7 @@ export async function GET(req: Request) {
           star("profiles"), star("activities"), star("activity_segments"), star("training_plans"), star("planned_workouts"),
           star("plan_weeks"), star("plan_phases"), star("milestones"), star("goals"), star("workout_sessions"),
           star("user_gyms"), star("user_exercise_preferences"), star("user_exercise_pool"), star("workout_plans"),
-          own("group_id, role, joined_at, consented_at, share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps")("group_members"),
+          own("group_id, role, joined_at, consented_at, share_workouts, share_distance, share_duration, share_heart, share_plan, share_routine, share_steps, share_health")("group_members"),
           own("group_id, activity_id, body, created_at")("group_comments"),
           star("activity_details"), star("plan_blocks"), star("daily_steps"), star("health_daily"),
         ]);

@@ -1,5 +1,5 @@
 // One member's card on a group's Today tab: their workout today, this week's
-// routine, weekly totals, race countdown and steps. Every part says "not
+// routine, weekly totals, race countdown, steps, sleep and recovery. Every part says "not
 // shared" when the member keeps it private, and missing data is never a zero.
 import { addDays, daysBetween, formatDay, mondayOf, type ISODate } from "@/lib/plan/dates";
 import { disciplineStyle } from "@/lib/disciplines";
@@ -21,6 +21,12 @@ export type MemberTodayRow = {
   steps_today: number | null; steps_week_avg: number | null; steps_days: number | null;
 };
 
+export type MemberHealth = {
+  user_id: string; shares_health: boolean;
+  sleep_last_min: number | null; sleep_last_day: ISODate | null; sleep_avg_min: number | null;
+  resting_hr: number | null; hrv: number | null; hrv_avg: number | null; vo2max: number | null;
+};
+
 export type WeekTotals = {
   shares_workouts: boolean; sessions: number | null;
   swim_m: number | null; bike_m: number | null; run_m: number | null;
@@ -30,7 +36,11 @@ const DAY_LETTERS = ["M", "T", "W", "T", "F", "S", "S"];
 const done = (s: string) => s === "completed" || s === "partial";
 const n = (v: number) => v.toLocaleString("en-US");
 
-export default function MemberToday({ m, totals, units }: { m: MemberTodayRow; totals: WeekTotals | undefined; units: UnitSystem }) {
+const hm = (min: number) => `${Math.floor(min / 60)}h ${String(Math.round(min % 60)).padStart(2, "0")}m`;
+
+export default function MemberToday({ m, totals, health, units }: {
+  m: MemberTodayRow; totals: WeekTotals | undefined; health: MemberHealth | undefined; units: UnitSystem;
+}) {
   const days = m.race_date && m.race_date >= m.local_today ? daysBetween(m.local_today, m.race_date) : null;
   const monday = mondayOf(m.local_today);
 
@@ -132,7 +142,31 @@ export default function MemberToday({ m, totals, units }: { m: MemberTodayRow; t
           </span>
         )}
       </p>
+
+      {/* Sleep and recovery */}
+      <Recovery h={health} />
     </li>
+  );
+}
+
+function Recovery({ h }: { h: MemberHealth | undefined }) {
+  if (!h?.shares_health) return <p className="text-sm text-gray-500">Sleep and recovery not shared</p>;
+  const none = h.sleep_last_min == null && h.sleep_avg_min == null && h.resting_hr == null && h.hrv == null && h.vo2max == null;
+  if (none) return <p className="text-sm"><span className="text-gray-500">Sleep and recovery </span><span className="text-gray-500">none synced yet</span></p>;
+  const cell = (label: string, value: string | null, sub?: string | null) => (
+    <div>
+      <dt className="text-[11px] text-gray-500">{label}</dt>
+      <dd className={`tabular-nums ${value ? "font-semibold text-gray-200" : "text-gray-600"}`}>{value ?? "—"}</dd>
+      {sub && <dd className="text-[10px] text-gray-500">{sub}</dd>}
+    </div>
+  );
+  return (
+    <dl className="grid grid-cols-4 gap-2 border-t border-gray-800 pt-3 text-center text-sm">
+      {cell("Sleep", h.sleep_last_min != null ? hm(h.sleep_last_min) : null, h.sleep_avg_min != null ? `avg ${hm(h.sleep_avg_min)}` : null)}
+      {cell("Resting HR", h.resting_hr != null ? `${h.resting_hr}` : null, h.resting_hr != null ? "bpm" : null)}
+      {cell("HRV", h.hrv != null ? `${h.hrv} ms` : null, h.hrv_avg != null ? `avg ${h.hrv_avg}` : null)}
+      {cell("VO₂ Max", h.vo2max != null ? Number(h.vo2max).toFixed(1) : null)}
+    </dl>
   );
 }
 

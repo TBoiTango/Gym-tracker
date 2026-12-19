@@ -17,7 +17,7 @@ import {
 } from "@/lib/groups";
 import FeedCard, { type CommentRow, type FeedRow } from "@/components/groups/FeedCard";
 import CopyLink from "@/components/groups/CopyLink";
-import MemberToday, { type MemberTodayRow, type WeekTotals } from "@/components/groups/MemberToday";
+import MemberToday, { type MemberHealth, type MemberTodayRow, type WeekTotals } from "@/components/groups/MemberToday";
 import BackLink from "@/components/shell/BackLink";
 import PageTour from "@/components/shell/PageTour";
 import {
@@ -34,7 +34,7 @@ const TABS: { key: Tab; label: string }[] = [
 type Member = {
   user_id: string; name: string; role: GroupRole; joined_at: string; is_me: boolean;
   share_workouts: boolean; share_distance: boolean; share_duration: boolean; share_heart: boolean; share_plan: boolean;
-  share_routine: boolean; share_steps: boolean;
+  share_routine: boolean; share_steps: boolean; share_health: boolean;
   plan_name: string | null; race_name: string | null; race_date: string | null;
 };
 
@@ -56,12 +56,13 @@ export default async function GroupPage({
   const [{ data: group }, { data: memberData }, { data: flagData }] = await Promise.all([
     supabase.from("groups").select("id, name, description, race_name, race_date").eq("id", groupId).maybeSingle(),
     supabase.rpc("group_member_list", { p_group: groupId }),
-    supabase.from("group_members").select("user_id, share_routine, share_steps").eq("group_id", groupId),
+    supabase.from("group_members").select("user_id, share_routine, share_steps, share_health").eq("group_id", groupId),
   ]);
   if (!group) notFound(); // not a member (RLS) or no such group
   const flags = new Map((flagData ?? []).map((f) => [f.user_id as string, f]));
   const members = ((memberData ?? []) as Member[]).map((m) => ({
     ...m, share_routine: !!flags.get(m.user_id)?.share_routine, share_steps: !!flags.get(m.user_id)?.share_steps,
+    share_health: !!flags.get(m.user_id)?.share_health,
   }));
   const me = members.find((m) => m.is_me);
   const myRole: GroupRole = me?.role ?? "member";
@@ -181,20 +182,22 @@ async function TodayTab({ groupId, today, tz, units, me }: {
   const ctx = await getContext();
   if (!ctx) return null;
   const { from, to } = boardRange("week", today);
-  const [{ data: rows }, { data: board }] = await Promise.all([
+  const [{ data: rows }, { data: board }, { data: healthRows }] = await Promise.all([
     ctx.supabase.rpc("group_today", { p_group: groupId, p_tz: tz }),
     ctx.supabase.rpc("group_leaderboard", { p_group: groupId, p_from: from, p_to: to, p_tz: tz }),
+    ctx.supabase.rpc("group_health", { p_group: groupId, p_tz: tz }),
   ]);
   const totals = new Map(((board ?? []) as (BoardRow & WeekTotals)[]).map((r) => [r.user_id, r]));
+  const health = new Map(((healthRows ?? []) as MemberHealth[]).map((r) => [r.user_id, r]));
   const list = (rows ?? []) as MemberTodayRow[];
   return (
     <section className="space-y-3" data-tour="group-today">
       <ul className="space-y-3">
-        {list.map((m) => <MemberToday key={m.user_id} m={m} totals={totals.get(m.user_id)} units={units} />)}
+        {list.map((m) => <MemberToday key={m.user_id} m={m} totals={totals.get(m.user_id)} health={health.get(m.user_id)} units={units} />)}
       </ul>
       <p className="text-xs text-gray-500">
         Everyone follows their own plan and race. Each person&apos;s day and week are in their own time zone; totals count
-        Monday to today. {me && !me.share_steps && <>Your steps aren&apos;t shared here. </>}
+        Monday to today. {me && !me.share_steps && <>Your steps aren&apos;t shared here. </>}{me && !me.share_health && <>Your sleep and recovery aren&apos;t shared here. </>}
         <Link href={`/groups/${groupId}/sharing`} className="underline">Change What You Share</Link>
       </p>
     </section>
@@ -566,7 +569,7 @@ async function MembersTab({ groupId, group, members, myRole, today, invite, crea
 function ShareChips({ m }: { m: Member | undefined }) {
   if (!m) return null;
   // Routine and steps don't depend on sharing workouts; the other categories do.
-  const shared = SHARE_CATEGORIES.filter((c) => m[c.key] && (["share_workouts", "share_routine", "share_steps"].includes(c.key) || m.share_workouts));
+  const shared = SHARE_CATEGORIES.filter((c) => m[c.key] && (["share_workouts", "share_routine", "share_steps", "share_health"].includes(c.key) || m.share_workouts));
   return (
     <p className="mt-1 flex flex-wrap gap-1">
       {shared.length === 0 ? (

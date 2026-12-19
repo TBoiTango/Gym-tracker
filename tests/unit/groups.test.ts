@@ -54,7 +54,7 @@ describe("shareFromForm", () => {
     fd.set("share_plan", "on");
     expect(shareFromForm(fd)).toEqual({
       share_workouts: true, share_distance: false, share_duration: false, share_heart: false, share_plan: true,
-      share_routine: false, share_steps: false,
+      share_routine: false, share_steps: false, share_health: false,
     });
   });
 });
@@ -82,10 +82,9 @@ describe("next paths", () => {
 });
 
 describe("default sharing", () => {
-  it("steps start off, routine starts on", async () => {
-    const { DEFAULT_SHARE, shareArgs } = await import("@/lib/groups");
-    expect(DEFAULT_SHARE.share_steps).toBe(false);
-    expect(DEFAULT_SHARE.share_routine).toBe(true);
-    expect(shareArgs(DEFAULT_SHARE)).toMatchObject({ p_share_steps: false, p_share_routine: true });
+  it("everything starts on, steps and sleep/recovery included", async () => {
+    const { DEFAULT_SHARE, shareArgs, SHARE_CATEGORIES } = await import("@/lib/groups");
+    expect(SHARE_CATEGORIES.every((c) => DEFAULT_SHARE[c.key])).toBe(true);
+    expect(shareArgs(DEFAULT_SHARE)).toMatchObject({ p_share_steps: true, p_share_health: true, p_share_routine: true });
   });
 });
