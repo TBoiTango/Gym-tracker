@@ -37,8 +37,8 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
   const [rect, setRect] = useState<Rect | null>(null);
   const [cardH, setCardH] = useState(220);
   const [vh, setVh] = useState(800);
-  const [vw, setVw] = useState(400);
   const cardRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
 
   // Decide whether to open, waiting for the welcome tour where it comes first.
   useEffect(() => {
@@ -71,29 +71,46 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
   // Only updates state when something moved, so it can run every frame.
   const measure = useCallback(() => {
     setVh(window.innerHeight);
-    setVw(window.innerWidth);
     const el = step?.target ? find(step.target) : null;
     if (!el) { setRect(null); return; }
     const r = el.getBoundingClientRect();
+    // The overlay is fixed to the screen; if the web view reports it a little
+    // offset from the page (iPhone safe areas), place the card in its terms.
+    const o = boxRef.current?.getBoundingClientRect();
+    const top = r.top - (o?.top ?? 0);
+    const left = r.left - (o?.left ?? 0);
     setRect((p) =>
-      p && Math.abs(p.top - r.top) < 0.5 && Math.abs(p.left - r.left) < 0.5 &&
+      p && Math.abs(p.top - top) < 0.5 && Math.abs(p.left - left) < 0.5 &&
       Math.abs(p.width - r.width) < 0.5 && Math.abs(p.height - r.height) < 0.5
         ? p
-        : { top: r.top, left: r.left, width: r.width, height: r.height },
+        : { top, left, width: r.width, height: r.height },
     );
   }, [step]);
 
   // Bring the highlighted part into view, then follow it while the page scrolls.
   useEffect(() => {
     if (!step) return;
+    let restore = () => {};
     if (step.target) {
       const el = find(step.target);
       if (el) {
         el.style.scrollMarginTop = `${HEADER + 8}px`;
         el.style.scrollMarginBottom = `${NAV + 8}px`;
         const tall = el.getBoundingClientRect().height > window.innerHeight * 0.4;
-        // An instant jump, measured right after; the outline animates to its new spot.
+        // An instant jump, measured right after.
         el.scrollIntoView({ behavior: "auto", block: tall ? "start" : "center" });
+        // The outline and the dimming are drawn on the element itself, so they
+        // sit exactly on it whatever the screen does. Restored when the step ends.
+        const cs = getComputedStyle(el);
+        const before = { position: el.style.position, zIndex: el.style.zIndex, borderRadius: el.style.borderRadius };
+        if (cs.position === "static") el.style.position = "relative";
+        el.style.zIndex = "49";
+        if (parseFloat(cs.borderTopLeftRadius) === 0) el.style.borderRadius = "12px";
+        el.setAttribute("data-tour-active", "");
+        restore = () => {
+          el.removeAttribute("data-tour-active");
+          el.style.position = before.position; el.style.zIndex = before.zIndex; el.style.borderRadius = before.borderRadius;
+        };
       }
     }
     measure();
@@ -112,6 +129,7 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
       window.removeEventListener("resize", onMove);
       cancelAnimationFrame(raf);
       clearInterval(backup);
+      restore();
     };
   }, [step, measure]);
 
@@ -145,23 +163,11 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
     else cardTop = vh - NAV - cardH;
   }
 
-  // The outline hugs the element, kept inside the screen edges.
-  const ring = rect && (() => {
-    const left = Math.max(4, rect.left - PAD);
-    const right = Math.min(vw - 4, rect.left + rect.width + PAD);
-    return { top: rect.top - PAD, left, width: Math.max(0, right - left), height: rect.height + PAD * 2 };
-  })();
-
   return (
-    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="page-tour-title">
-      {/* Blocks taps on the page while the tour is open. */}
+    <div ref={boxRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="page-tour-title">
+      {/* Blocks taps on the page while the tour is open. With a target, the
+          element itself draws the outline and dims the rest (see globals.css). */}
       <div className={`absolute inset-0 ${rect ? "" : "bg-black/65"}`} />
-      {ring && (
-        <div
-          className="pointer-events-none absolute rounded-2xl ring-2 ring-accent-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)]"
-          style={ring}
-        />
-      )}
 
       <div className="absolute inset-x-0 px-4 transition-[top] duration-200" style={{ top: cardTop }}>
         <div ref={cardRef} className="mx-auto max-w-sm rounded-3xl border border-gray-700 bg-gray-900 p-4 shadow-2xl">

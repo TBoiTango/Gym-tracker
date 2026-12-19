@@ -443,7 +443,22 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
   const [newRest, setNewRest] = useState(60);
   const [addPosition, setAddPosition] = useState<"next" | "end">("end");
 
+  /** For the exercise that ends a circuit round (it has rest, the ones before it don't): the round's first exercise. */
+  const circuitStart = (i: number): { key: string; name: string } | null => {
+    if (!(exercises[i]?.rest_seconds > 0) || i === 0 || exercises[i - 1].rest_seconds !== 0) return null;
+    let j = i - 1;
+    while (j > 0 && exercises[j - 1].rest_seconds === 0) j--;
+    return { key: exercises[j]._key, name: exercises[j].name };
+  };
+
   const updateLog = (log: ExerciseLog) => {
+    // Circuits (exercises with no rest): after a set, move on to the next exercise.
+    const before = logs.find((l) => l.id === log.id || l.exercise_name === log.exercise_name)?.sets_completed ?? 0;
+    const i = exercises.findIndex((e) => e.name === log.exercise_name);
+    if (log.sets_completed > before && i >= 0 && exercises[i].rest_seconds === 0 && i + 1 < exercises.length) {
+      const next = exercises[i + 1]._key;
+      setTimeout(() => document.getElementById(`ex-${next}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+    }
     setLogs((prev) => {
       const idx = prev.findIndex((l) => l.id === log.id);
       if (idx === -1) return [...prev, log];
@@ -679,6 +694,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
                 sessionId={sessionId}
                 swapping={swappingIndex === i}
                 onLogUpdated={updateLog}
+                roundStart={circuitStart(i)}
                 onAddSet={() => addSetToExercise(i)}
                 onSwap={() => swapExercise(i)}
                 onSkip={() => setSkipIndex(i)}
@@ -934,9 +950,11 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
 // A single draggable exercise row. The grip handle (⠿) on the left starts the
 // drag; press-and-hold on touch. The card buttons stay fully tappable.
 function SortableExerciseItem({
-  exercise, log, sessionId, swapping, onLogUpdated, onAddSet, onSwap, onSkip,
+  exercise, log, sessionId, swapping, onLogUpdated, onAddSet, onSwap, onSkip, roundStart,
 }: {
   exercise: Exercise & { _key: string };
+  /** Last exercise of a circuit round: the first one, to go back to after the rest. */
+  roundStart?: { key: string; name: string } | null;
   log?: ExerciseLog;
   sessionId: string;
   swapping: boolean;
@@ -954,7 +972,7 @@ function SortableExerciseItem({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="relative">
+    <div ref={setNodeRef} style={style} className="relative scroll-mt-20" id={`ex-${exercise._key}`}>
       {/* Drag handle */}
       <button
         {...attributes}
@@ -992,6 +1010,14 @@ function SortableExerciseItem({
         >
           {swapping ? "Finding alternative…" : "↻ Change Exercise"}
         </button>
+        {roundStart && (log?.sets_completed ?? 0) > 0 && (log?.sets_completed ?? 0) < exercise.sets && (
+          <button
+            onClick={() => document.getElementById(`ex-${roundStart.key}`)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className="mt-1 w-full rounded-xl border border-accent-500/40 py-2.5 text-sm font-semibold text-accent-400 hover:bg-accent-500/10"
+          >
+            ↑ Next Round: {roundStart.name}
+          </button>
+        )}
       </div>
     </div>
   );
