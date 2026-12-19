@@ -1,4 +1,4 @@
-// Just Hybrid: the HYROX or CrossFit week, with no race or event at the end.
+// Just Hybrid: the HYROX, CrossFit or Run & Circuit week, with no race or event at the end.
 // Training runs in 4-week cycles (3 building weeks, then a lighter one) and
 // keeps going: each cycle starts a little harder than the last, up to a cap
 // you can hold for months. Every other cycle has a benchmark week, a test you
@@ -9,10 +9,11 @@ import type { PlanTemplate, TemplatePhase, TemplateWeek, TemplateWorkout } from 
 import type { Level, Units, WeekCtx } from "./common";
 import { HYROX } from "./hyrox";
 import { CROSSFIT } from "./crossfit";
+import { RUN_CIRCUIT } from "./run-circuit";
 import type { CatalogPlan } from "./types";
 
-export type HybridStyle = "hyrox" | "crossfit";
-export const HYBRID_STYLES: HybridStyle[] = ["hyrox", "crossfit"];
+export type HybridStyle = "hyrox" | "crossfit" | "circuit";
+export const HYBRID_STYLES: HybridStyle[] = ["hyrox", "crossfit", "circuit"];
 
 export const HYBRID_STYLE: Record<HybridStyle, { plan: CatalogPlan; label: string; blurb: string; days: Record<Level, string> }> = {
   hyrox: {
@@ -24,6 +25,11 @@ export const HYBRID_STYLE: Record<HybridStyle, { plan: CatalogPlan; label: strin
     plan: CROSSFIT, label: "CrossFit Style",
     blurb: "Barbell strength, metcons, gymnastics skill and engine work on the rower, bike or run.",
     days: { beginner: "4 days", intermediate: "5 days", advanced: "5 days, plus an optional easy day" },
+  },
+  circuit: {
+    plan: RUN_CIRCUIT, label: "Run & Circuit",
+    blurb: "A run, then straight into rounds of a full-body circuit: push-ups, kettlebell swings, front squats, banded presses and curls, pull-ups, dips, push press, deadlifts and bench press, then core.",
+    days: { beginner: "3 days, plus an optional easy run", intermediate: "4 days", advanced: "5 days" },
   },
 };
 
@@ -39,7 +45,7 @@ export const HYBRID_AHEAD = 12;
 
 export const hybridKey = (style: HybridStyle, level: Level) => `hybrid:${style}:${level}`;
 export function parseHybridKey(key: string | null | undefined): { style: HybridStyle; level: Level } | null {
-  const m = /^hybrid:(hyrox|crossfit):(beginner|intermediate|advanced)$/.exec(key ?? "");
+  const m = /^hybrid:(hyrox|crossfit|circuit):(beginner|intermediate|advanced)$/.exec(key ?? "");
   return m ? { style: m[1] as HybridStyle, level: m[2] as Level } : null;
 }
 export const hybridName = (style: HybridStyle, level: Level) =>

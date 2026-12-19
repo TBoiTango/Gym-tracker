@@ -381,7 +381,7 @@ function NoPlan() {
 
       <Link href="/plan/choose/hybrid" data-tour="hybrid" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Just Hybrid</span>
-        <span className="block text-xs text-gray-500">HYROX- or CrossFit-style training with no race or event. It keeps going with no end date.</span>
+        <span className="block text-xs text-gray-500">HYROX, CrossFit or Run & Circuit training with no race or event. It keeps going with no end date.</span>
       </Link>
 
       <Link href="/plan/import" data-tour="import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
@@ -396,7 +396,7 @@ function NoPlan() {
 
       <PageTour id="plan-none" steps={[
         { target: "choose", title: "Start Here", body: "Pick a training plan for your race: triathlon, running, cycling, HYROX or CrossFit. The next screen walks you through setting it up." },
-        { target: "hybrid", title: "No Race in Mind?", body: "Just Hybrid gives you ongoing HYROX- or CrossFit-style training with no end date." },
+        { target: "hybrid", title: "No Race in Mind?", body: "Just Hybrid gives you ongoing HYROX, CrossFit or Run & Circuit training with no end date." },
         { target: "import", title: "Already Have a Plan?", body: "Import a plan file from a coach or a friend and it lands on your calendar." },
       ]} />
     </main>

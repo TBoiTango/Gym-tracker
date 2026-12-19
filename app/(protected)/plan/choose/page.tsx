@@ -43,7 +43,7 @@ export default async function ChoosePlanPage({ searchParams }: { searchParams: {
                 <span className="font-semibold">Just Hybrid</span>
                 <span className="shrink-0 text-xs text-gray-500">No end date</span>
               </div>
-              <p className="mt-0.5 text-sm text-gray-400">HYROX- or CrossFit-style training with no race or event</p>
+              <p className="mt-0.5 text-sm text-gray-400">HYROX, CrossFit or Run & Circuit training with no race or event</p>
               <p className="mt-1 text-xs text-gray-500">4-week cycles with a lighter week and regular benchmarks</p>
             </Link>
           )}
@@ -70,7 +70,7 @@ export default async function ChoosePlanPage({ searchParams }: { searchParams: {
       <PageTour id="plan-choose" steps={[
         { title: "Choose a Training Plan", body: "Plans are grouped by sport. Pick one to see its levels, weekly hours and sample weeks. Nothing is added to your calendar until you confirm on the next screen." },
         { target: "first-group", title: focus ? "Your Sport First" : "Plans by Sport", body: "Each card shows the race distance, how many weeks the plan runs and the biggest training week. Tap a plan to set it up." },
-        { target: "just-hybrid", title: "No Event? Just Hybrid", body: "HYROX- or CrossFit-style training that keeps going in 4-week cycles with no end date. New weeks are added as you go." },
+        { target: "just-hybrid", title: "No Event? Just Hybrid", body: "HYROX, CrossFit or Run & Circuit training that keeps going in 4-week cycles with no end date. New weeks are added as you go." },
       ]} />
 
       <p className="text-xs text-gray-500">

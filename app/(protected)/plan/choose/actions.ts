@@ -59,7 +59,7 @@ export async function createPlanFromCatalog(fd: FormData) {
   redirect("/plan");
 }
 
-/** Just Hybrid: the HYROX or CrossFit week with no event. Starts with 12 weeks; more are added as you go. */
+/** Just Hybrid: the HYROX, CrossFit or Run & Circuit week with no event. Starts with 12 weeks; more are added as you go. */
 export async function createJustHybrid(fd: FormData) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");

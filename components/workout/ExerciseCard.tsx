@@ -630,8 +630,9 @@ export default function ExerciseCard(props: Props) {
     setSaving(false);
 
     const newSetsLogged = setsLogged + 1;
-    if (newSetsLogged < targetSets) {
-      const rest = Math.min(exercise.rest_seconds ?? 90, MAX_REST);
+    const rest = Math.min(exercise.rest_seconds ?? 90, MAX_REST);
+    // A rest of 0 (circuits: straight on to the next exercise) starts no timer.
+    if (newSetsLogged < targetSets && rest > 0) {
       setRestSeconds(rest);
       setResumeRest(null);
       setRestRun((n) => n + 1);
@@ -653,7 +654,7 @@ export default function ExerciseCard(props: Props) {
       </div>
 
       <p className="text-xs text-gray-500 mb-1">
-        Target: {exercise.sets} × {exercise.rep_range} reps · {Math.min(exercise.rest_seconds, MAX_REST)}s rest
+        Target: {exercise.sets} × {exercise.rep_range} reps · {exercise.rest_seconds > 0 ? `${Math.min(exercise.rest_seconds, MAX_REST)}s rest` : "no rest, straight to the next"}
       </p>
       {lastSessionNote && (
         <p className="text-xs text-orange-400/70 mb-3">📊 {lastSessionNote}</p>

@@ -1,5 +1,5 @@
 // Plan → Choose a plan → Just Hybrid: hybrid training with no race or event.
-// Pick a style (HYROX or CrossFit), a level and a start date.
+// Pick a style (HYROX, CrossFit or Run & Circuit), a level and a start date.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
@@ -37,7 +37,7 @@ export default async function JustHybridPage({ searchParams }: { searchParams: {
         <p className="mt-0.5 text-sm text-gray-400">Hybrid training with no race or event. It keeps going for as long as you want.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Style" data-tour="style">
+      <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Style" data-tour="style">
         {HYBRID_STYLES.map((x) => (
           <Link key={x} href={href(x, level)} role="tab" aria-selected={x === style} className={tab(x === style)}>
             {HYBRID_STYLE[x].label}
