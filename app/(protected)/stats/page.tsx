@@ -1,6 +1,6 @@
 // Stats tab — a month-at-a-glance summary in the spirit of Apple/Google Health:
 // distance per sport, strength sessions by split, a 12-month trend and the year so far.
-//   ?m=YYYY-MM (month shown, default this month)   ?metric=swim|bike|run|strength|other
+//   ?m=YYYY-MM (month shown, default this month)   ?metric=swim|bike|run|strength|other|steps
 // The selected tile opens that sport's workouts for the month (with heart rate
 // and calories when a device recorded them) and its 12-month trend.
 import { redirect } from "next/navigation";
@@ -19,6 +19,7 @@ import type { UnitSystem } from "@/lib/preferences";
 import PageTour from "@/components/shell/PageTour";
 
 type Metric = Sport | "strength" | "other";
+type View = Metric | "steps";
 const METRICS: Metric[] = ["swim", "bike", "run", "strength", "other"];
 const META: Record<Metric, { label: string; noun: string; text: string; bar: string; dot: string }> = {
   swim:     { label: "Swim",     noun: "swim",    text: "text-swim-400",     bar: "bg-swim-500",     dot: "bg-swim-500" },
@@ -77,10 +78,11 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const month = isValidMonth(searchParams.m) && searchParams.m <= thisMonth ? searchParams.m : thisMonth;
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11)); // oldest → selected
 
-  // Daily steps for the month (only days Apple Health had data for).
+  // Daily steps for the 12 months shown (only days Apple Health had data for).
   const { data: stepRows } = await supabase.from("daily_steps").select("day, steps, device")
-    .eq("user_id", user.id).gte("day", `${month}-01`).lte("day", `${month}-31`);
-  const stepDays = (stepRows ?? []) as { day: string; steps: number; device: string | null }[];
+    .eq("user_id", user.id).gte("day", `${months[0]}-01`).lte("day", `${month}-31`).order("day");
+  const stepAll = (stepRows ?? []) as { day: string; steps: number; device: string | null }[];
+  const stepDays = stepAll.filter((r) => r.day.startsWith(month));
   // Name the source when most days came from one wearable (e.g. "from Oura").
   const deviceCounts = new Map<string, number>();
   stepDays.forEach((r) => { if (r.device) deviceCounts.set(r.device, (deviceCounts.get(r.device) ?? 0) + 1); });
@@ -89,9 +91,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const stepAvg = stepDays.length ? Math.round(stepDays.reduce((t, r) => t + r.steps, 0) / stepDays.length) : null;
   // Big number: the latest day (today, or the last day of a past month). Under it: the 7 days up to it.
   const stepAnchor = month === thisMonth ? today : addDays(`${shiftMonth(month, 1)}-01`, -1);
-  const { data: weekRows } = await supabase.from("daily_steps").select("day, steps")
-    .eq("user_id", user.id).gte("day", addDays(stepAnchor, -6)).lte("day", stepAnchor).order("day");
-  const stepWeek = (weekRows ?? []) as { day: string; steps: number }[];
+  const stepWeek = stepAll.filter((r) => r.day >= addDays(stepAnchor, -6) && r.day <= stepAnchor);
   const stepLatest = stepWeek.length ? stepWeek[stepWeek.length - 1] : null;
   const stepWeekAvg = stepWeek.length ? Math.round(stepWeek.reduce((t, r) => t + r.steps, 0) / stepWeek.length) : null;
   const stepLatestLabel = !stepLatest ? "" : stepLatest.day === today ? "today"
@@ -115,6 +115,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   const cur = totals.get(month)!;
   const prev = totals.get(months[10])!;
 
+  const showSteps = searchParams.metric === "steps";
   const metric: Metric = METRICS.includes(searchParams.metric as Metric)
     ? (searchParams.metric as Metric)
     : (METRICS.find((m) => (m === "strength" ? cur.strength : m === "other" ? cur.other : cur.sports[m].sessions) > 0) ?? "run");
@@ -155,7 +156,22 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
   }
   const otherBreakdown = Array.from(otherByType).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([l, n]) => `${n} ${l}`).join(" · ");
 
-  const href = (m: string, mt: Metric = metric) => `/stats?m=${m}&metric=${mt}`;
+  const view: View = showSteps ? "steps" : metric;
+  const href = (m: string, mt: View = view) => `/stats?m=${m}&metric=${mt}`;
+
+  // Steps detail: every day of the month up to the latest, and each month's daily average.
+  const stepByDay = new Map(stepAll.map((r) => [r.day, r.steps]));
+  const monthDays: string[] = [];
+  for (let d = `${month}-01`; d <= stepAnchor; d = addDays(d, 1)) monthDays.push(d);
+  const stepMax = Math.max(1, ...stepDays.map((r) => r.steps));
+  const stepBest = stepDays.reduce<{ day: string; steps: number } | null>((b, r) => (!b || r.steps > b.steps ? r : b), null);
+  const stepTotal = stepDays.length ? stepDays.reduce((t, r) => t + r.steps, 0) : null;
+  const stepTrend = months.map((m) => {
+    const rows = stepAll.filter((r) => r.day.startsWith(m));
+    return { m, v: rows.length ? Math.round(rows.reduce((t, r) => t + r.steps, 0) / rows.length) : null };
+  });
+  const stepTrendMax = Math.max(1, ...stepTrend.map((t) => t.v ?? 0));
+  const shortDay = (d: string) => formatDay(d, { weekday: "short", month: "short", day: "numeric" });
   const splits = (Object.keys(SPLIT_LABEL) as SplitKey[]).filter((k) => cur.split[k] > 0);
   const maxSplit = Math.max(1, ...splits.map((k) => cur.split[k]));
 
@@ -224,7 +240,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         </Link>
 
         {stepAvg != null || stepLatest ? (
-          <div className="flex flex-col justify-between rounded-2xl border border-gray-800 bg-gray-900 p-4">
+          <Link href={href(month, "steps")} scroll={false} aria-current={showSteps ? "true" : undefined} className={`flex flex-col justify-between rounded-2xl border bg-gray-900 p-4 transition-colors hover:border-gray-600 ${showSteps ? "border-accent-500 ring-1 ring-accent-500" : "border-gray-800"}`}>
             <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
             <p className="mt-2 tabular text-3xl font-semibold tracking-tight">
               {stepLatest ? stepLatest.steps.toLocaleString("en-US") : "—"}
@@ -236,13 +252,13 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
             {stepAvg != null && (
               <p className="mt-2 text-[11px] text-gray-600">{monthName(month, "short")} avg {stepAvg.toLocaleString("en-US")} · {plural(stepDays.length, "day")}</p>
             )}
-          </div>
+          </Link>
         ) : (
-          <div className="flex flex-col justify-between rounded-2xl border border-dashed border-gray-800 p-4">
+          <Link href={href(month, "steps")} scroll={false} aria-current={showSteps ? "true" : undefined} className={`flex flex-col justify-between rounded-2xl border border-dashed p-4 hover:border-gray-600 ${showSteps ? "border-accent-500" : "border-gray-800"}`}>
             <p className="text-xs font-semibold text-gray-400">Daily Steps</p>
             <p className="tabular text-3xl font-semibold text-gray-600">—</p>
             <p className="text-[11px] text-gray-500">No steps from Apple Health for this month. They sync with your workouts in the iPhone app.</p>
-          </div>
+          </Link>
         )}
       </section>
 
@@ -255,6 +271,57 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       </Link>
 
       {/* The selected tile: its workouts this month, then its 12-month trend */}
+      {showSteps ? (
+      <section id="detail" data-tour="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
+        <h2 className="text-sm font-semibold text-gray-300">Daily Steps · {monthName(month)}</h2>
+
+        <dl className="grid grid-cols-3 gap-2 text-center">
+          <div><dt className="text-[11px] text-gray-500">Daily Avg</dt><dd className="tabular font-semibold">{stepAvg != null ? stepAvg.toLocaleString("en-US") : "—"}</dd></div>
+          <div><dt className="text-[11px] text-gray-500">Best Day</dt><dd className="tabular font-semibold">{stepBest ? stepBest.steps.toLocaleString("en-US") : "—"}</dd></div>
+          <div><dt className="text-[11px] text-gray-500">Total</dt><dd className="tabular font-semibold">{stepTotal != null ? stepTotal.toLocaleString("en-US") : "—"}</dd></div>
+        </dl>
+        {stepDays.length > 0 && (
+          <p className="-mt-2 text-center text-[11px] text-gray-500">
+            {plural(stepDays.length, "day")} recorded{stepDays.length < monthDays.length && <> of {monthDays.length}</>} · from {stepSource}
+          </p>
+        )}
+
+        {stepDays.length === 0 ? (
+          <p className="text-sm text-gray-500">No steps from Apple Health in {monthName(month)}.</p>
+        ) : (
+          <ul className="-mx-1 divide-y divide-gray-800">
+            {[...monthDays].reverse().map((d) => {
+              const n = stepByDay.get(d);
+              return (
+                <li key={d} className="grid grid-cols-[6.5rem_1fr_4.5rem] items-center gap-3 px-1 py-2 text-sm">
+                  <span className="text-xs text-gray-400">{d === today ? "Today" : shortDay(d)}</span>
+                  <span className="h-2 rounded-full bg-gray-800">
+                    {n != null && <span className="block h-2 rounded-full bg-accent-500" style={{ width: `${Math.max(2, (n / stepMax) * 100)}%` }} />}
+                  </span>
+                  <span className={`tabular text-right ${n != null ? "font-semibold" : "text-xs text-gray-600"}`}>{n != null ? n.toLocaleString("en-US") : "No data"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="border-t border-gray-800 pt-3">
+          <p className="mb-3 text-xs text-gray-500">
+            Daily average, last 12 months · <span className="tabular text-base font-semibold text-gray-200">{stepTrend[11].v != null ? stepTrend[11].v.toLocaleString("en-US") : "—"}</span> in {monthName(month, "short")}
+          </p>
+          <div className="flex h-28 items-end gap-1.5">
+            {stepTrend.map(({ m, v }) => (
+              <Link key={m} href={href(m)} scroll={false} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" style={{ minHeight: 0 }} title={`${monthName(m, "short", true)}: ${v != null ? v.toLocaleString("en-US") : "no data"}`}>
+                {v != null && (
+                  <span className={`w-full rounded-md bg-accent-500 ${m === month ? "" : "opacity-45 group-hover:opacity-80"}`} style={{ height: `${Math.max(4, (v / stepTrendMax) * 100)}%` }} />
+                )}
+                <span className={`text-[10px] ${m === month ? "font-semibold text-white" : "text-gray-600"}`}>{monthName(m, "narrow")}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+      ) : (
       <section id="detail" data-tour="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className={`text-sm font-semibold ${META[metric].text}`}>{metric === "other" ? "Walk & Other" : META[metric].label} · {monthName(month)}</h2>
@@ -335,6 +402,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
           </div>
         </div>
       </section>
+      )}
 
       {/* Year to date */}
       <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4" data-tour="year">
@@ -360,7 +428,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       </section>
       <PageTour id="stats" steps={[
         { target: "month", title: "Pick a Month", body: "Use the arrows to move between months. Everything below follows the month you pick." },
-        { target: "tiles", title: "Totals by Sport", body: "Distance, time and sessions for swim, bike, run, strength and more. Tap a tile to see its workouts and trend below." },
+        { target: "tiles", title: "Totals by Sport", body: "Distance, time and sessions for swim, bike, run, strength and more. Tap a tile, steps included, to see the details and trend below." },
         { target: "health", title: "Health", body: "Sleep, resting heart rate, HRV, VO₂ max and weight from Apple Health, shown next to your training." },
         { target: "detail", title: "The Details", body: "Every workout for the sport you picked this month, then a 12-month trend. Tap a bar to jump to that month." },
         { target: "year", title: "Year So Far", body: "Your running totals for the year." },
