@@ -271,7 +271,7 @@ export default function CardioSessionPage() {
             onClick={() => setType(c.type)}
             className={`flex flex-col items-center gap-1 rounded-xl border py-3 text-xs font-semibold transition-colors ${
               type === c.type
-                ? "border-orange-500 bg-orange-500/10 text-on-color"
+                ? "border-orange-500 bg-orange-500/10 text-white"
                 : "border-gray-700 bg-gray-900 text-gray-400 hover:border-gray-500"
             }`}
           >
@@ -418,7 +418,7 @@ export default function CardioSessionPage() {
                     <div className="grid grid-cols-2 gap-1">
                       {(["miles", "km"] as const).map((u) => (
                         <button key={u} onClick={() => setRunUnit(u)}
-                          className={`rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${runUnit === u ? "border-orange-500 bg-orange-500/10 text-on-color" : "border-gray-700 text-gray-400"}`}>
+                          className={`rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${runUnit === u ? "border-orange-500 bg-orange-500/10 text-white" : "border-gray-700 text-gray-400"}`}>
                           {u}
                         </button>
                       ))}
@@ -429,7 +429,7 @@ export default function CardioSessionPage() {
                     <div className="grid grid-cols-4 gap-1">
                       {TERRAINS.map((t) => (
                         <button key={t} onClick={() => setRunTerrain(t)}
-                          className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${runTerrain === t ? "border-orange-500 bg-orange-500/10 text-on-color" : "border-gray-700 text-gray-400"}`}>
+                          className={`rounded-xl border py-2 text-xs font-semibold transition-colors ${runTerrain === t ? "border-orange-500 bg-orange-500/10 text-white" : "border-gray-700 text-gray-400"}`}>
                           {t}
                         </button>
                       ))}
@@ -456,7 +456,7 @@ export default function CardioSessionPage() {
                 <div className="grid grid-cols-2 gap-2 mb-3">
                   {(["indoor", "outdoor"] as const).map((bt) => (
                     <button key={bt} onClick={() => setBikeType(bt)}
-                      className={`rounded-xl border py-2 text-sm font-semibold capitalize transition-colors ${bikeType === bt ? "border-orange-500 bg-orange-500/10 text-on-color" : "border-gray-700 text-gray-400"}`}>
+                      className={`rounded-xl border py-2 text-sm font-semibold capitalize transition-colors ${bikeType === bt ? "border-orange-500 bg-orange-500/10 text-white" : "border-gray-700 text-gray-400"}`}>
                       {bt}
                     </button>
                   ))}
@@ -485,7 +485,7 @@ export default function CardioSessionPage() {
                 <div className="grid grid-cols-2 gap-2 mb-4">
                   {(["yards", "meters"] as const).map((u) => (
                     <button key={u} onClick={() => setSwimUnit(u)}
-                      className={`rounded-xl border py-2 text-sm font-semibold capitalize transition-colors ${swimUnit === u ? "border-orange-500 bg-orange-500/10 text-on-color" : "border-gray-700 text-gray-400"}`}>
+                      className={`rounded-xl border py-2 text-sm font-semibold capitalize transition-colors ${swimUnit === u ? "border-orange-500 bg-orange-500/10 text-white" : "border-gray-700 text-gray-400"}`}>
                       {u}
                     </button>
                   ))}

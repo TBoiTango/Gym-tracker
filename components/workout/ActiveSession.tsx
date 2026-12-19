@@ -830,7 +830,7 @@ export default function ActiveSession({ sessionId, planDay, existingLogs }: Prop
                     onClick={() => setAddPosition(opt.val)}
                     className={`rounded-xl border p-3 text-left transition-colors ${
                       addPosition === opt.val
-                        ? "border-orange-500 bg-orange-500/10 text-on-color"
+                        ? "border-orange-500 bg-orange-500/10 text-white"
                         : "border-gray-700 bg-gray-800 text-gray-400"
                     }`}
                   >

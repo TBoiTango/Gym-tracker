@@ -260,7 +260,7 @@ export default function FreeSessionPage() {
                 {DURATIONS.map((d) => (
                   <button key={d.value} onClick={() => setDuration(d.value)}
                     className={`rounded-xl border p-3 text-center transition-colors ${
-                      duration === d.value ? "border-orange-500 bg-orange-500/10 text-on-color" : "border-gray-700 bg-gray-900 text-gray-400 hover:border-gray-500"
+                      duration === d.value ? "border-orange-500 bg-orange-500/10 text-white" : "border-gray-700 bg-gray-900 text-gray-400 hover:border-gray-500"
                     }`}>
                     <p className="font-bold text-sm">{d.label}</p>
                   </button>
