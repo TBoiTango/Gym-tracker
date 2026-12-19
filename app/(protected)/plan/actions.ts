@@ -8,6 +8,7 @@ import { createServerClient } from "@/lib/supabase/server";
 import { getTemplate } from "@/lib/templates/la-quinta-2027";
 import { extendPlanRows } from "@/lib/templates/build";
 import { templateWeeksStatus } from "@/lib/plan/server";
+import { insertExtraWeeks } from "@/lib/plan/extend";
 import { addDays, daysBetween, isValidISODate, mondayOf, todayIn } from "@/lib/plan/dates";
 import { adaptWorkout, blockLength, overlaps, parseBlock, snapshot, type BlockSettings, type Snapshot } from "@/lib/plan/blocks";
 import { milesToMetres } from "@/lib/units";
@@ -418,39 +419,7 @@ export async function addTemplateWeeks(planId: string) {
   if (!last?.[0]) return back("error=plan");
   const rows = extendPlanRows(template, status.have, last[0].scheduled_date as string);
 
-  const { data: blockData } = await supabase.from("plan_blocks").select("*").eq("plan_id", planId);
-  const blocks = (blockData ?? []) as (BlockSettings & { id: string; push_days: number; removed: unknown[] | null })[];
-  const removedBy = new Map<string, unknown[]>();
-  const workouts: Record<string, unknown>[] = [];
-  for (const w of rows.workouts) {
-    const row: Record<string, unknown> = { ...w, plan_id: planId, user_id: user.id };
-    const b = blocks.find((x) => x.start_date <= w.scheduled_date && w.scheduled_date <= x.end_date);
-    if (b && b.kind === "off" && !b.push_days) {
-      removedBy.set(b.id, [...(removedBy.get(b.id) ?? []), { ...row, id: crypto.randomUUID(), status: "planned" }]);
-      continue;
-    }
-    if (b && b.kind !== "off") {
-      const before = snapshot(w as unknown as Snapshot);
-      Object.assign(row, adaptWorkout(before, b), { block_id: b.id, before_block: before });
-    }
-    workouts.push(row);
-  }
-
-  const { error: e1 } = await supabase.from("plan_weeks").upsert(
-    rows.weeks.map((wk) => ({ ...wk, plan_id: planId, user_id: user.id })),
-    { onConflict: "plan_id,week_number", ignoreDuplicates: true },
-  );
-  if (e1) return back(`error=${encodeURIComponent(e1.message)}`);
-  for (let i = 0; i < workouts.length; i += 200) {
-    const { error } = await supabase.from("planned_workouts").insert(workouts.slice(i, i + 200));
-    if (error) {
-      await supabase.from("planned_workouts").delete().eq("plan_id", planId).gt("plan_week", status.have).eq("status", "planned");
-      return back(`error=${encodeURIComponent(error.message)}`);
-    }
-  }
-  for (const [id, extra] of Array.from(removedBy)) {
-    const b = blocks.find((x) => x.id === id)!;
-    await supabase.from("plan_blocks").update({ removed: [...(b.removed ?? []), ...extra] }).eq("id", id);
-  }
+  const res = await insertExtraWeeks(supabase, user.id, planId, rows, { claim: false });
+  if ("error" in res) return back(`error=${encodeURIComponent(res.error)}`);
   done(`/plan/settings?saved=weeks&n=${rows.weeks.length}`);
 }

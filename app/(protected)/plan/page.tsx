@@ -6,6 +6,7 @@ import {
   addDays, addMonths, currentTrainingWeek, daysBetween, firstOfMonth, formatDay,
   isValidISODate, mondayOf, parseISODate, type ISODate,
 } from "@/lib/plan/dates";
+import { ensureHybridWeeks } from "@/lib/plan/extend";
 import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatMinutes } from "@/lib/plan/format";
 import { disciplineStyle } from "@/lib/disciplines";
@@ -21,6 +22,8 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
 
   const plan = await getActivePlan(supabase, user.id);
   if (!plan) return <NoPlan />;
+  // Just Hybrid has no end: keep it filled a couple of months ahead.
+  await ensureHybridWeeks(supabase, user.id, plan, today, units);
 
   const view: View = searchParams.view === "month" || searchParams.view === "phases" ? searchParams.view : "week";
   // Before the plan starts, open on week 1 instead of an empty current week.
@@ -364,6 +367,10 @@ function NoPlan() {
         </span>
       </Link>
 
+      <Link href="/plan/choose/hybrid" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
+        <span className="font-semibold">Just Hybrid</span>
+        <span className="block text-xs text-gray-500">HYROX- or CrossFit-style training with no race or event. It keeps going with no end date.</span>
+      </Link>
 
       <Link href="/plan/import" className="block rounded-2xl border border-gray-800 p-4 text-sm text-gray-300 hover:border-gray-600">
         <span className="font-semibold">Import a Plan File</span>
