@@ -1,7 +1,27 @@
 // Turns a template into database rows for one athlete, anchored at a start date.
 import { addDays, mondayOf, type ISODate } from "@/lib/plan/dates";
 import { titleCase } from "@/lib/text";
-import type { PlanTemplate } from "./types";
+import type { PlanTemplate, TemplateWorkout } from "./types";
+
+/** One template workout as a planned_workouts row. `sort` is its place in the template week. */
+export function workoutRow(wo: TemplateWorkout, sort: number, week: number, date: ISODate, tc: (s: string) => string = titleCase) {
+  return {
+    plan_week: week,
+    scheduled_date: date,
+    original_date: date,
+    discipline: wo.discipline,
+    title: tc(wo.title),
+    instructions: wo.instructions ?? null,
+    duration_s: wo.duration_min != null ? wo.duration_min * 60 : null,
+    distance_m: wo.distance_m ?? null,
+    intensity: wo.intensity ?? null,
+    environment: wo.environment ?? null,
+    required: wo.required,
+    steps: wo.steps ?? null,
+    sort,
+  };
+}
+export type WorkoutInsert = ReturnType<typeof workoutRow>;
 
 /**
  * Workout names, week labels and phase names from built-in templates are put
@@ -18,21 +38,7 @@ export function buildPlanRows(t: PlanTemplate, startDate: ISODate, opts: { title
       .map((wo, i) => ({ wo, i, date: addDays(weekOneMonday, (w.week - 1) * 7 + wo.day) }))
       // Workouts that would fall before the chosen start date are dropped, not squeezed in.
       .filter(({ date }) => date >= startDate)
-      .map(({ wo, i, date }) => ({
-        plan_week: w.week,
-        scheduled_date: date,
-        original_date: date,
-        discipline: wo.discipline,
-        title: tc(wo.title),
-        instructions: wo.instructions ?? null,
-        duration_s: wo.duration_min != null ? wo.duration_min * 60 : null,
-        distance_m: wo.distance_m ?? null,
-        intensity: wo.intensity ?? null,
-        environment: wo.environment ?? null,
-        required: wo.required,
-        steps: wo.steps ?? null,
-        sort: i,
-      }))
+      .map(({ wo, i, date }) => workoutRow(wo, i, w.week, date, tc))
   );
 
   return {

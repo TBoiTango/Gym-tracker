@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getActivePlan, getContext, templateWeeksStatus } from "@/lib/plan/server";
 import { currentTrainingWeek, formatDay, isValidISODate, mondayOf } from "@/lib/plan/dates";
 import { addTemplateWeeks, archivePlan, repeatWeek, setCurrentWeek, setPlanPaused, shiftPlan, updatePlanSettings } from "../actions";
+import { parseLeveled } from "@/lib/plan/level";
+import { LEVEL_LABEL } from "@/lib/templates/catalog";
 import BackLink from "@/components/shell/BackLink";
 
 const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-white";
@@ -19,6 +21,7 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
 
   const week = currentTrainingWeek(plan, ctx.today);
   const grow = await templateWeeksStatus(ctx.supabase, plan);
+  const leveled = parseLeveled(plan.template_key);
   const weekStart = mondayOf(isValidISODate(searchParams.week) ? searchParams.week : ctx.today);
 
   return (
@@ -70,6 +73,16 @@ export default async function PlanSettingsPage({ searchParams }: { searchParams:
         </label>
         <button className={primary}>Save Plan Details</button>
       </form>
+
+      {leveled && (
+        <section className={card}>
+          <div>
+            <p className="font-semibold">Level: {LEVEL_LABEL[leveled.level]}</p>
+            <p className="text-sm text-gray-400">Too easy or too much? Switch the rest of the plan to another level. You&apos;ll see what changes before anything is saved.</p>
+          </div>
+          <Link href="/plan/level" className={secondary + " block text-center"}>Change Level</Link>
+        </section>
+      )}
 
       <form action={setCurrentWeek.bind(null, plan.id)} className={card}>
         <div>

@@ -95,9 +95,11 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <label className="block space-y-2 rounded-xl border border-gray-800 p-3">
               <span className="flex items-center gap-2 text-sm">
                 <input type="radio" name="mode" value="race" defaultChecked className="accent-accent-500" />
-                I have a race
+                I Have a Race
               </span>
-              <input name="race_name" placeholder={`Race name (optional), e.g. ${plan.raceName}`} maxLength={80} className={input} />
+              <span className="block text-xs font-medium text-gray-300">Race Name (Optional)</span>
+              <input name="race_name" placeholder={`e.g. ${plan.raceName}`} maxLength={80} className={input} aria-label="Race name" />
+              <span className="block pt-1 text-xs font-medium text-gray-300">Race Date</span>
               <input type="date" name="race_date" defaultValue={defaultRace} min={earliest} className={input} aria-label="Race date" />
               <span className="block text-xs text-gray-500">
                 The plan starts {plan.weeks} weeks before. If the race is sooner, the earliest weeks are left out and you start today.
@@ -111,8 +113,9 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <label className="block space-y-2 rounded-xl border border-gray-800 p-3">
               <span className="flex items-center gap-2 text-sm">
                 <input type="radio" name="mode" value="start" className="accent-accent-500" />
-                No race yet: start on
+                No Race Yet
               </span>
+              <span className="block text-xs font-medium text-gray-300">Start Date</span>
               <input type="date" name="start_date" defaultValue={addDays(mondayOf(ctx.today), 7)} min={ctx.today} className={input} aria-label="Start date" />
               <span className="block text-xs text-gray-500">The last day becomes a goal event: a time trial or any race you find.</span>
             </label>
@@ -122,10 +125,10 @@ export default async function ChoosePlanDetail({ params, searchParams }: {
             <span className="mb-1 block text-sm font-medium text-gray-300">Taper</span>
             <select name="taper" defaultValue={String(plan.taper)} className={input}>
               {TAPER_CHOICES.filter((t) => t <= plan.weeks - 3).map((t) => (
-                <option key={t} value={t}>{t === 1 ? "Race Week Only" : `${t} weeks, race week included`}{t === plan.taper ? " (recommended)" : ""}</option>
+                <option key={t} value={t}>{t === 1 ? "Race Week Only" : `${t} Weeks`}{t === plan.taper ? " (Recommended)" : ""}</option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-gray-500">How long training eases off before the race.</span>
+            <span className="mt-1 block text-xs text-gray-500">How long training eases off before the race, race week included.</span>
           </label>
 
           {plan.strengthOptional ? (

@@ -6,7 +6,7 @@
 import type { createServerClient } from "@/lib/supabase/server";
 import { addDays, currentTrainingWeek, mondayOf, type ISODate } from "./dates";
 import { adaptWorkout, snapshot, type BlockSettings, type Snapshot } from "./blocks";
-import { extendPlanRows } from "@/lib/templates/build";
+import { extendPlanRows, type WorkoutInsert } from "@/lib/templates/build";
 import type { PlanRow } from "./server";
 import {
   HYBRID_AHEAD, HYBRID_CYCLE, hybridTemplate, parseHybridKey,
@@ -15,6 +15,32 @@ import type { Units } from "@/lib/templates/catalog/common";
 
 type Supa = ReturnType<typeof createServerClient>;
 type Rows = ReturnType<typeof extendPlanRows> & { phases?: Record<string, unknown>[] };
+
+export type PlanBlockRow = BlockSettings & { id: string; push_days: number; removed: unknown[] | null };
+
+/**
+ * New plan workouts with the athlete's blocks applied, as if the blocks had
+ * been added after them: adapted in lighter and modified blocks, set aside
+ * (to restore later) in time off.
+ */
+export function applyBlocks(rows: WorkoutInsert[], blocks: PlanBlockRow[], planId: string, userId: string) {
+  const workouts: Record<string, unknown>[] = [];
+  const removedBy = new Map<string, unknown[]>();
+  for (const w of rows) {
+    const row: Record<string, unknown> = { ...w, plan_id: planId, user_id: userId };
+    const b = blocks.find((x) => x.start_date <= w.scheduled_date && w.scheduled_date <= x.end_date);
+    if (b && b.kind === "off" && !b.push_days) {
+      removedBy.set(b.id, [...(removedBy.get(b.id) ?? []), { ...row, id: crypto.randomUUID(), status: "planned" }]);
+      continue;
+    }
+    if (b && b.kind !== "off") {
+      const before = snapshot(w as unknown as Snapshot);
+      Object.assign(row, adaptWorkout(before, b), { block_id: b.id, before_block: before });
+    }
+    workouts.push(row);
+  }
+  return { workouts, removedBy };
+}
 
 export async function insertExtraWeeks(
   supabase: Supa, userId: string, planId: string, rows: Rows, opts: { notBefore?: ISODate; claim?: boolean } = {},
@@ -29,24 +55,11 @@ export async function insertExtraWeeks(
   if (!mine.size) return { added: 0 };
 
   const { data: blockData } = await supabase.from("plan_blocks").select("*").eq("plan_id", planId);
-  const blocks = (blockData ?? []) as (BlockSettings & { id: string; push_days: number; removed: unknown[] | null })[];
-  const removedBy = new Map<string, unknown[]>();
-  const workouts: Record<string, unknown>[] = [];
-  for (const w of rows.workouts) {
-    if (!mine.has(w.plan_week)) continue;
-    if (opts.notBefore && w.scheduled_date < opts.notBefore) continue;
-    const row: Record<string, unknown> = { ...w, plan_id: planId, user_id: userId };
-    const b = blocks.find((x) => x.start_date <= w.scheduled_date && w.scheduled_date <= x.end_date);
-    if (b && b.kind === "off" && !b.push_days) {
-      removedBy.set(b.id, [...(removedBy.get(b.id) ?? []), { ...row, id: crypto.randomUUID(), status: "planned" }]);
-      continue;
-    }
-    if (b && b.kind !== "off") {
-      const before = snapshot(w as unknown as Snapshot);
-      Object.assign(row, adaptWorkout(before, b), { block_id: b.id, before_block: before });
-    }
-    workouts.push(row);
-  }
+  const blocks = (blockData ?? []) as PlanBlockRow[];
+  const { workouts, removedBy } = applyBlocks(
+    rows.workouts.filter((w) => mine.has(w.plan_week) && !(opts.notBefore && w.scheduled_date < opts.notBefore)),
+    blocks, planId, userId,
+  );
 
   const lowest = Math.min(...Array.from(mine));
   for (let i = 0; i < workouts.length; i += 200) {

@@ -77,6 +77,21 @@ button, a {
 /* Numbers line up in stats and timers */
 .tabular { font-variant-numeric: tabular-nums; }
 
+/* iPhone draws date and time boxes at their own width, wider than the card they
+   sit in, with the value centred. Make them behave like the other fields. */
+input[type="date"], input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+
 /* Page tour: the highlighted element draws its own outline and dims the rest
    of the screen, so the outline can never drift off it. */
 [data-tour-active] {

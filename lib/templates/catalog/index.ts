@@ -78,6 +78,31 @@ export function planWeeks(p: CatalogPlan, c: Pick<Choice, "level" | "strength" |
   });
 }
 
+/**
+ * The plan's weeks fitted to `total` weeks: too few leaves out the earliest,
+ * too many repeats the opening base block in front. Numbered from 1.
+ * `raceName` null means no race: the last workout is a goal event instead.
+ */
+export function fittedWeeks(p: CatalogPlan, c: Pick<Choice, "level" | "strength" | "units" | "taper">, total: number, raceDay: number, raceName: string | null): TemplateWeek[] {
+  let weeks = planWeeks(p, c, raceDay, raceName ?? "Goal event");
+  if (raceName === null) {
+    const last = weeks[weeks.length - 1];
+    last.workouts = last.workouts.map((w) => (w.title.startsWith("Race day:") ? { ...w, title: `Goal event: ${p.name} time trial or race` } : w));
+  }
+  const extra = total - weeks.length;
+  if (extra > 0) {
+    const block = weeks.slice(0, Math.max(1, Math.min(4, weeks.length - taperOf(p, c))));
+    const lead = Array.from({ length: extra }, (_, i) => {
+      const w = block[i % block.length];
+      return { ...w, label: w.is_recovery ? "Lighter week" : "Base" };
+    });
+    weeks = [...lead, ...weeks];
+  } else if (extra < 0) {
+    weeks = weeks.slice(-extra);
+  }
+  return weeks.map((w, i) => ({ ...w, week: i + 1 }));
+}
+
 const PHASE_LABEL = { base: "Base", build: "Build", peak: "Peak", taper: "Taper", race: "Race week" } as const;
 
 /** Weekly training minutes: planned durations; estimates where there are none (swims 2¼ min/100 m, runs 10 min/mile). */
@@ -106,13 +131,6 @@ export function generate(p: CatalogPlan, c: Choice): Generated | { error: string
     return { error: "Pick a race date or a start date." };
   }
 
-  let weeks = planWeeks(p, c, raceDay, race?.name ?? "Goal event");
-  if (!race) {
-    // No race: the last workout is a goal event / time trial.
-    const last = weeks[weeks.length - 1];
-    last.workouts = last.workouts.map((w) => (w.title.startsWith("Race day:") ? { ...w, title: `Goal event: ${p.name} time trial or race` } : w));
-  }
-
   // Race sooner than the full plan: leave out the earliest weeks and start now.
   const taper = taperOf(p, c);
   let start: ISODate = c.startDate ?? weekOne;
@@ -127,21 +145,15 @@ export function generate(p: CatalogPlan, c: Choice): Generated | { error: string
     if (extra > MAX_EXTRA_WEEKS) {
       return { error: `That start date is ${extra} weeks earlier than this plan needs. Pick a start within ${MAX_EXTRA_WEEKS} weeks of ${weekOne}.` };
     }
-    const block = weeks.slice(0, Math.max(1, Math.min(4, weeks.length - taper)));
-    const lead = Array.from({ length: extra }, (_, i) => {
-      const w = block[i % block.length];
-      return { ...w, label: w.is_recovery ? "Lighter week" : "Base" };
-    });
-    weeks = [...lead, ...weeks].map((w, i) => ({ ...w, week: i + 1 }));
     weekOne = firstMonday;
   } else if (weekOne < firstMonday) {
     skipped = daysBetween(weekOne, firstMonday) / 7;
     if (p.weeks - skipped < taper + 3) {
       return { error: `That leaves only ${p.weeks - skipped} weeks before the race. This plan needs at least ${taper + 3}; pick an earlier start, a later race or a shorter plan.` };
     }
-    weeks = weeks.slice(skipped).map((w, i) => ({ ...w, week: i + 1 }));
     weekOne = firstMonday;
   }
+  const weeks = fittedWeeks(p, c, p.weeks + extra - skipped, raceDay, race?.name ?? null);
   if (race) start = c.startDate && c.startDate > weekOne ? c.startDate : weekOne;
   if (start < c.today) start = c.today;
 
