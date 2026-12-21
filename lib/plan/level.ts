@@ -43,14 +43,18 @@ type Slot = { week: number; monday: ISODate };
 function findSlots(rows: ExistingWorkout[], old: TemplateWeek[]): Slot[] {
   const slots: Slot[] = [];
   for (const wk of old) {
-    const votes = new Map<ISODate, number>();
-    for (const r of rows) {
-      if (r.plan_week !== wk.week) continue;
+    const mine = rows.filter((r) => r.plan_week === wk.week);
+    const count = (monday: (r: ExistingWorkout) => ISODate) => {
+      const votes = new Map<ISODate, number>();
+      for (const r of mine) votes.set(monday(r), (votes.get(monday(r)) ?? 0) + 1);
+      return Array.from(votes).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    };
+    let ranked = count((r) => {
       const t = wk.workouts[r.sort];
-      const monday = t ? addDays(r.scheduled_date, -t.day) : mondayOf(r.scheduled_date);
-      votes.set(monday, (votes.get(monday) ?? 0) + 1);
-    }
-    const ranked = Array.from(votes).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      return t ? addDays(r.scheduled_date, -t.day) : mondayOf(r.scheduled_date);
+    });
+    // The athlete rearranged most of this week, so days say little: go by calendar week.
+    if (ranked.length && ranked[0][1] * 2 < mine.length) ranked = count((r) => mondayOf(r.scheduled_date));
     if (!ranked.length) continue;
     const [top, n] = ranked[0];
     slots.push({ week: wk.week, monday: top });

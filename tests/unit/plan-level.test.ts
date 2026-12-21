@@ -77,6 +77,18 @@ describe("changing a plan's level", () => {
     expect(r2.removeIds).toHaveLength(repeated.filter((w) => w.scheduled_date >= wk3).length);
   });
 
+  it("finds a week whose workouts were nearly all dragged to other days", () => {
+    const { input } = saved("tri-703", "beginner", { startDate: CREATED });
+    const wk3 = addDays(CREATED, 14);
+    const to = [0, 3, 4, 2, 1, 6, 5]; // only Monday's workout stays put
+    const seen = [0];
+    const workouts = input.workouts.map((w) => (w.plan_week === 3 ? { ...w, scheduled_date: addDays(wk3, to[seen[0]++]) } : w));
+    const r = ok({ ...input, workouts, today: addDays(CREATED, 9) });
+    expect(r.from).toBe(wk3);
+    expect(slim(r.rows)).toEqual(slim(ok({ ...input, today: addDays(CREATED, 9) }).rows));
+    expect(r.removeIds).toHaveLength(workouts.filter((w) => w.scheduled_date >= wk3).length);
+  });
+
   it("keeps finished and self-added workouts, and doesn't repeat one done early", () => {
     const { input } = saved("run-marathon", "beginner", { startDate: CREATED });
     const early = input.workouts.find((w) => w.plan_week === 3 && w.discipline === "run")!;

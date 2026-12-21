@@ -10,7 +10,8 @@ import { ensureHybridWeeks } from "@/lib/plan/extend";
 import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
 import { formatMinutes } from "@/lib/plan/format";
 import { disciplineStyle } from "@/lib/disciplines";
-import WorkoutRow from "@/components/plan/WorkoutRow";
+import WeekDays from "@/components/plan/WeekDays";
+import { moveWorkoutToDay } from "./actions";
 import PageTour from "@/components/shell/PageTour";
 
 type Supa = NonNullable<Awaited<ReturnType<typeof getContext>>>["supabase"];
@@ -124,6 +125,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
         { target: "week-nav", title: "Move Between Weeks", body: "Use the arrows to look ahead or back. The plan week and its label, such as a lighter recovery week, show under the dates." },
         { target: "week-stats", title: "This Week", body: "How many required sessions you have done, and the total time planned." },
         { target: "workout", title: "Open a Workout", body: "Tap any workout to see what to do. From there you can start or log it, edit it, move it to another day, or mark it done or skipped." },
+        { target: "drag", title: "Rearrange Your Week", body: "Hold this handle and slide the workout to another day. Tap Undo if you change your mind." },
         { target: "add", title: "Add Your Own", body: "Add a workout to any day, such as a group ride or an extra swim." },
         { target: "plan-buttons", title: "Blocks and Plan Settings", body: "Blocks: add time off for travel or illness, or a lighter stretch, and the plan adjusts. Plan Settings: change the race date, push the plan back, repeat a week, export or archive the plan." },
       ]} />
@@ -189,29 +191,7 @@ async function WeekView({ supabase, planId, anchor, today, units, userId }: { su
         </Link>
       ))}
 
-      <ol className="space-y-3">
-        {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day, di) => {
-          const list = workouts.filter((w) => w.scheduled_date === day);
-          const firstWithWorkout = workouts.length > 0 && workouts[0].scheduled_date === day;
-          const isToday = day === today;
-          return (
-            <li key={day} id={day}>
-              <div className="mb-1.5 flex items-center justify-between" data-tour={di === 0 ? "add" : undefined}>
-                <p className={`text-xs font-semibold uppercase tracking-wider ${isToday ? "text-white" : "text-gray-500"}`}>
-                  {formatDay(day, { weekday: "long", month: "short", day: "numeric" })}
-                  {isToday && <span className="ml-2 rounded-full bg-accent-500 px-2 py-0.5 text-[10px] text-on-color">Today</span>}
-                </p>
-                <Link href={`/plan/new?date=${day}`} className="text-xs text-gray-500 hover:text-gray-300" aria-label={`Add workout on ${day}`}>+ Add</Link>
-              </div>
-              {list.length ? (
-                <div className="space-y-2" data-tour={firstWithWorkout ? "workout" : undefined}>{list.map((w) => <WorkoutRow key={w.id} w={w} units={units} />)}</div>
-              ) : (
-                <p className="rounded-xl border border-dashed border-gray-800 px-3 py-2.5 text-xs text-gray-500">Rest day</p>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <WeekDays key={monday} days={Array.from({ length: 7 }, (_, i) => addDays(monday, i))} workouts={workouts} today={today} units={units} move={moveWorkoutToDay} />
 
       {workouts.length > 0 && (
         <p className="text-center text-xs text-gray-500">

@@ -171,6 +171,25 @@ export async function moveWorkout(id: string, formData: FormData) {
   done(`/plan/workout/${id}`);
 }
 
+/** Week view: a workout was dragged to another day. Reports back instead of navigating. */
+export async function moveWorkoutToDay(id: string, to: string): Promise<{ error?: string }> {
+  const { supabase, user } = await auth();
+  if (!isValidISODate(to)) return { error: "Pick a valid date." };
+  const { data: w } = await supabase.from("planned_workouts").select("scheduled_date, status").eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (!w) return { error: "That workout isn't on your plan any more. Refresh to see the latest." };
+  if (w.status !== "planned") return { error: "Finished workouts stay on the day they were done." };
+  if (w.scheduled_date !== to) {
+    // Only while still planned, in case it was finished on another device meanwhile.
+    const { data: saved, error } = await supabase.from("planned_workouts").update({ scheduled_date: to, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("user_id", user.id).eq("status", "planned").select("id").maybeSingle();
+    if (error || !saved) return { error: "Couldn't save the move. Try again." };
+    await logEvent(supabase, user.id, id, "moved", { from: w.scheduled_date, to });
+  }
+  revalidatePath("/plan", "layout");
+  revalidatePath("/dashboard");
+  return {};
+}
+
 function readTargets(formData: FormData, discipline: string, units: string) {
   const durationMin = num(formData, "duration_min");
   const distance = num(formData, "distance");
