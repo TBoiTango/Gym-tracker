@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
 import { safeNextPath } from "@/lib/next-path";
+import { sendResetEmail } from "@/lib/supabase/reset";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -67,9 +68,7 @@ export default function LoginForm() {
     setError("");
     setLoading(true);
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    const { error } = await sendResetEmail(email.trim(), window.location.origin);
 
     setLoading(false);
     if (error) { setError(error.message); return; }
@@ -85,7 +84,8 @@ export default function LoginForm() {
           <p className="text-white font-semibold">Check Your Email</p>
           <p className="text-sm text-gray-400">
             We sent a password reset link to <span className="text-orange-400">{email}</span>.
-            Click the link in the email to set a new password.
+            Tap the link in the email to set a new password. It works in any browser. Then come back
+            here and sign in.
           </p>
           <button
             onClick={() => { setForgotMode(false); setResetSent(false); }}

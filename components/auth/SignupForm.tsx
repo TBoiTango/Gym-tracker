@@ -69,6 +69,10 @@ export default function SignupForm() {
           If you open it on a different device or app, just sign in afterwards.
         </p>
         <p className="text-xs text-gray-500">Not there after a minute? Check your Spam or Updates folder.</p>
+        <p className="text-xs text-gray-500">
+          Already made an account with this email before? Then no new email comes. Sign in instead, or use
+          Forgot Password on the sign-in page.
+        </p>
         <a href="/login" className="block w-full rounded-xl border border-gray-700 py-3 text-sm font-semibold text-gray-300 hover:border-gray-500">
           Go to Sign In
         </a>

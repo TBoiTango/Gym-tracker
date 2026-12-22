@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
+import { readRecoveryHash } from "@/lib/supabase/reset";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -43,6 +44,18 @@ export default function ResetPasswordPage() {
       }
     };
 
+    // 0. Reset links sent by sendResetEmail carry the session after the #.
+    //    The PKCE client won't read that, so set the session from it here.
+    const fromHash = readRecoveryHash(window.location.hash);
+    if (fromHash) window.history.replaceState(null, "", window.location.pathname);
+    if (fromHash?.kind === "error") {
+      settle("invalid");
+    } else if (fromHash?.kind === "tokens") {
+      supabase.auth
+        .setSession({ access_token: fromHash.access_token, refresh_token: fromHash.refresh_token })
+        .then(({ data, error }) => settle(!error && data.session ? "ready" : "invalid"));
+    }
+
     // 1. Check if a session already exists (covers PKCE flow)
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) settle("ready");
@@ -59,7 +72,7 @@ export default function ResetPasswordPage() {
     // 3. Timeout fallback — if neither of the above resolved within 4 seconds,
     //    the link is likely expired or the redirect URL isn't configured correctly
     //    in the Supabase dashboard. Show a clear error rather than spinning forever.
-    const timeout = setTimeout(() => settle("invalid"), 4000);
+    const timeout = setTimeout(() => settle("invalid"), fromHash ? 10000 : 4000);
 
     return () => {
       subscription.unsubscribe();
@@ -119,7 +132,8 @@ export default function ResetPasswordPage() {
           <div className="text-5xl">⚠️</div>
           <p className="text-white font-semibold">Reset Link Expired or Invalid</p>
           <p className="text-sm text-gray-400">
-            Password reset links expire after 1 hour. Request a new one from the login page.
+            Each reset link works once and expires after 1 hour. Request a new one from the sign-in page and
+            tap only the newest email.
           </p>
           <a
             href="/login"
