@@ -13,6 +13,8 @@ import { disciplineStyle } from "@/lib/disciplines";
 import WeekDays from "@/components/plan/WeekDays";
 import { moveWorkoutToDay } from "./actions";
 import PageTour from "@/components/shell/PageTour";
+import RaceEstimate from "@/components/plan/RaceEstimate";
+import { raceLegsFor } from "@/lib/plan/race-estimate";
 
 type Supa = NonNullable<Awaited<ReturnType<typeof getContext>>>["supabase"];
 type View = "week" | "month" | "phases";
@@ -20,7 +22,7 @@ type View = "week" | "month" | "phases";
 export default async function PlanPage({ searchParams }: { searchParams: { view?: string; d?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
-  const { supabase, user, today, units } = ctx;
+  const { supabase, user, today, tz, units } = ctx;
 
   const plan = await getActivePlan(supabase, user.id);
   if (!plan) return <NoPlan />;
@@ -40,6 +42,9 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
     .eq("plan_id", plan.id).order("start_date");
   const currentPhase = (phases ?? []).find((p) => p.start_date <= today && today <= p.end_date);
   const grow = await templateWeeksStatus(supabase, plan);
+  // Race plans: estimate the finish from paces logged since the plan started.
+  const legs = raceLegsFor(plan.template_key);
+  const showEstimate = legs && !notStarted && (daysToRace === null || daysToRace >= 0);
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
@@ -92,6 +97,10 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
         </div>
       )}
 
+      {showEstimate && (
+        <RaceEstimate supabase={supabase} userId={user.id} legs={legs} start={plan.start_date} today={today} tz={tz} units={units} />
+      )}
+
       {notStarted && view === "week" && mondayOf(anchor) === mondayOf(plan.start_date) && (
         <p className="rounded-xl border border-gray-800 bg-gray-900 px-4 py-3 text-sm text-gray-300">
           Your plan starts {formatDay(plan.start_date, { weekday: "long", month: "short", day: "numeric" })}. Here&apos;s week 1. Tap any workout to see the details; on the day, open it and tap Start or Log.
@@ -121,6 +130,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
 
       <PageTour id="plan" steps={[
         { target: "race", title: "Race Countdown", body: "Days until your race. Change the date in Plan Settings and the plan shifts with it." },
+        { target: "estimate", title: "Finish Estimate", body: "Your race time if the average pace of the swims, rides and runs you've logged since the plan started holds on race day. It updates as you train." },
         { target: "views", title: "Week, Month and Phases", body: "Week shows each day in detail. Month shows the big picture as coloured dots by sport. Phases shows the training blocks your plan moves through." },
         { target: "week-nav", title: "Move Between Weeks", body: "Use the arrows to look ahead or back. The plan week and its label, such as a lighter recovery week, show under the dates." },
         { target: "week-stats", title: "This Week", body: "How many required sessions you have done, and the total time planned." },
