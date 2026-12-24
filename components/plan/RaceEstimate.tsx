@@ -1,6 +1,6 @@
 // Finish estimate card on the Plan tab: each leg of the race at the average
-// pace logged for that sport since the plan was set up or started.
-import { formatDay, todayIn, type ISODate } from "@/lib/plan/dates";
+// pace logged for that sport over the last 30 days.
+import { todayIn, type ISODate } from "@/lib/plan/dates";
 import { disciplineStyle } from "@/lib/disciplines";
 import {
   estimateFinish, formatFinish, formatLegDistance, formatLegPace,
@@ -84,7 +84,7 @@ export default async function RaceEstimate({ supabase, userId, legs, start, toda
         {est.total == null
           ? `Log a ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")} with a distance to see your estimate.`
           : "If your average pace holds on race day."}
-        {" "}Uses workouts since {formatDay(start, { month: "short", day: "numeric" })}
+        {" "}Uses your last 30 days of workouts
         {multi ? ", brick legs included. Transitions not included." : "."}
       </p>
     </section>
