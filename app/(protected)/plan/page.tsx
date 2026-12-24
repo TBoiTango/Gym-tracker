@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   addDays, addMonths, currentTrainingWeek, daysBetween, firstOfMonth, formatDay,
-  isValidISODate, mondayOf, parseISODate, type ISODate,
+  isValidISODate, mondayOf, parseISODate, todayIn, type ISODate,
 } from "@/lib/plan/dates";
 import { ensureHybridWeeks } from "@/lib/plan/extend";
 import { getActivePlan, getContext, templateWeeksStatus, WORKOUT_COLUMNS, type PlannedWorkout } from "@/lib/plan/server";
@@ -42,9 +42,12 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
     .eq("plan_id", plan.id).order("start_date");
   const currentPhase = (phases ?? []).find((p) => p.start_date <= today && today <= p.end_date);
   const grow = await templateWeeksStatus(supabase, plan);
-  // Race plans: estimate the finish from paces logged since the plan started.
+  // Race plans: estimate the finish from paces logged since the plan was set up
+  // (or since it started, if that came first), so it fills in before week 1.
   const legs = raceLegsFor(plan.template_key);
-  const showEstimate = legs && !notStarted && (daysToRace === null || daysToRace >= 0);
+  const createdDay = todayIn(tz, new Date(plan.created_at));
+  const estimateFrom: ISODate = createdDay < plan.start_date ? createdDay : plan.start_date;
+  const showEstimate = legs && (daysToRace === null || daysToRace >= 0);
 
   return (
     <main className="mx-auto max-w-lg space-y-5 px-4 py-6 md:max-w-3xl">
@@ -98,7 +101,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       )}
 
       {showEstimate && (
-        <RaceEstimate supabase={supabase} userId={user.id} legs={legs} start={plan.start_date} today={today} tz={tz} units={units} />
+        <RaceEstimate supabase={supabase} userId={user.id} legs={legs} start={estimateFrom} today={today} tz={tz} units={units} />
       )}
 
       {notStarted && view === "week" && mondayOf(anchor) === mondayOf(plan.start_date) && (
@@ -130,7 +133,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
 
       <PageTour id="plan" steps={[
         { target: "race", title: "Race Countdown", body: "Days until your race. Change the date in Plan Settings and the plan shifts with it." },
-        { target: "estimate", title: "Finish Estimate", body: "Your race time if the average pace of the swims, rides and runs you've logged since the plan started holds on race day. It updates as you train." },
+        { target: "estimate", title: "Finish Estimate", body: "Your race time if the average pace of the swims, rides and runs you've logged since you set up the plan holds on race day. It updates as you train." },
         { target: "views", title: "Week, Month and Phases", body: "Week shows each day in detail. Month shows the big picture as coloured dots by sport. Phases shows the training blocks your plan moves through." },
         { target: "week-nav", title: "Move Between Weeks", body: "Use the arrows to look ahead or back. The plan week and its label, such as a lighter recovery week, show under the dates." },
         { target: "week-stats", title: "This Week", body: "How many required sessions you have done, and the total time planned." },

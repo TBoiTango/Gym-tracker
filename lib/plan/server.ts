@@ -12,6 +12,7 @@ export type PlanRow = {
   race_name: string | null; race_date: ISODate | null; race_date_provisional: boolean;
   status: "active" | "paused" | "archived"; paused_at: string | null;
   week_override: number | null; week_override_from: ISODate | null;
+  created_at: string;
 };
 
 export type PlannedWorkout = {
@@ -23,7 +24,7 @@ export type PlannedWorkout = {
 };
 
 export const PLAN_COLUMNS =
-  "id, name, template_key, start_date, race_name, race_date, race_date_provisional, status, paused_at, week_override, week_override_from";
+  "id, name, template_key, start_date, race_name, race_date, race_date_provisional, status, paused_at, week_override, week_override_from, created_at";
 export const WORKOUT_COLUMNS =
   "id, plan_id, plan_week, scheduled_date, original_date, discipline, title, instructions, duration_s, distance_m, intensity, environment, required, steps, status, completed_activity_id, sort";
 

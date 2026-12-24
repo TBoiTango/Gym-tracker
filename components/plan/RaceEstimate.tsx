@@ -1,5 +1,5 @@
 // Finish estimate card on the Plan tab: each leg of the race at the average
-// pace logged for that sport since the plan started.
+// pace logged for that sport since the plan was set up or started.
 import { formatDay, todayIn, type ISODate } from "@/lib/plan/dates";
 import { disciplineStyle } from "@/lib/disciplines";
 import {
@@ -14,7 +14,7 @@ type Supa = ReturnType<typeof createServerClient>;
 const NOUN: Record<LegSport, [string, string]> = { swim: ["swim", "swims"], bike: ["ride", "rides"], run: ["run", "runs"] };
 const LABEL: Record<LegSport, string> = { swim: "Swim", bike: "Bike", run: "Run" };
 
-/** Swims, rides and runs (and brick legs) logged from the plan's start through today. */
+/** Swims, rides and runs (and brick legs) logged from `from` through today. */
 async function loadEfforts(supabase: Supa, userId: string, from: ISODate, today: ISODate, tz: string): Promise<Effort[]> {
   // A day early so a morning workout west of UTC isn't missed; the local date filter below is exact.
   const since = new Date(`${from}T00:00:00Z`);
