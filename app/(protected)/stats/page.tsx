@@ -265,7 +265,15 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
       <Link href="/health" data-tour="health" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
         <span>
           <span className="block text-sm font-semibold">Health</span>
-          <span className="block text-xs text-gray-500">Sleep, resting heart rate, HRV, VO₂ max and weight, next to your training</span>
+          <span className="block text-xs text-gray-500">Fitness and fatigue, sleep, resting heart rate, HRV, VO₂ max and weight</span>
+        </span>
+        <span className="text-gray-500">→</span>
+      </Link>
+
+      <Link href="/stats/records" data-tour="records" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
+        <span>
+          <span className="block text-sm font-semibold">Personal Records</span>
+          <span className="block text-xs text-gray-500">Longest and fastest swims, rides and runs, and your biggest week</span>
         </span>
         <span className="text-gray-500">→</span>
       </Link>
@@ -430,6 +438,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         { target: "month", title: "Pick a Month", body: "Use the arrows to move between months. Everything below follows the month you pick." },
         { target: "tiles", title: "Totals by Sport", body: "Distance, time and sessions for swim, bike, run, strength and more. Tap a tile, steps included, to see the details and trend below." },
         { target: "health", title: "Health", body: "Sleep, resting heart rate, HRV, VO₂ max and weight from Apple Health, shown next to your training." },
+        { target: "records", title: "Personal Records", body: "Your longest and fastest swims, rides and runs from every workout you have logged." },
         { target: "detail", title: "The Details", body: "Every workout for the sport you picked this month, then a 12-month trend. Tap a bar to jump to that month." },
         { target: "year", title: "Year So Far", body: "Your running totals for the year." },
       ]} />

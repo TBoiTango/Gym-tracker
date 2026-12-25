@@ -4,9 +4,11 @@ import type { Point } from "@/lib/health/metrics";
 import { addDays, type ISODate } from "@/lib/plan/dates";
 
 export default function Sparkline({
-  points, from, to, className = "text-accent-400", height = 36, goal, label,
+  points, from, to, className = "text-accent-400", height = 36, goal, label, gapDays = 2,
 }: {
   points: Point[]; from: ISODate; to: ISODate; className?: string; height?: number; goal?: number | null; label: string;
+  /** Points further apart than this many days are not joined. */
+  gapDays?: number;
 }) {
   if (!points.length) return null;
   const width = 200;
@@ -23,7 +25,7 @@ export default function Sparkline({
   const runs: Point[][] = [];
   for (const p of points) {
     const last = runs.at(-1)?.at(-1);
-    if (last && p.day <= addDays(last.day, 2)) runs.at(-1)!.push(p);
+    if (last && p.day <= addDays(last.day, gapDays)) runs.at(-1)!.push(p);
     else runs.push([p]);
   }
   return (

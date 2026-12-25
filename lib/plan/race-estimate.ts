@@ -1,5 +1,5 @@
-// Finish estimate: if the average pace of each sport logged since the plan
-// started holds on race day, how long would the race take?
+// Finish estimate: if the average pace of each sport logged over the last 30
+// days holds on race day, how long would the race take?
 //
 // Pace is total time ÷ total distance for the sport (not an average of
 // averages), so a long ride counts for more than a short one. A sport with no
@@ -7,6 +7,7 @@
 import { parseLeveled } from "./level";
 import { M_PER_MILE, M_PER_YARD, formatDuration } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
+import { addDays, type ISODate } from "./dates";
 
 export type LegSport = "swim" | "bike" | "run";
 export type RaceLeg = { sport: LegSport; metres: number };
@@ -75,6 +76,28 @@ export function estimateFinish(legs: RaceLeg[], efforts: Effort[]): FinishEstima
   });
   const total = out.every((l) => l.seconds != null) ? out.reduce((t, l) => t + (l.seconds ?? 0), 0) : null;
   return { legs: out, total };
+}
+
+export type DatedEffort = Effort & { day: ISODate };
+export type TrendPoint = { day: ISODate; total: number };
+
+/** Days of workouts each estimate averages over. */
+export const ESTIMATE_WINDOW_DAYS = 30;
+
+/**
+ * The estimate as it stood at the end of each of the last `weeks` weeks
+ * (oldest first), each from the 30 days before that day. Weeks where some leg
+ * had nothing logged are left out rather than shown as a made-up time.
+ */
+export function estimateTrend(legs: RaceLeg[], efforts: DatedEffort[], today: ISODate, weeks = 12): TrendPoint[] {
+  const out: TrendPoint[] = [];
+  for (let k = weeks - 1; k >= 0; k--) {
+    const end = addDays(today, -7 * k);
+    const start = addDays(end, -(ESTIMATE_WINDOW_DAYS - 1));
+    const est = estimateFinish(legs, efforts.filter((e) => e.day >= start && e.day <= end));
+    if (est.total != null) out.push({ day: end, total: est.total });
+  }
+  return out;
 }
 
 // ── Display ──────────────────────────────────────────────────────────────────

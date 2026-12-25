@@ -1,10 +1,12 @@
 // Finish estimate card on the Plan tab: each leg of the race at the average
-// pace logged for that sport over the last 30 days.
-import { todayIn, type ISODate } from "@/lib/plan/dates";
+// pace logged for that sport over the last 30 days, and how that estimate has
+// moved week by week.
+import { addDays, formatDay, todayIn, type ISODate } from "@/lib/plan/dates";
+import Sparkline from "@/components/health/Sparkline";
 import { disciplineStyle } from "@/lib/disciplines";
 import {
-  estimateFinish, formatFinish, formatLegDistance, formatLegPace,
-  type Effort, type LegSport, type RaceLeg,
+  ESTIMATE_WINDOW_DAYS, estimateFinish, estimateTrend, formatFinish, formatLegDistance, formatLegPace,
+  type DatedEffort, type LegSport, type RaceLeg,
 } from "@/lib/plan/race-estimate";
 import type { UnitSystem } from "@/lib/preferences";
 import type { createServerClient } from "@/lib/supabase/server";
@@ -15,7 +17,7 @@ const NOUN: Record<LegSport, [string, string]> = { swim: ["swim", "swims"], bike
 const LABEL: Record<LegSport, string> = { swim: "Swim", bike: "Bike", run: "Run" };
 
 /** Swims, rides and runs (and brick legs) logged from `from` through today. */
-async function loadEfforts(supabase: Supa, userId: string, from: ISODate, today: ISODate, tz: string): Promise<Effort[]> {
+async function loadEfforts(supabase: Supa, userId: string, from: ISODate, today: ISODate, tz: string): Promise<DatedEffort[]> {
   // A day early so a morning workout west of UTC isn't missed; the local date filter below is exact.
   const since = new Date(`${from}T00:00:00Z`);
   since.setUTCDate(since.getUTCDate() - 1);
@@ -25,30 +27,38 @@ async function loadEfforts(supabase: Supa, userId: string, from: ISODate, today:
     .eq("user_id", userId)
     .in("type", ["swim", "bike", "run", "brick"])
     .gte("started_at", since.toISOString());
-  const inPlan = (rows ?? []).filter((a) => {
-    const day = todayIn(tz, new Date(a.started_at));
-    return day >= from && day <= today;
-  });
+  const inRange = (rows ?? [])
+    .map((a) => ({ ...a, day: todayIn(tz, new Date(a.started_at)) }))
+    .filter((a) => a.day >= from && a.day <= today);
 
-  const efforts: Effort[] = inPlan
+  const efforts: DatedEffort[] = inRange
     .filter((a) => a.type !== "brick")
-    .map((a) => ({ sport: a.type, seconds: a.duration_s, metres: a.distance_m == null ? null : Number(a.distance_m) }));
+    .map((a) => ({ day: a.day, sport: a.type, seconds: a.duration_s, metres: a.distance_m == null ? null : Number(a.distance_m) }));
 
-  const bricks = inPlan.filter((a) => a.type === "brick").map((a) => a.id);
-  if (bricks.length) {
+  const brickDay = new Map(inRange.filter((a) => a.type === "brick").map((a) => [a.id, a.day]));
+  if (brickDay.size) {
     const { data: segs } = await supabase
-      .from("activity_segments").select("type, duration_s, distance_m").in("activity_id", bricks);
+      .from("activity_segments").select("activity_id, type, duration_s, distance_m").in("activity_id", Array.from(brickDay.keys()));
     for (const s of segs ?? []) {
-      efforts.push({ sport: s.type, seconds: s.duration_s, metres: s.distance_m == null ? null : Number(s.distance_m) });
+      efforts.push({ day: brickDay.get(s.activity_id)!, sport: s.type, seconds: s.duration_s, metres: s.distance_m == null ? null : Number(s.distance_m) });
     }
   }
   return efforts;
 }
 
-export default async function RaceEstimate({ supabase, userId, legs, start, today, tz, units }: {
-  supabase: Supa; userId: string; legs: RaceLeg[]; start: ISODate; today: ISODate; tz: string; units: UnitSystem;
+const TREND_WEEKS = 12;
+
+export default async function RaceEstimate({ supabase, userId, legs, today, tz, units }: {
+  supabase: Supa; userId: string; legs: RaceLeg[]; today: ISODate; tz: string; units: UnitSystem;
 }) {
-  const est = estimateFinish(legs, await loadEfforts(supabase, userId, start, today, tz));
+  // Enough history for the 30 days behind each of the last 12 weekly points.
+  const windowStart = addDays(today, -(ESTIMATE_WINDOW_DAYS - 1));
+  const efforts = await loadEfforts(supabase, userId, addDays(windowStart, -7 * (TREND_WEEKS - 1)), today, tz);
+  const est = estimateFinish(legs, efforts.filter((e) => e.day >= windowStart));
+  const trend = estimateTrend(legs, efforts, today, TREND_WEEKS);
+  const first = trend[0];
+  const change = trend.length >= 2 && est.total != null ? est.total - first.total : null;
+  const changeMin = change == null ? 0 : Math.round(Math.abs(change) / 60);
   const multi = legs.length > 1;
   const missing = est.legs.filter((l) => l.secPerMetre == null).map((l) => NOUN[l.sport][0]);
 
@@ -79,6 +89,25 @@ export default async function RaceEstimate({ supabase, userId, legs, start, toda
           </li>
         ))}
       </ul>
+
+      {trend.length >= 2 && (
+        <div className="mt-2 border-t border-gray-800 pt-2">
+          <p className="text-xs text-gray-500">
+            Since {formatDay(first.day, { month: "short", day: "numeric" })}:{" "}
+            {change == null || changeMin === 0 ? (
+              <span className="text-gray-300">about the same</span>
+            ) : change < 0 ? (
+              <span className="font-semibold text-green-400">{changeMin} min faster</span>
+            ) : (
+              <span className="font-semibold text-amber-400">{changeMin} min slower</span>
+            )}
+          </p>
+          {/* Plotted upside down so a faster estimate goes up. */}
+          <Sparkline points={trend.map((p) => ({ day: p.day, value: -p.total }))} from={first.day} to={today} gapDays={14}
+            className="mt-1 text-accent-400" label={`Finish estimate each week since ${first.day}`} />
+          <p className="text-[11px] text-gray-600">Each point is the estimate from the 30 days before it. Higher is faster.</p>
+        </div>
+      )}
 
       <p className="mt-1 text-xs leading-relaxed text-gray-500">
         {est.total == null

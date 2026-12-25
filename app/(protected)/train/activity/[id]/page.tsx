@@ -11,6 +11,7 @@ import { formatDay } from "@/lib/plan/dates";
 import WorkoutContext from "@/components/health/WorkoutContext";
 import BackLink from "@/components/shell/BackLink";
 import ReturnToInput from "@/components/shell/ReturnToInput";
+import { loadRecords } from "@/lib/stats/records-server";
 
 const DONE: Record<string, string> = {
   linked: "Marked done on your plan.",
@@ -34,7 +35,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export default async function ActivityPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; done?: string; hrmax?: string; delete?: string } }) {
   const ctx = await getContext();
   if (!ctx) redirect("/login");
-  const { supabase, user, units, tz } = ctx;
+  const { supabase, user, units, tz, today } = ctx;
 
   const { data: a } = await supabase.from("activities").select("*").eq("id", params.id).eq("user_id", user.id).maybeSingle();
   if (!a) notFound();
@@ -52,6 +53,10 @@ export default async function ActivityPage({ params, searchParams }: { params: {
     supabase.from("activity_details").select("hr, laps").eq("activity_id", a.id).eq("user_id", user.id).maybeSingle(),
     supabase.from("profiles").select("hr_max").eq("user_id", user.id).maybeSingle(),
   ]);
+  // Records this workout holds right now.
+  const held = ["swim", "bike", "run", "brick"].includes(a.type)
+    ? (await loadRecords(supabase, user.id, today, tz)).records.filter((r) => r.activityId === a.id)
+    : [];
   const hr = cleanHr(detail?.hr);
   const laps = cleanLaps(detail?.laps);
   const hrMax = (prof?.hr_max as number | null) ?? null;
@@ -80,6 +85,12 @@ export default async function ActivityPage({ params, searchParams }: { params: {
         <h1 className="mt-1 text-2xl font-bold tracking-tight">{a.title ?? "Activity"}</h1>
         <p className="mt-1 text-sm text-gray-300">{when}</p>
       </header>
+
+      {held.length > 0 && (
+        <Link href="/stats/records" className="block rounded-xl border border-accent-500/40 bg-accent-500/10 px-4 py-2.5 text-sm text-accent-200 hover:border-accent-400">
+          <span className="font-semibold">Personal Record{held.length > 1 ? "s" : ""}:</span> {held.map((r) => r.label).join(", ")} →
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Time" value={formatDuration(a.duration_s)} />

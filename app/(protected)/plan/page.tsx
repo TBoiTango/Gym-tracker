@@ -45,7 +45,6 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
   // Race plans: estimate the finish from your 30-day average paces, whether or
   // not the plan has started yet.
   const legs = raceLegsFor(plan.template_key);
-  const estimateFrom: ISODate = addDays(today, -29);
   const showEstimate = legs && (daysToRace === null || daysToRace >= 0);
 
   return (
@@ -100,7 +99,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
       )}
 
       {showEstimate && (
-        <RaceEstimate supabase={supabase} userId={user.id} legs={legs} start={estimateFrom} today={today} tz={tz} units={units} />
+        <RaceEstimate supabase={supabase} userId={user.id} legs={legs} today={today} tz={tz} units={units} />
       )}
 
       {notStarted && view === "week" && mondayOf(anchor) === mondayOf(plan.start_date) && (
@@ -132,7 +131,7 @@ export default async function PlanPage({ searchParams }: { searchParams: { view?
 
       <PageTour id="plan" steps={[
         { target: "race", title: "Race Countdown", body: "Days until your race. Change the date in Plan Settings and the plan shifts with it." },
-        { target: "estimate", title: "Finish Estimate", body: "Your race time if the average pace of the swims, rides and runs you've logged in the last 30 days holds on race day. It updates as you train." },
+        { target: "estimate", title: "Finish Estimate", body: "Your race time if the average pace of the swims, rides and runs you've logged in the last 30 days holds on race day. Once every leg has data, the line shows how it has moved week by week." },
         { target: "views", title: "Week, Month and Phases", body: "Week shows each day in detail. Month shows the big picture as coloured dots by sport. Phases shows the training blocks your plan moves through." },
         { target: "week-nav", title: "Move Between Weeks", body: "Use the arrows to look ahead or back. The plan week and its label, such as a lighter recovery week, show under the dates." },
         { target: "week-stats", title: "This Week", body: "How many required sessions you have done, and the total time planned." },

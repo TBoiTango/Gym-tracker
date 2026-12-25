@@ -1,6 +1,7 @@
 // Health — everything read from Apple Health, next to your training.
 //   ?r=30|90|365   range for the charts (default 90 days)
-// Recovery (sleep, resting HR, HRV, respiratory rate, blood oxygen), fitness
+// Fitness and fatigue from training load, recovery (sleep, resting HR, HRV,
+// respiratory rate, blood oxygen), fitness
 // (VO₂ max, active energy, exercise minutes), weekly training against
 // recovery, and opt-in weight tracking. Private: nothing here is shared.
 import Link from "next/link";
@@ -17,6 +18,7 @@ import { latestLabel, Trend } from "@/components/health/HealthSnapshot";
 import { kgToLb } from "@/lib/units";
 import { deleteAllWeight, deleteWeightDay, logWeight, setWeightTracking } from "./actions";
 import BackLink from "@/components/shell/BackLink";
+import FitnessFatigue from "@/components/health/FitnessFatigue";
 
 const RANGES = [30, 90, 365] as const;
 const SAVED: Record<string, string> = {
@@ -133,6 +135,8 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
           </Link>
         ))}
       </nav>
+
+      <FitnessFatigue supabase={supabase} userId={user.id} today={today} tz={tz} range={range} metrics={metrics} />
 
       {/* ── Training against recovery ─────────────────────────────────────── */}
       <section className="rounded-2xl border border-gray-800 bg-gray-900 p-4">
