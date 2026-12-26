@@ -11,6 +11,7 @@ import RestTimer from "@/components/workout/RestTimer";
 import { clearStaleRestActivity, loadActive, type ActiveRest } from "@/lib/native/rest-alerts";
 import { isCardioExercise, isTreadmillExercise } from "@/lib/exercise-classifier";
 import { findBestMatch, extractKeyTerms } from "@/lib/exercise-matcher";
+import { heaviestSet } from "@/lib/workout/heaviest-set";
 
 interface Props {
   exercise: Exercise;
@@ -501,13 +502,15 @@ export default function ExerciseCard(props: Props) {
       const sessionIds = recentSessions.map((s) => s.id);
 
       // Step 2: find the most recent log for this exact exercise name in those sessions
-      const { data: exactLog, error: logErr } = await supabase
+      const { data: exactLogs, error: logErr } = await supabase
         .from("exercise_logs")
         .select("weight_per_set, reps_per_set, sets_completed, session_id, exercise_name")
         .eq("exercise_name", exercise.name)
-        .in("session_id", sessionIds)
-        .limit(1)
-        .maybeSingle();
+        .in("session_id", sessionIds);
+      // Most recent session first (sessionIds is ordered newest-first)
+      const exactLog = sessionIds
+        .map((sid) => exactLogs?.find((l) => l.session_id === sid && l.weight_per_set?.length))
+        .find(Boolean) ?? null;
 
       if (logErr) {
         console.error(`[ExerciseCard] Log query error:`, logErr.message);
@@ -554,8 +557,10 @@ export default function ExerciseCard(props: Props) {
         return;
       }
 
-      const lastWeight = (lastLog.weight_per_set as number[]).slice(-1)[0];
-      const lastReps = (lastLog.reps_per_set as number[]).slice(-1)[0];
+      // Heaviest set, not the final one: people often build up then back off
+      const top = heaviestSet(lastLog.weight_per_set as number[], lastLog.reps_per_set as number[]);
+      const lastWeight = top?.weight ?? 0;
+      const lastReps = top?.reps ?? 0;
       const topRep = parseInt(exercise.rep_range.split("-")[1] ?? exercise.rep_range) || 0;
 
       if (lastWeight > 0) {
@@ -565,7 +570,7 @@ export default function ExerciseCard(props: Props) {
         // Nudge if they hit the top of their rep range
         const nudge = lastReps >= topRep && topRep > 0 ? " — ↑ Try adding 5 lbs today!" : "";
         const matchNote = fuzzyMatchedName ? ` (from "${fuzzyMatchedName}")` : "";
-        setLastSessionNote(`Last time: ${lastWeight} lbs × ${lastReps} reps${nudge}${matchNote}`);
+        setLastSessionNote(`Last time, heaviest set: ${lastWeight} lbs × ${lastReps} reps${nudge}${matchNote}`);
         console.log(`[ExerciseCard] Pre-filled weight: ${lastWeight}, reps: ${lastReps}`);
       }
       if (lastReps > 0) setReps(lastReps);
