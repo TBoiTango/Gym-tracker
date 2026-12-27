@@ -278,6 +278,14 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         <span className="text-gray-500">→</span>
       </Link>
 
+      <Link href="/stats/energy" data-tour="energy" className="flex items-center justify-between rounded-2xl border border-gray-800 bg-gray-900 px-4 py-3 hover:border-gray-600">
+        <span>
+          <span className="block text-sm font-semibold">Daily Calories</span>
+          <span className="block text-xs text-gray-500">What you burn a day (TDEE), and a target to reach a goal weight</span>
+        </span>
+        <span className="text-gray-500">→</span>
+      </Link>
+
       {/* The selected tile: its workouts this month, then its 12-month trend */}
       {showSteps ? (
       <section id="detail" data-tour="detail" className="space-y-4 rounded-2xl border border-gray-800 bg-gray-900 p-4">
@@ -439,6 +447,7 @@ export default async function StatsPage({ searchParams }: { searchParams: { m?: 
         { target: "tiles", title: "Totals by Sport", body: "Distance, time and sessions for swim, bike, run, strength and more. Tap a tile, steps included, to see the details and trend below." },
         { target: "health", title: "Health", body: "Sleep, resting heart rate, HRV, VO₂ max and weight from Apple Health, shown next to your training." },
         { target: "records", title: "Personal Records", body: "Your longest and fastest swims, rides and runs from every workout you have logged." },
+        { target: "energy", title: "Daily Calories", body: "An estimate of the calories you burn each day from your movement and workouts, with a target for a goal weight." },
         { target: "detail", title: "The Details", body: "Every workout for the sport you picked this month, then a 12-month trend. Tap a bar to jump to that month." },
         { target: "year", title: "Year So Far", body: "Your running totals for the year." },
       ]} />
