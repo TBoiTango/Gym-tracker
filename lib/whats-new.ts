@@ -14,6 +14,13 @@ export const RELEASES: Release[] = [
     ],
   },
   {
+    id: "2026-12-27-goals",
+    date: "2026-12-27",
+    items: [
+      { title: "Completed Goals", body: "Finished goals now keep showing their target next to your total, so you can see what you aimed for.", href: "/goals" },
+    ],
+  },
+  {
     id: "2026-12-26-calories",
     date: "2026-12-26",
     items: [

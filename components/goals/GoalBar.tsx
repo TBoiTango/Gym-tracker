@@ -16,7 +16,7 @@ export default function GoalBar({ goal, p, units }: { goal: Goal; p: GoalProgres
           <p className="truncate text-sm font-medium">{goalTitle(goal, units)}</p>
         </div>
         <p className={`tabular shrink-0 text-xs ${p.done ? "text-run-400" : "text-gray-400"}`}>
-          {p.done ? "Done ✓" : `${formatGoalValue(goal, p.value, units)} / ${formatGoalValue(goal, goal.target, units)}`}
+          {`${formatGoalValue(goal, p.value, units)} / ${formatGoalValue(goal, goal.target, units)}`}{p.done && " ✓"}
         </p>
       </div>
       <div className="relative mt-1.5 h-2 rounded-full bg-gray-800">
@@ -26,7 +26,7 @@ export default function GoalBar({ goal, p, units }: { goal: Goal; p: GoalProgres
         )}
       </div>
       <p className="mt-1 text-[11px] text-gray-500">
-        {p.done ? "Target Reached" : p.daysLeft === 0 ? "Last Day" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left`}
+        {p.done ? `Goal of ${formatGoalValue(goal, goal.target, units)} reached` : p.daysLeft === 0 ? "Last Day" : `${p.daysLeft} ${p.daysLeft === 1 ? "day" : "days"} left`}
         {behind && " · a little behind pace"}
       </p>
     </div>
