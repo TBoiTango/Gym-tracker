@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { isValidISODate } from "@/lib/plan/dates";
-import { toMetres, type GoalMetric, type GoalPeriod, type GoalSport } from "@/lib/goals";
+import { goalUnit, repeatDates, toTarget, type Goal, type GoalMetric, type GoalPeriod, type GoalProgress, type GoalSport } from "@/lib/goals";
+import { finishedProgress, loadDueGoals } from "@/lib/goals-server";
+import { getContext } from "@/lib/plan/server";
+import type { UnitSystem } from "@/lib/preferences";
 
 const SPORTS: GoalSport[] = ["swim", "bike", "run", "strength", "any"];
 const METRICS: GoalMetric[] = ["distance", "sessions", "duration"];
@@ -38,10 +41,7 @@ function parseGoal(formData: FormData, back: string): GoalFields {
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1e6) err("amount");
   if (metric === "distance" && !["swim", "bike", "run"].includes(sport)) err("distance");
 
-  let target = amount;
-  if (metric === "distance") target = toMetres(amount, unit);
-  if (metric === "duration") target = Math.round(amount * 3600); // entered in hours
-  if (metric === "sessions") target = Math.round(amount);
+  const target = toTarget(metric, amount, unit);
 
   let starts_on: string | null = null, ends_on: string | null = null;
   if (period === "custom") {
@@ -87,4 +87,45 @@ export async function deleteGoal(id: string) {
   const { supabase, user } = await auth();
   await supabase.from("goals").delete().eq("id", id).eq("user_id", user.id);
   done();
+}
+
+// ── New week / month / year: ask again ──────────────────────────────────────
+export type FinishedGoals = { today: string; units: UnitSystem; goals: { goal: Goal; p: GoalProgress }[] };
+
+/** Goals whose time frame has finished and haven't been set again, with how they went. */
+export async function getFinishedGoals(): Promise<FinishedGoals | null> {
+  const ctx = await getContext();
+  if (!ctx) return null;
+  const { supabase, user, tz, today, units } = ctx;
+  const due = await loadDueGoals(supabase, user.id, tz, today);
+  if (!due.length) return null;
+  return { today, units, goals: await finishedProgress(supabase, user.id, tz, today, due) };
+}
+
+/** What to do with one finished goal. `amount` is null when the target stays the same. */
+export type GoalChoice = { id: string; repeat: boolean; amount: number | null };
+
+/** Repeats goals for the new time frame (optionally with a new target) and archives the rest. */
+export async function renewGoals(choices: GoalChoice[]): Promise<{ error?: string }> {
+  const ctx = await getContext();
+  if (!ctx) return { error: "Sign in again to set your goals." };
+  const { supabase, user, tz, today, units } = ctx;
+  // Only touch goals still waiting on an answer, in case another device got there first.
+  const due = new Map((await loadDueGoals(supabase, user.id, tz, today)).map((g) => [g.id, g]));
+  const updated_at = new Date().toISOString();
+
+  const updates: { id: string; fields: Record<string, unknown> }[] = [];
+  for (const c of choices) {
+    const g = due.get(c.id);
+    if (!g) continue;
+    if (!c.repeat) { updates.push({ id: g.id, fields: { status: "archived", updated_at } }); continue; }
+    const target = c.amount === null ? g.target : toTarget(g.metric, c.amount, goalUnit(g, units));
+    if (!Number.isFinite(target) || target <= 0 || (c.amount ?? 0) > 1e6) return { error: "Enter a target above zero." };
+    updates.push({ id: g.id, fields: { target, updated_at, ...(g.period === "custom" ? repeatDates(g, today) : {}) } });
+  }
+  const results = await Promise.all(updates.map(({ id, fields }) =>
+    supabase.from("goals").update(fields).eq("id", id).eq("user_id", user.id)));
+  revalidatePath("/goals");
+  revalidatePath("/dashboard");
+  return results.some((r) => r.error) ? { error: "Couldn't save your goals. Try again." } : {};
 }

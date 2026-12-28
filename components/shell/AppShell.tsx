@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import HealthAutoSync from "@/components/health/HealthAutoSync";
 import WelcomeTour from "@/components/shell/WelcomeTour";
+import GoalRenewal from "@/components/goals/GoalRenewal";
 import WhatsNew from "@/components/shell/WhatsNew";
 import { loadStack, NAV_KEY, pushLeaving } from "@/lib/nav-history";
 
@@ -98,6 +99,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <HealthAutoSync />
       <WelcomeTour pathname={pathname} />
       <WhatsNew />
+      <GoalRenewal />
 
       <nav
         aria-label="Main"

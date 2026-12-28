@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalProgress, goalRange, goalTitle, toMetres, type Goal } from "@/lib/goals";
+import { finishedRange, goalAmount, goalDue, goalProgress, goalRange, goalTitle, repeatDates, toMetres, toTarget, type Goal } from "@/lib/goals";
 
 const TZ = "America/Los_Angeles";
 const base: Goal = { id: "g", title: null, sport: "run", metric: "distance", period: "month", target: toMetres(20, "mi"), starts_on: null, ends_on: null, status: "active" };
@@ -50,6 +50,52 @@ describe("goalTitle", () => {
     expect(goalTitle({ ...base, sport: "swim", target: toMetres(8000, "yd") }, "imperial")).toBe("Swim 8,000 yd a month");
     expect(goalTitle({ ...base, sport: "strength", metric: "sessions", period: "week", target: 3 }, "imperial")).toBe("Strength 3 sessions a week");
     expect(goalTitle({ ...base, title: "Base miles" }, "metric")).toBe("Base miles");
+  });
+});
+
+describe("goalDue", () => {
+  const due = (period: Goal["period"], updated_at: string, today: string) =>
+    goalDue({ period, starts_on: null, ends_on: null, updated_at }, TZ, today);
+  it("weekly goals come up on Monday, once", () => {
+    expect(due("week", "2026-12-22T18:00:00Z", "2026-12-27")).toBe(false); // Sunday
+    expect(due("week", "2026-12-22T18:00:00Z", "2026-12-28")).toBe(true);  // Monday
+    expect(due("week", "2026-12-28T18:00:00Z", "2026-12-28")).toBe(false); // set again
+  });
+  it("monthly and yearly goals come up in the new month and year", () => {
+    expect(due("month", "2026-12-28T18:00:00Z", "2026-12-31")).toBe(false);
+    expect(due("month", "2026-12-28T18:00:00Z", "2027-01-01")).toBe(true);
+    expect(due("year", "2026-02-01T18:00:00Z", "2026-12-31")).toBe(false);
+    expect(due("year", "2026-02-01T18:00:00Z", "2027-01-01")).toBe(true);
+  });
+  it("uses the athlete's time zone for when it was last set", () => {
+    // 05:00 UTC Monday is still Sunday evening in Los Angeles.
+    expect(due("week", "2026-12-28T05:00:00Z", "2026-12-28")).toBe(true);
+  });
+  it("dated goals come up the day after they end", () => {
+    const g = { period: "custom" as const, starts_on: "2026-12-01", ends_on: "2026-12-20", updated_at: "2026-12-01T18:00:00Z" };
+    expect(goalDue(g, TZ, "2026-12-20")).toBe(false);
+    expect(goalDue(g, TZ, "2026-12-21")).toBe(true);
+  });
+});
+
+describe("finished time frames", () => {
+  it("looks back at the one that just ended", () => {
+    const none = { starts_on: null, ends_on: null };
+    expect(finishedRange({ period: "week", ...none }, "2026-12-30")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(finishedRange({ period: "month", ...none }, "2027-01-02")).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(finishedRange({ period: "year", ...none }, "2027-01-02")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+  });
+  it("repeats dated goals for the same length from today", () => {
+    expect(repeatDates({ starts_on: "2026-12-01", ends_on: "2026-12-14" }, "2026-12-28")).toEqual({ starts_on: "2026-12-28", ends_on: "2027-01-10" });
+  });
+});
+
+describe("typed amounts", () => {
+  it("round-trip through the stored target", () => {
+    expect(goalAmount(base, "imperial")).toBe("20");
+    expect(toTarget("distance", 20, "mi")).toBeCloseTo(base.target, 5);
+    expect(toTarget("duration", 1.5, "hours")).toBe(5400);
+    expect(toTarget("sessions", 0.2, "sessions")).toBe(0);
   });
 });
 

@@ -61,7 +61,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: { erro
         )}
       </section>
 
-      <section className="rounded-3xl border border-gray-800 bg-gray-900 p-5">
+      <section id="add" className="scroll-mt-20 rounded-3xl border border-gray-800 bg-gray-900 p-5">
         <h2 className="mb-4 text-sm font-semibold">Add a Goal</h2>
         {error && !editing && (
           <p className="mb-4 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">{error}</p>

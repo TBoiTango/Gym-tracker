@@ -7,6 +7,13 @@ export type Release = { id: string; date: ISODate; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-28-new-goals",
+    date: "2026-12-28",
+    items: [
+      { title: "New Week, New Goals", body: "When a goal's week, month, year or dates finish, you'll see how you did and can repeat it, change the target, add a new one or skip it.", href: "/goals" },
+    ],
+  },
+  {
     id: "2026-12-26-calories",
     date: "2026-12-26",
     items: [

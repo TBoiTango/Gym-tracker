@@ -1,6 +1,6 @@
 // Goals: athlete-set targets whose progress is always computed from logged
 // activities. Pure helpers here; the database row shape is `Goal`.
-import { addDays, addMonths, daysBetween, firstOfMonth, mondayOf, type ISODate } from "@/lib/plan/dates";
+import { addDays, addMonths, daysBetween, firstOfMonth, mondayOf, todayIn, type ISODate } from "@/lib/plan/dates";
 import { rangeTotals, type ActivityInput, type SegmentInput } from "@/lib/stats/monthly";
 import { metresToMiles, metresToYards, milesToMetres, yardsToMetres } from "@/lib/units";
 import type { UnitSystem } from "@/lib/preferences";
@@ -34,6 +34,27 @@ export function goalRange(g: Pick<Goal, "period" | "starts_on" | "ends_on">, tod
     case "year": return { from: `${today.slice(0, 4)}-01-01`, to: `${today.slice(0, 4)}-12-31` };
     default: return { from: g.starts_on ?? today, to: g.ends_on ?? today };
   }
+}
+
+/**
+ * Is it time to ask about this goal again? A repeating goal is due once a new
+ * week, month or year has started since it was last set (`updated_at`: creating,
+ * editing, restoring or repeating it all count). A dated goal is due after its end date.
+ */
+export function goalDue(g: Pick<Goal, "period" | "starts_on" | "ends_on"> & { updated_at: string }, tz: string, today: ISODate): boolean {
+  if (g.period === "custom") return !!g.ends_on && today > g.ends_on;
+  return todayIn(tz, new Date(g.updated_at)) < goalRange(g, today).from;
+}
+
+/** The time frame that just finished: last week, last month, last year, or the goal's own dates. */
+export function finishedRange(g: Pick<Goal, "period" | "starts_on" | "ends_on">, today: ISODate): { from: ISODate; to: ISODate } {
+  if (g.period === "custom") return goalRange(g, today);
+  return goalRange(g, addDays(goalRange(g, today).from, -1));
+}
+
+/** Dates for repeating a dated goal: the same number of days, starting today. */
+export function repeatDates(g: Pick<Goal, "starts_on" | "ends_on">, today: ISODate): { starts_on: ISODate; ends_on: ISODate } {
+  return { starts_on: today, ends_on: addDays(today, daysBetween(g.starts_on ?? today, g.ends_on ?? today)) };
 }
 
 export interface GoalProgress {
@@ -92,6 +113,27 @@ export function fromMetres(m: number, unit: string): number {
   if (unit === "km") return m / 1000;
   if (unit === "yd") return metresToYards(m);
   return m;
+}
+
+/** Unit a goal's target is typed in. */
+export function goalUnit(g: Pick<Goal, "sport" | "metric">, units: UnitSystem): string {
+  return g.metric === "distance" ? distanceUnit(g.sport, units) : g.metric === "duration" ? "hours" : "sessions";
+}
+/** The stored target as a number in the unit it's typed in. */
+export function goalAmount(g: Pick<Goal, "sport" | "metric" | "target">, units: UnitSystem): string {
+  if (g.metric === "distance") {
+    const u = distanceUnit(g.sport, units);
+    const v = fromMetres(g.target, u);
+    return String(u === "yd" || u === "m" ? Math.round(v) : Math.round(v * 10) / 10);
+  }
+  if (g.metric === "duration") return String(Math.round((g.target / 3600) * 100) / 100);
+  return String(g.target);
+}
+/** A typed amount as a stored target (metres, seconds or a count). */
+export function toTarget(metric: GoalMetric, amount: number, unit: string): number {
+  if (metric === "distance") return toMetres(amount, unit);
+  if (metric === "duration") return Math.round(amount * 3600); // entered in hours
+  return Math.round(amount);
 }
 
 /** "24.3 mi", "3 sessions", "4h 30m" — a goal-unit value for display. */

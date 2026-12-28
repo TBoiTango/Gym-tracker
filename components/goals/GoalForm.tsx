@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createGoal, updateGoal } from "@/app/(protected)/goals/actions";
-import { distanceUnit, fromMetres, type Goal, type GoalMetric, type GoalPeriod, type GoalSport } from "@/lib/goals";
+import { goalAmount, goalUnit, type Goal, type GoalMetric, type GoalPeriod, type GoalSport } from "@/lib/goals";
 import type { UnitSystem } from "@/lib/preferences";
 
 const SPORTS: [GoalSport, string][] = [["run", "Run"], ["bike", "Bike"], ["swim", "Swim"], ["strength", "Strength"], ["any", "Any"]];
@@ -14,24 +14,13 @@ const field = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 
 const chip = (on: boolean) =>
   `rounded-xl border px-3 py-2 text-sm font-semibold ${on ? "border-accent-500 bg-accent-500/10 text-white" : "border-gray-800 text-gray-400 hover:border-gray-600"}`;
 
-// The stored target in the unit the form asks for.
-function amountFor(g: Goal, units: UnitSystem): string {
-  if (g.metric === "distance") {
-    const u = distanceUnit(g.sport, units);
-    const v = fromMetres(g.target, u);
-    return String(u === "yd" || u === "m" ? Math.round(v) : Math.round(v * 10) / 10);
-  }
-  if (g.metric === "duration") return String(Math.round((g.target / 3600) * 100) / 100);
-  return String(g.target);
-}
-
 export default function GoalForm({ units, today, goal }: { units: UnitSystem; today: string; goal?: Goal }) {
   const [sport, setSport] = useState<GoalSport>(goal?.sport ?? "run");
   const [metric, setMetric] = useState<GoalMetric>(goal?.metric ?? "distance");
   const [period, setPeriod] = useState<GoalPeriod>(goal?.period ?? "month");
   const distanceOk = sport === "swim" || sport === "bike" || sport === "run";
   const m: GoalMetric = !distanceOk && metric === "distance" ? "sessions" : metric;
-  const unit = m === "distance" ? distanceUnit(sport, units) : m === "duration" ? "hours" : "sessions";
+  const unit = goalUnit({ sport, metric: m }, units);
 
   return (
     <form action={goal ? updateGoal.bind(null, goal.id) : createGoal} className="space-y-4">
@@ -72,7 +61,7 @@ export default function GoalForm({ units, today, goal }: { units: UnitSystem; to
       <label className="block">
         <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gray-500">Target</span>
         <span className="flex items-center gap-2">
-          <input name="amount" type="number" defaultValue={goal ? amountFor(goal, units) : undefined} min={0} step="any" required inputMode="decimal" className={field} placeholder={m === "distance" ? (unit === "yd" || unit === "m" ? "8000" : "60") : m === "duration" ? "6" : "3"} />
+          <input name="amount" type="number" defaultValue={goal ? goalAmount(goal, units) : undefined} min={0} step="any" required inputMode="decimal" className={field} placeholder={m === "distance" ? (unit === "yd" || unit === "m" ? "8000" : "60") : m === "duration" ? "6" : "3"} />
           <span className="w-16 shrink-0 text-sm text-gray-400">{unit}</span>
         </span>
       </label>

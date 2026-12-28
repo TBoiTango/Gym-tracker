@@ -54,6 +54,11 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
           window.addEventListener("wb-whats-new-done", start, { once: true });
           return;
         }
+        // Same for the new-goals popup.
+        if (document.documentElement.dataset.goalRenewal === "open") {
+          window.addEventListener("wb-goal-renewal-done", start, { once: true });
+          return;
+        }
         const present = steps.filter((s) => !s.target || find(s.target));
         if (present.some((s) => s.target)) { setI(0); setList(present); }
       }, 500); // let the page settle first
@@ -67,6 +72,7 @@ export default function PageTour({ id, steps }: { id: string; steps: TourStep[] 
       if (timer) clearTimeout(timer);
       window.removeEventListener(WELCOME_DONE_EVENT, start);
       window.removeEventListener("wb-whats-new-done", start);
+      window.removeEventListener("wb-goal-renewal-done", start);
     };
     // steps are static per page
     // eslint-disable-next-line react-hooks/exhaustive-deps
