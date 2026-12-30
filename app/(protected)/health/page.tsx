@@ -16,7 +16,7 @@ import { healthSettings, loadMetrics } from "@/lib/health/server";
 import Sparkline from "@/components/health/Sparkline";
 import { latestLabel, Trend } from "@/components/health/HealthSnapshot";
 import { kgToLb } from "@/lib/units";
-import { deleteAllWeight, deleteWeightDay, logWeight, setWeightTracking } from "./actions";
+import { deleteAllWeight, deleteMetricDay, deleteWeightDay, logMetric, logWeight, setWeightTracking } from "./actions";
 import BackLink from "@/components/shell/BackLink";
 import FitnessFatigue from "@/components/health/FitnessFatigue";
 
@@ -27,8 +27,22 @@ const SAVED: Record<string, string> = {
   weight: "Weight saved.",
   "weight-deleted": "Entry deleted.",
   "weight-cleared": "All weight data deleted and tracking turned off.",
+  vo2max: "VO₂ max saved.",
+  hrv: "HRV saved.",
+  "vo2max-deleted": "Entry deleted.",
+  "hrv-deleted": "Entry deleted.",
 };
-const ERRORS: Record<string, string> = { weight: "Enter a weight and a date that isn't in the future.", goal: "That goal doesn't look right." };
+const ERRORS: Record<string, string> = {
+  weight: "Enter a weight and a date that isn't in the future.",
+  goal: "That goal doesn't look right.",
+  vo2max: "Enter a VO₂ max between 10 and 95, on a date that isn't in the future.",
+  hrv: "Enter an HRV between 1 and 300 ms, on a date that isn't in the future.",
+};
+// Metrics you can type in yourself, for watches that don't share them with Apple Health (Garmin, Oura).
+const ENTRY: Partial<Record<MetricKey, { hint: string; placeholder: string }>> = {
+  vo2max: { hint: "On a Garmin: Garmin Connect → Performance Stats → VO₂ Max. It changes slowly, so once a week is plenty.", placeholder: "e.g. 52" },
+  hrv: { hint: "On a Garmin: Garmin Connect → HRV Status. Enter last night's value, or the 7-day average once a week.", placeholder: "ms" },
+};
 
 const GROUPS: { title: string; note: string; items: { key: MetricKey; color: string }[] }[] = [
   {
@@ -96,6 +110,9 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
   const weightThen = weightAvg.find((p) => p.day >= from) ?? null;
   const { data: manualRows } = await supabase.from("health_daily").select("day, value, source").eq("user_id", user.id)
     .eq("metric", "weight_kg").order("day", { ascending: false }).limit(10);
+
+  const { data: entryRows } = await supabase.from("health_daily").select("day, metric, value").eq("user_id", user.id)
+    .eq("source", "manual").in("metric", ["vo2max", "hrv"]).order("day", { ascending: false }).limit(40);
 
   const input = "w-full rounded-xl border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white focus:border-accent-500 focus:outline-none";
 
@@ -229,6 +246,38 @@ export default async function HealthPage({ searchParams }: { searchParams: { r?:
                       <span className="block text-xs text-gray-600">{info.about || "No data from Apple Health yet."}</span>
                     </p>
                   )}
+                  {ENTRY[key] && (() => {
+                    const mine = (entryRows ?? []).filter((r) => r.metric === key).slice(0, 5);
+                    return (
+                      <details className="mt-2 border-t border-gray-800 pt-2" open={searchParams.error === key || !v}>
+                        <summary className="cursor-pointer text-xs font-semibold text-gray-300">Enter It Yourself</summary>
+                        <p className="mt-1 text-[11px] text-gray-500">{ENTRY[key]!.hint}</p>
+                        <form action={logMetric} className="mt-2 flex gap-2">
+                          <input type="hidden" name="metric" value={key} />
+                          <input type="date" name="day" defaultValue={today} max={today} className={`${input} w-40`} aria-label="Date" />
+                          <input name="value" inputMode="decimal" required placeholder={ENTRY[key]!.placeholder} className={input} aria-label={`${info.label} value`} />
+                          <button className="shrink-0 rounded-xl bg-accent-500 px-4 text-sm font-semibold text-on-color hover:bg-accent-400">Log</button>
+                        </form>
+                        {mine.length > 0 && (
+                          <ul className="mt-2 divide-y divide-gray-800 text-xs">
+                            {mine.map((r) => (
+                              <li key={r.day} className="flex items-center justify-between py-1.5">
+                                <span className="text-gray-400">{fmtDay(r.day)}</span>
+                                <span className="flex items-center gap-3">
+                                  <span className="tabular-nums">{display(key, Number(r.value)).value} {info.unit}</span>
+                                  <form action={deleteMetricDay}>
+                                    <input type="hidden" name="metric" value={key} />
+                                    <input type="hidden" name="day" value={r.day} />
+                                    <button className="text-gray-500 hover:text-red-400" aria-label={`Delete ${info.label} for ${fmtDay(r.day)}`}>Delete</button>
+                                  </form>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </details>
+                    );
+                  })()}
                 </article>
               );
             })}

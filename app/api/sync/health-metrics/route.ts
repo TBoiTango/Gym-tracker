@@ -45,11 +45,11 @@ export async function POST(req: NextRequest) {
   let rows = parsed.rows;
   const { data: profile } = await supabase.from("profiles").select("track_weight").eq("user_id", u.id).maybeSingle();
   if (!profile?.track_weight) rows = rows.filter((r) => !WEIGHT_METRICS.includes(r.metric));
-  // Weight you typed in yourself wins over a synced reading on the same day.
-  const weightDays = rows.filter((r) => WEIGHT_METRICS.includes(r.metric)).map((r) => r.day);
-  if (weightDays.length) {
+  // A value you typed in yourself (weight, VO₂ max, HRV) wins over a synced reading on the same day.
+  const days = Array.from(new Set(rows.map((r) => r.day)));
+  if (days.length) {
     const { data: manual } = await supabase.from("health_daily").select("day, metric")
-      .eq("user_id", u.id).eq("source", "manual").in("day", Array.from(new Set(weightDays)));
+      .eq("user_id", u.id).eq("source", "manual").in("day", days);
     const skip = new Set((manual ?? []).map((m) => `${m.day}|${m.metric}`));
     rows = rows.filter((r) => !skip.has(`${r.day}|${r.metric}`));
   }

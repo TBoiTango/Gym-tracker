@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getContext } from "@/lib/plan/server";
 import { isValidISODate } from "@/lib/plan/dates";
 import { lbToKg } from "@/lib/units";
-import { WEIGHT_METRICS } from "@/lib/health/metrics";
+import { METRIC_INFO, WEIGHT_METRICS } from "@/lib/health/metrics";
 
 const done = (msg: string, to = "/health") => {
   revalidatePath("/health");
@@ -69,4 +69,43 @@ export async function deleteAllWeight() {
   await ctx.supabase.from("health_daily").delete().eq("user_id", ctx.user.id).in("metric", WEIGHT_METRICS);
   await ctx.supabase.from("profiles").update({ track_weight: false, weight_goal_kg: null }).eq("user_id", ctx.user.id);
   done("weight-cleared");
+}
+
+// VO₂ max and HRV typed in from a watch app that doesn't share them with Apple Health (Garmin, Oura).
+const MANUAL_METRICS = ["vo2max", "hrv"] as const;
+type ManualMetric = (typeof MANUAL_METRICS)[number];
+const isManualMetric = (m: string): m is ManualMetric => (MANUAL_METRICS as readonly string[]).includes(m);
+
+/** Log a VO₂ max or HRV value by hand (replaces anything recorded for that day). */
+export async function logMetric(fd: FormData) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const metric = String(fd.get("metric") ?? "");
+  if (!isManualMetric(metric)) redirect("/health");
+  const day = String(fd.get("day") ?? "");
+  const value = Number(String(fd.get("value") ?? "").replace(",", "."));
+  const [min, max] = METRIC_INFO[metric].range;
+  if (!isValidISODate(day) || day > ctx.today || !Number.isFinite(value) || value < min || value > max) {
+    redirect(`/health?error=${metric}#${metric}`);
+  }
+  const { error } = await ctx.supabase.from("health_daily").upsert(
+    { user_id: ctx.user.id, day, metric, value: Math.round(value * 10) / 10, source: "manual", updated_at: new Date().toISOString() },
+    { onConflict: "user_id,day,metric" },
+  );
+  if (error) redirect(`/health?error=${metric}#${metric}`);
+  revalidatePath("/health");
+  revalidatePath("/dashboard");
+  redirect(`/health?saved=${metric}#${metric}`);
+}
+
+/** Remove one value you entered yourself. */
+export async function deleteMetricDay(fd: FormData) {
+  const ctx = await getContext();
+  if (!ctx) redirect("/login");
+  const metric = String(fd.get("metric") ?? "");
+  const day = String(fd.get("day") ?? "");
+  if (!isManualMetric(metric) || !isValidISODate(day)) redirect("/health");
+  await ctx.supabase.from("health_daily").delete().eq("user_id", ctx.user.id).eq("day", day).eq("metric", metric).eq("source", "manual");
+  revalidatePath("/health");
+  redirect(`/health?saved=${metric}-deleted#${metric}`);
 }

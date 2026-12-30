@@ -7,6 +7,13 @@ export type Release = { id: string; date: ISODate; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    id: "2026-12-30-manual-vo2-hrv",
+    date: "2026-12-30",
+    items: [
+      { title: "Enter VO₂ Max and HRV", body: "Watches like Garmin don't share VO₂ max or HRV with Apple Health. You can now enter them yourself on Health, under each card.", href: "/health#vo2max" },
+    ],
+  },
+  {
     id: "2026-12-28-new-goals",
     date: "2026-12-28",
     items: [
